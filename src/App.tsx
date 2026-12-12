@@ -1,11 +1,23 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
 import { GAME_MAP } from './engine/categories';
 import { computeBrainProfile, computeGameCpi, evaluateNextTier } from './engine/scoring';
 import { sound } from './engine/sound';
-import { appendRecord, clearProgress, loadProgress, saveProgress } from './engine/storage';
-import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from './types/game';
+import {
+  appendRecord,
+  clearProgress,
+  fetchCloudProfile,
+  fetchLeaderboard,
+  getActiveUsername,
+  loadProgress,
+  normalizeUsernameLocal,
+  pushCloudSync,
+  resetCloudProfile,
+  saveProgress,
+  setActiveUsername,
+} from './engine/storage';
+import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from './types/game';
 
 // Reasoning (6)
 import { FuseClues } from './games/reasoning/FuseClues';
@@ -86,15 +98,119 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'space-trace': SpaceTrace,
 };
 
+function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
+  const map = new Map<string, PlayRecord>();
+  for (const r of a) map.set(r.id, r);
+  for (const r of b) map.set(r.id, r);
+  return Array.from(map.values()).sort((x, y) => x.timestamp - y.timestamp);
+}
+
+function mergeTiers(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = { ...a };
+  for (const [k, v] of Object.entries(b)) {
+    out[k] = Math.max(out[k] ?? 1, v);
+  }
+  return out;
+}
+
 export default function App() {
-  const [progress, setProgress] = useState(() => {
+  const [progress, setProgress] = useState<UserProgress>(() => {
     const loaded = loadProgress();
     sound.enabled = loaded.soundEnabled;
     return loaded;
   });
   const [activeGameId, setActiveGameId] = useState<string | null>(null);
+  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(() =>
+    getActiveUsername() ? 'syncing' : 'local'
+  );
+  const [syncError, setSyncError] = useState<string | null>(null);
 
   const profile = useMemo(() => computeBrainProfile(progress.records), [progress.records]);
+
+  // Hydrate active cloud username on initial load
+  useEffect(() => {
+    const active = progress.username;
+    if (!active) {
+      setSyncStatus('local');
+      return;
+    }
+    let cancelled = false;
+    setSyncStatus('syncing');
+    fetchCloudProfile(active)
+      .then((cloud) => {
+        if (cancelled) return;
+        const mergedRecords = mergeRecords(cloud.records, progress.records);
+        const mergedTiers = mergeTiers(cloud.gameTiers, progress.gameTiers);
+        const next: UserProgress = {
+          ...progress,
+          username: cloud.username,
+          displayName: cloud.displayName,
+          records: mergedRecords,
+          gameTiers: mergedTiers,
+        };
+        saveProgress(next);
+        setProgress(next);
+        setSyncStatus('synced');
+        setSyncError(null);
+      })
+      .catch(() => {
+        if (cancelled) return;
+        setSyncStatus('offline');
+      });
+    return () => {
+      cancelled = true;
+    };
+    // Only run on mount
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const handleSignInUsername = async (rawUsername: string) => {
+    const norm = normalizeUsernameLocal(rawUsername);
+    if (!norm) {
+      throw new Error('Username must be 2-24 chars (letters, numbers, _ or -).');
+    }
+    setSyncStatus('syncing');
+    setSyncError(null);
+
+    const cloud = await fetchCloudProfile(rawUsername);
+    const guestProgress = progress.username === null ? progress : loadProgress(norm);
+
+    // If claiming a brand new cloud profile from guest mode, carry guest plays into it
+    const shouldCarryGuest = progress.username === null && cloud.isNew && guestProgress.records.length > 0;
+    const mergedRecords = shouldCarryGuest
+      ? mergeRecords(cloud.records, guestProgress.records)
+      : mergeRecords(cloud.records, loadProgress(norm).records);
+    const mergedTiers = shouldCarryGuest
+      ? mergeTiers(cloud.gameTiers, guestProgress.gameTiers)
+      : mergeTiers(cloud.gameTiers, loadProgress(norm).gameTiers);
+
+    const next: UserProgress = {
+      username: cloud.username,
+      displayName: cloud.displayName,
+      records: mergedRecords,
+      gameTiers: mergedTiers,
+      soundEnabled: progress.soundEnabled,
+      dailyGoal: progress.dailyGoal,
+    };
+
+    setActiveUsername(cloud.username);
+    saveProgress(next);
+    setProgress(next);
+
+    if (shouldCarryGuest) {
+      const mergedProfile = computeBrainProfile(next.records);
+      await pushCloudSync(next, mergedProfile, undefined, next.records);
+    }
+    setSyncStatus('synced');
+  };
+
+  const handleSignOutLocal = () => {
+    setActiveUsername(null);
+    const guest = loadProgress(null);
+    setProgress(guest);
+    setSyncStatus('local');
+    setSyncError(null);
+  };
 
   const toggleSound = () => {
     const nextEnabled = !progress.soundEnabled;
@@ -103,6 +219,9 @@ export default function App() {
     const next = { ...progress, soundEnabled: nextEnabled };
     saveProgress(next);
     setProgress(next);
+    if (next.username) {
+      void pushCloudSync(next, profile);
+    }
   };
 
   const handleRecordResult = (
@@ -125,13 +244,27 @@ export default function App() {
       avgResponseMs: output.avgResponseMs,
       summary: output.summary,
     };
-    setProgress((prev) => appendRecord(prev, rec, nextTier));
+    const nextProgress = appendRecord(progress, rec, nextTier);
+    setProgress(nextProgress);
+
+    if (nextProgress.username) {
+      setSyncStatus('syncing');
+      const nextBrainProfile = computeBrainProfile(nextProgress.records);
+      void pushCloudSync(nextProgress, nextBrainProfile, rec).then((ok) => {
+        setSyncStatus(ok ? 'synced' : 'offline');
+      });
+    }
+
     return { record: rec, nextTier, tierDelta: delta };
   };
 
   const handleResetProgress = () => {
     sound.click();
-    setProgress(clearProgress());
+    const cleared = clearProgress(progress.username);
+    setProgress(cleared);
+    if (progress.username) {
+      void resetCloudProfile(progress.username);
+    }
   };
 
   if (activeGameId && GAME_MAP[activeGameId] && GAME_COMPONENTS[activeGameId]) {
@@ -163,6 +296,10 @@ export default function App() {
       profile={profile}
       records={progress.records}
       gameTiers={progress.gameTiers}
+      username={progress.username}
+      displayName={progress.displayName}
+      syncStatus={syncStatus}
+      syncError={syncError}
       soundEnabled={progress.soundEnabled}
       onToggleSound={toggleSound}
       onSelectGame={(g) => {
@@ -170,6 +307,9 @@ export default function App() {
         setActiveGameId(g.id);
       }}
       onResetProgress={handleResetProgress}
+      onSignInUsername={handleSignInUsername}
+      onSignOutLocal={handleSignOutLocal}
+      onLoadLeaderboard={fetchLeaderboard}
     />
   );
 }

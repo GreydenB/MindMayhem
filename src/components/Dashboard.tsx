@@ -1,41 +1,76 @@
 import React, { useMemo, useState } from 'react';
 import {
   Brain,
+  Cloud,
+  CloudOff,
   Flame,
   Lock,
   Play,
   RotateCcw,
   Search,
   Sparkles,
+  Trophy,
+  User,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react';
 import { CATEGORIES, CATEGORY_MAP, GAMES } from '../engine/categories';
-import { BrainProfile, CognitiveCategory, GameMeta, PlayRecord } from '../types/game';
+import {
+  BrainProfile,
+  CognitiveCategory,
+  GameMeta,
+  LeaderboardEntry,
+  PlayRecord,
+} from '../types/game';
 import { RadarChart } from './RadarChart';
 
 interface DashboardProps {
   profile: BrainProfile;
   records: PlayRecord[];
   gameTiers: Record<string, number>;
+  username: string | null;
+  displayName: string | null;
+  syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
+  syncError: string | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
   onSelectGame: (game: GameMeta) => void;
   onResetProgress: () => void;
+  onSignInUsername: (rawUsername: string) => Promise<void>;
+  onSignOutLocal: () => void;
+  onLoadLeaderboard: () => Promise<LeaderboardEntry[]>;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
   profile,
   records,
   gameTiers,
+  username,
+  displayName,
+  syncStatus,
+  syncError,
   soundEnabled,
   onToggleSound,
   onSelectGame,
   onResetProgress,
+  onSignInUsername,
+  onSignOutLocal,
+  onLoadLeaderboard,
 }) => {
   const [selectedCategory, setSelectedCategory] = useState<CognitiveCategory | 'all'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [usernameInput, setUsernameInput] = useState(username ?? '');
+  const [accountBusy, setAccountBusy] = useState(false);
+  const [accountErr, setAccountErr] = useState<string | null>(null);
+
+  const [leaderboardOpen, setLeaderboardOpen] = useState(false);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardErr, setLeaderboardErr] = useState<string | null>(null);
+  const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
 
   const bestByGame = useMemo(() => {
     const map = new Map<string, { bestCpi: number; plays: number }>();
@@ -83,6 +118,34 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const activeCategoryCount = CATEGORIES.filter((c) => c.phase === 'active').length;
 
+  const submitUsername = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setAccountErr(null);
+    setAccountBusy(true);
+    try {
+      await onSignInUsername(usernameInput);
+      setAccountOpen(false);
+    } catch (err) {
+      setAccountErr(err instanceof Error ? err.message : 'Could not load profile');
+    } finally {
+      setAccountBusy(false);
+    }
+  };
+
+  const openLeaderboard = async () => {
+    setLeaderboardOpen(true);
+    setLeaderboardLoading(true);
+    setLeaderboardErr(null);
+    try {
+      const rows = await onLoadLeaderboard();
+      setLeaderboard(rows);
+    } catch (err) {
+      setLeaderboardErr(err instanceof Error ? err.message : 'Leaderboard unavailable');
+    } finally {
+      setLeaderboardLoading(false);
+    }
+  };
+
   return (
     <div className="app-container">
       <header className="topbar">
@@ -98,7 +161,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        <div className="topbar-actions">
+        <div className="topbar-actions" style={{ flexWrap: 'wrap' }}>
+          <button
+            className="btn btn-secondary btn-sm"
+            onClick={() => {
+              setUsernameInput(username ?? '');
+              setAccountErr(null);
+              setAccountOpen((o) => !o);
+              setLeaderboardOpen(false);
+            }}
+          >
+            <User size={14} />
+            {username ? `@${displayName ?? username}` : 'Set Username'}
+            {username &&
+              (syncStatus === 'synced' ? (
+                <Cloud size={13} color="#6fb98f" />
+              ) : syncStatus === 'offline' ? (
+                <CloudOff size={13} color="#e07a5f" />
+              ) : null)}
+          </button>
+
+          <button className="btn btn-secondary btn-sm" onClick={openLeaderboard}>
+            <Trophy size={14} color="#d4a359" /> Leaderboard
+          </button>
+
           <button
             className="btn btn-secondary btn-sm"
             onClick={onToggleSound}
@@ -114,7 +200,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClick={() => setConfirmReset(true)}
               disabled={records.length === 0}
             >
-              <RotateCcw size={14} /> Reset Data
+              <RotateCcw size={14} /> Reset
             </button>
           ) : (
             <div style={{ display: 'flex', gap: 6 }}>
@@ -134,6 +220,185 @@ export const Dashboard: React.FC<DashboardProps> = ({
           )}
         </div>
       </header>
+
+      {/* Username Sign-In / Switcher Panel */}
+      {(accountOpen || !username) && (
+        <div
+          className="card"
+          style={{
+            marginBottom: 18,
+            padding: '14px 18px',
+            borderLeft: '3px solid var(--teal)',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 14,
+            flexWrap: 'wrap',
+          }}
+        >
+          <div>
+            <div style={{ fontWeight: 700, fontSize: '0.92rem' }}>
+              {username ? `Signed in as @${username}` : 'Claim a Username to Sync Across Devices'}
+            </div>
+            <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+              {username
+                ? 'Type any username to switch profiles or create a new friend account (no password needed).'
+                : 'Enter a handle (2-24 chars) to save your Brain Quotient, Mastery Tiers, and join the Friends Leaderboard.'}
+            </div>
+            {(accountErr || syncError) && (
+              <div style={{ fontSize: '0.78rem', color: '#e79e9e', marginTop: 4 }}>
+                {accountErr ?? syncError}
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={submitUsername} style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+            <input
+              type="text"
+              placeholder="e.g. greyden"
+              value={usernameInput}
+              onChange={(e) => setUsernameInput(e.target.value)}
+              style={{
+                background: 'var(--bg-elevated)',
+                border: '1px solid var(--border-strong)',
+                borderRadius: 4,
+                padding: '7px 11px',
+                color: 'var(--text)',
+                fontSize: '0.85rem',
+                width: 170,
+                outline: 'none',
+              }}
+            />
+            <button className="btn btn-primary btn-sm" type="submit" disabled={accountBusy}>
+              {accountBusy ? 'Syncing...' : username ? 'Switch / Load' : 'Save & Sync'}
+            </button>
+            {username && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => {
+                  onSignOutLocal();
+                  setAccountOpen(false);
+                }}
+              >
+                Use Guest
+              </button>
+            )}
+            {accountOpen && username && (
+              <button
+                type="button"
+                className="btn btn-secondary btn-sm"
+                onClick={() => setAccountOpen(false)}
+              >
+                <X size={14} />
+              </button>
+            )}
+          </form>
+        </div>
+      )}
+
+      {/* Friends Leaderboard Panel */}
+      {leaderboardOpen && (
+        <div className="card" style={{ marginBottom: 20, borderTop: '2px solid var(--primary)' }}>
+          <div
+            style={{
+              display: 'flex',
+              justifyContent: 'space-between',
+              alignItems: 'center',
+              marginBottom: 12,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Trophy size={18} color="#d4a359" />
+              <strong>Friends Leaderboard</strong>
+            </div>
+            <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
+              <X size={14} /> Close
+            </button>
+          </div>
+
+          {leaderboardLoading ? (
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              Loading leaderboard...
+            </div>
+          ) : leaderboardErr ? (
+            <div className="feedback-banner feedback-bad">{leaderboardErr}</div>
+          ) : leaderboard.length === 0 ? (
+            <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+              No cloud profiles yet—set a username and complete a game to claim #1!
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
+                <thead>
+                  <tr style={{ borderBottom: '1px solid var(--border)', color: 'var(--text-muted)', textAlign: 'left' }}>
+                    <th style={{ padding: '8px 6px' }}>#</th>
+                    <th style={{ padding: '8px 6px' }}>Player</th>
+                    <th style={{ padding: '8px 6px' }}>BQ</th>
+                    <th style={{ padding: '8px 6px' }}>CPI</th>
+                    <th style={{ padding: '8px 6px' }}>Reason</th>
+                    <th style={{ padding: '8px 6px' }}>Speed</th>
+                    <th style={{ padding: '8px 6px' }}>Memory</th>
+                    <th style={{ padding: '8px 6px' }}>Attn</th>
+                    <th style={{ padding: '8px 6px' }}>Flex</th>
+                    <th style={{ padding: '8px 6px' }}>Plays</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaderboard.map((row, idx) => {
+                    const isMe = username === row.username;
+                    return (
+                      <tr
+                        key={row.username}
+                        style={{
+                          borderBottom: '1px solid var(--border)',
+                          background: isMe ? 'rgba(212, 163, 89, 0.08)' : 'transparent',
+                        }}
+                      >
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)', fontWeight: 700 }}>
+                          {idx + 1}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontWeight: 700 }}>
+                          @{row.displayName || row.username}
+                          {isMe && (
+                            <span style={{ marginLeft: 6, fontSize: '0.72rem', color: 'var(--primary)' }}>
+                              (You)
+                            </span>
+                          )}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)', fontWeight: 800 }}>
+                          {row.brainQuotient ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)', color: 'var(--teal)' }}>
+                          {row.overallCpi ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.categoryCpis?.reasoning ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.categoryCpis?.speed ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.categoryCpis?.memory ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.categoryCpis?.attention ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.categoryCpis?.flexibility ?? '—'}
+                        </td>
+                        <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
+                          {row.totalPlays}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      )}
 
       <section className="hero-grid">
         <div className="card iq-panel">

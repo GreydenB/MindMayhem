@@ -69,11 +69,23 @@ export interface PlayRecord {
 }
 
 export interface UserProgress {
+  username: string | null;
+  displayName: string | null;
   records: PlayRecord[];
   /** Per-game unlocked mastery tier (1..10) */
   gameTiers: Record<string, number>;
   soundEnabled: boolean;
   dailyGoal: number;
+}
+
+export interface LeaderboardEntry {
+  username: string;
+  displayName: string;
+  overallCpi: number | null;
+  brainQuotient: number | null;
+  categoryCpis: Record<string, number | null>;
+  totalPlays: number;
+  updatedAt: number;
 }
 
 export interface CategoryScoreSummary {
