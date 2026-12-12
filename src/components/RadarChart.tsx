@@ -50,7 +50,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
             key={ratio}
             points={pts}
             fill="none"
-            stroke="#dde3ed"
+            stroke="rgba(148, 163, 184, 0.2)"
             strokeWidth={1}
           />
         );
@@ -65,7 +65,14 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
         const cpi = categories[cat.id]?.cpi;
         return (
           <g key={cat.id}>
-            <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#dde3ed" strokeWidth={1} />
+            <line
+              x1={cx}
+              y1={cy}
+              x2={x2}
+              y2={y2}
+              stroke="rgba(148, 163, 184, 0.2)"
+              strokeWidth={1}
+            />
             <text
               x={lx}
               y={ly}
@@ -73,7 +80,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
               dominantBaseline="middle"
               fontSize="10"
               fontWeight={700}
-              fill={cat.phase === 'upcoming' ? '#8591a3' : '#1b2a4a'}
+              fill={cat.phase === 'upcoming' ? '#66738a' : '#e2e8f0'}
             >
               {cat.shortName}
             </text>
@@ -96,7 +103,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
 
       <polygon
         points={polygonStr}
-        fill="rgba(245, 108, 23, 0.18)"
+        fill="rgba(245, 108, 23, 0.22)"
         stroke="#f56c17"
         strokeWidth={2}
       />
@@ -107,8 +114,8 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
           cx={p.x}
           cy={p.y}
           r={p.hasData ? 4 : 2.5}
-          fill={p.hasData ? p.color : '#9aa7bd'}
-          stroke="#ffffff"
+          fill={p.hasData ? p.color : '#66738a'}
+          stroke="#151d2e"
           strokeWidth={1.5}
         />
       ))}

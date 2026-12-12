@@ -40,7 +40,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   const [newTier, setNewTier] = useState(currentTier);
 
   const catMeta = CATEGORY_MAP[game.category];
-  const displayLevel = phase === 'playing' ? activeRunTier : currentTier;
+  const displayTier = phase === 'playing' ? activeRunTier : currentTier;
 
   const handleStart = () => {
     sound.click();
@@ -69,17 +69,17 @@ export const GameShell: React.FC<GameShellProps> = ({
               <ArrowLeft size={15} /> Back to Games
             </button>
             <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {renderGameIcon(game.id, '#f56c17', 20)}
+              {renderGameIcon(game.id, catMeta.color, 20)}
               <div>
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span
                     className="game-cat-text"
-                    style={{ color: '#fbbf24', fontSize: '0.68rem' }}
+                    style={{ color: catMeta.color, fontSize: '0.68rem' }}
                   >
                     {catMeta.name}
                   </span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: '#cbd5e1' }}>
-                    • Difficulty Lvl {displayLevel} • {game.durationLabel}
+                    • Tier {displayTier} • {game.durationLabel}
                   </span>
                 </div>
                 <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>
@@ -123,7 +123,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     width: 50,
                     height: 50,
                     borderRadius: 6,
-                    background: '#0f172a',
+                    background: '#0c1220',
                     border: `1px solid ${catMeta.color}`,
                     display: 'grid',
                     placeItems: 'center',
@@ -133,7 +133,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                   {renderGameIcon(game.id, catMeta.color, 26)}
                 </div>
                 <div>
-                  <div className="game-cat-text" style={{ color: '#fbbf24' }}>
+                  <div className="game-cat-text" style={{ color: catMeta.color }}>
                     {catMeta.name} • {game.cognitiveFocus}
                   </div>
                   <h1 style={{ margin: '2px 0 0', fontSize: '1.8rem', letterSpacing: '-0.02em' }}>
@@ -152,8 +152,8 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               <div
                 style={{
-                  background: '#0f172a',
-                  border: '1px solid #2b3c5c',
+                  background: '#0c1220',
+                  border: '1px solid #253047',
                   borderRadius: 4,
                   padding: '10px 14px',
                   fontSize: '0.84rem',
@@ -164,15 +164,15 @@ export const GameShell: React.FC<GameShellProps> = ({
                 <div>
                   <strong style={{ color: '#ffffff' }}>Controls:</strong> {game.controls}
                 </div>
-                <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#94a3b8' }}>
-                  Starting at <strong style={{ color: '#fbbf24' }}>Difficulty Lvl {currentTier}</strong>.
-                  Score ≥78% accuracy to unlock Lvl {currentTier + 1} and boost your {catMeta.name} score.
+                <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#98a4b8' }}>
+                  Starting at <strong style={{ color: '#fbbf24' }}>Tier {currentTier}</strong>.
+                  Score ≥78% accuracy to unlock Tier {currentTier + 1} and boost your {catMeta.name} score.
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" onClick={handleStart}>
-                  <Play size={16} /> Start Lvl {currentTier}
+                  <Play size={16} /> Start Tier {currentTier}
                 </button>
                 <button className="btn btn-secondary" onClick={onBack}>
                   Back to Games
@@ -199,7 +199,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                   width: 48,
                   height: 48,
                   borderRadius: 6,
-                  background: '#0f172a',
+                  background: '#0c1220',
                   border: '1px solid #22c55e',
                   color: '#4ade80',
                   display: 'grid',
@@ -220,8 +220,8 @@ export const GameShell: React.FC<GameShellProps> = ({
                 >
                   <ArrowUpRight size={15} />
                   {tierDelta > 0
-                    ? `Level Up! Difficulty Lvl ${activeRunTier} → Lvl ${newTier}`
-                    : `Adjusted to Difficulty Lvl ${newTier}`}
+                    ? `Tier Up! Tier ${activeRunTier} → Tier ${newTier}`
+                    : `Adjusted to Tier ${newTier}`}
                 </div>
               )}
 
@@ -250,9 +250,9 @@ export const GameShell: React.FC<GameShellProps> = ({
                   <div className="stat-box-val">{Math.round(lastOutput.score)}</div>
                 </div>
                 <div className="stat-box">
-                  <div className="stat-box-label">Difficulty</div>
+                  <div className="stat-box-label">Tier</div>
                   <div className="stat-box-val">
-                    Lvl {activeRunTier} → {newTier}
+                    Tier {activeRunTier} → {newTier}
                   </div>
                 </div>
                 <div className="stat-box">
@@ -281,7 +281,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                 >
                   {lastOutput.metrics.map((m) => (
                     <span key={m.label}>
-                      <span style={{ color: '#94a3b8' }}>{m.label}: </span>
+                      <span style={{ color: '#98a4b8' }}>{m.label}: </span>
                       <strong>{m.value}</strong>
                     </span>
                   ))}
@@ -290,7 +290,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" onClick={handleStart}>
-                  <RotateCcw size={15} /> Play Lvl {newTier}
+                  <RotateCcw size={15} /> Play Tier {newTier}
                 </button>
                 <button className="btn btn-secondary" onClick={onBack}>
                   Back to Games

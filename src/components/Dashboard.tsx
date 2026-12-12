@@ -59,7 +59,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onSignOutLocal,
   onLoadLeaderboard,
 }) => {
-  const [selectedCategory, setSelectedCategory] = useState<CognitiveCategory | 'all'>('all');
+  const [selectedCategories, setSelectedCategories] = useState<CognitiveCategory[]>([]);
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
@@ -72,6 +72,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardErr, setLeaderboardErr] = useState<string | null>(null);
   const [leaderboard, setLeaderboard] = useState<LeaderboardEntry[]>([]);
+
+  const toggleCategory = (catId: CognitiveCategory) => {
+    setSelectedCategories((prev) =>
+      prev.includes(catId) ? prev.filter((c) => c !== catId) : [...prev, catId]
+    );
+  };
 
   const bestByGame = useMemo(() => {
     const map = new Map<string, { bestCpi: number; plays: number }>();
@@ -89,7 +95,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return GAMES.filter((g) => {
-      if (selectedCategory !== 'all' && g.category !== selectedCategory) return false;
+      if (selectedCategories.length > 0 && !selectedCategories.includes(g.category)) {
+        return false;
+      }
       if (!q) return true;
       return (
         g.title.toLowerCase().includes(q) ||
@@ -97,7 +105,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         g.tagline.toLowerCase().includes(q)
       );
     });
-  }, [selectedCategory, searchQuery]);
+  }, [selectedCategories, searchQuery]);
 
   const recommendedGame = useMemo(() => {
     const unplayedReasoning = GAMES.find(
@@ -118,6 +126,10 @@ export const Dashboard: React.FC<DashboardProps> = ({
   }, [bestByGame, profile, records.length]);
 
   const activeCategoryCount = CATEGORIES.filter((c) => c.phase === 'active').length;
+
+  const onlyUpcomingSelected =
+    selectedCategories.length > 0 &&
+    selectedCategories.every((c) => CATEGORY_MAP[c].phase === 'upcoming');
 
   const submitUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -149,7 +161,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   return (
     <div>
-      {/* Classic Navy Top Bar */}
+      {/* Dark Navy Top Header */}
       <header className="nav-band">
         <div className="nav-inner">
           <div className="brand">
@@ -240,16 +252,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
             }}
           >
             <div>
-              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: 'var(--navy)' }}>
+              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#ffffff' }}>
                 {username ? `Signed in as @${username}` : 'Enter a Username to Save & Sync Your Stats'}
               </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--ink-muted)' }}>
+              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 {username
                   ? 'Type any username to switch profiles or create a new friend account (no password needed).'
-                  : 'Pick a handle (2-24 chars) to save your Brain Quotient, game levels, and join the Friends Leaderboard.'}
+                  : 'Pick a handle (2-24 chars) to save your Brain Quotient, game tiers, and join the Friends Leaderboard.'}
               </div>
               {(accountErr || syncError) && (
-                <div style={{ fontSize: '0.78rem', color: '#dc2626', marginTop: 4 }}>
+                <div style={{ fontSize: '0.78rem', color: '#fca5a5', marginTop: 4 }}>
                   {accountErr ?? syncError}
                 </div>
               )}
@@ -265,11 +277,11 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 style={{
-                  background: '#ffffff',
+                  background: 'var(--surface-alt)',
                   border: '1px solid var(--border-strong)',
                   borderRadius: 4,
                   padding: '7px 11px',
-                  color: 'var(--ink)',
+                  color: 'var(--text)',
                   fontSize: '0.86rem',
                   width: 170,
                   outline: 'none',
@@ -316,7 +328,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Trophy size={18} color="#f56c17" />
-                <strong style={{ color: 'var(--navy)' }}>Friends Leaderboard</strong>
+                <strong style={{ color: '#ffffff' }}>Friends Leaderboard</strong>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
                 <X size={14} /> Close
@@ -324,13 +336,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </div>
 
             {leaderboardLoading ? (
-              <div style={{ color: 'var(--ink-muted)', fontSize: '0.86rem' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                 Loading leaderboard...
               </div>
             ) : leaderboardErr ? (
-              <div style={{ color: '#dc2626', fontSize: '0.86rem' }}>{leaderboardErr}</div>
+              <div className="feedback-banner feedback-bad">{leaderboardErr}</div>
             ) : leaderboard.length === 0 ? (
-              <div style={{ color: 'var(--ink-muted)', fontSize: '0.86rem' }}>
+              <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                 No cloud profiles yet—set a username and complete a game to claim #1!
               </div>
             ) : (
@@ -339,8 +351,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <thead>
                     <tr
                       style={{
-                        borderBottom: '2px solid var(--border)',
-                        color: 'var(--ink-muted)',
+                        borderBottom: '1px solid var(--border-strong)',
+                        color: 'var(--text-muted)',
                         textAlign: 'left',
                       }}
                     >
@@ -364,7 +376,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           key={row.username}
                           style={{
                             borderBottom: '1px solid var(--border)',
-                            background: isMe ? '#fff7ed' : 'transparent',
+                            background: isMe ? 'rgba(245, 108, 23, 0.12)' : 'transparent',
                           }}
                         >
                           <td
@@ -376,7 +388,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           >
                             {idx + 1}
                           </td>
-                          <td style={{ padding: '8px 6px', fontWeight: 700, color: 'var(--navy)' }}>
+                          <td style={{ padding: '8px 6px', fontWeight: 700, color: '#ffffff' }}>
                             @{row.displayName || row.username}
                             {isMe && (
                               <span
@@ -452,8 +464,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       CPI {profile.overallCpi !== null ? profile.overallCpi : '—'} / 2000
                     </div>
                   </div>
-                  <div style={{ marginTop: 6, color: 'var(--ink-muted)', fontSize: '0.86rem' }}>
-                    Standing: <strong style={{ color: 'var(--navy)' }}>{profile.tierLabel}</strong> •{' '}
+                  <div style={{ marginTop: 6, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
+                    Standing: <strong style={{ color: '#ffffff' }}>{profile.tierLabel}</strong> •{' '}
                     {profile.ratedCategories}/{activeCategoryCount} active categories calibrated
                   </div>
                 </div>
@@ -496,7 +508,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 fontWeight: 800,
                 letterSpacing: '0.07em',
                 textTransform: 'uppercase',
-                color: 'var(--ink-muted)',
+                color: 'var(--text-muted)',
                 marginBottom: 4,
               }}
             >
@@ -506,29 +518,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </section>
 
-        {/* Category Score Strip */}
+        {/* Multi-Select Toggleable Category Score Strip */}
         <section className="cat-scores-list">
           {CATEGORIES.map((cat) => {
             const sum = profile.categories[cat.id];
-            const isSelected = selectedCategory === cat.id;
+            const isSelected = selectedCategories.includes(cat.id);
             const pct = sum.cpi ? Math.min(100, Math.round((sum.cpi / 2000) * 100)) : 0;
             return (
               <button
                 key={cat.id}
                 className={`cat-score-chip ${isSelected ? 'active' : ''}`}
                 style={{ borderTop: `3px solid ${cat.color}` }}
-                onClick={() => setSelectedCategory(isSelected ? 'all' : cat.id)}
+                onClick={() => toggleCategory(cat.id)}
+                title="Click to toggle category filter"
               >
                 <div className="cat-chip-top">
                   <span style={{ color: cat.color }}>{cat.name}</span>
                   {cat.phase === 'upcoming' ? (
-                    <Lock size={13} color="#8591a3" />
+                    <Lock size={13} color="#66738a" />
                   ) : (
                     <span
                       style={{
                         fontFamily: 'var(--font-mono)',
                         fontSize: '0.7rem',
-                        color: 'var(--ink-muted)',
+                        color: 'var(--text-muted)',
                       }}
                     >
                       {sum.uniqueGamesPlayed}/{sum.totalGames}
@@ -546,27 +559,39 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </section>
 
-        {/* Filters & Search */}
+        {/* Filter Status + Search Toolbar (Single Selector) */}
         <div className="filter-row">
-          <div className="tabs">
-            <button
-              className={`tab-pill ${selectedCategory === 'all' ? 'active' : ''}`}
-              onClick={() => setSelectedCategory('all')}
-            >
-              All ({GAMES.length})
-            </button>
-            {CATEGORIES.map((cat) => {
-              const count = GAMES.filter((g) => g.category === cat.id).length;
-              return (
-                <button
-                  key={cat.id}
-                  className={`tab-pill ${selectedCategory === cat.id ? 'active' : ''}`}
-                  onClick={() => setSelectedCategory(cat.id)}
-                >
-                  {cat.name} {cat.phase === 'active' ? `(${count})` : '(Soon)'}
-                </button>
-              );
-            })}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: '0.84rem' }}>
+            <span style={{ color: 'var(--text-muted)' }}>
+              {selectedCategories.length === 0 ? (
+                <>
+                  Showing <strong style={{ color: '#ffffff' }}>All ({filteredGames.length})</strong> — click
+                  category cards above to filter any mix
+                </>
+              ) : (
+                <>
+                  Filtering:{' '}
+                  {selectedCategories.map((c, i) => (
+                    <React.Fragment key={c}>
+                      {i > 0 && <span style={{ color: 'var(--text-dim)' }}>, </span>}
+                      <strong style={{ color: CATEGORY_MAP[c].color }}>
+                        {CATEGORY_MAP[c].name}
+                      </strong>
+                    </React.Fragment>
+                  ))}{' '}
+                  <span style={{ color: 'var(--text-muted)' }}>({filteredGames.length})</span>
+                </>
+              )}
+            </span>
+
+            {selectedCategories.length > 0 && (
+              <button
+                className="btn btn-secondary btn-sm"
+                onClick={() => setSelectedCategories([])}
+              >
+                Clear Filter
+              </button>
+            )}
           </div>
 
           <div
@@ -574,13 +599,13 @@ export const Dashboard: React.FC<DashboardProps> = ({
               display: 'flex',
               alignItems: 'center',
               gap: 8,
-              background: '#ffffff',
+              background: 'var(--surface)',
               border: '1px solid var(--border-strong)',
               borderRadius: 4,
               padding: '6px 11px',
             }}
           >
-            <Search size={14} color="#5b677a" />
+            <Search size={14} color="#98a4b8" />
             <input
               type="text"
               placeholder="Search games..."
@@ -590,7 +615,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 background: 'transparent',
                 border: 'none',
                 outline: 'none',
-                color: 'var(--ink)',
+                color: 'var(--text)',
                 fontSize: '0.84rem',
                 width: 170,
               }}
@@ -598,25 +623,21 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         </div>
 
-        {(selectedCategory === 'math' || selectedCategory === 'language') && (
+        {onlyUpcomingSelected ? (
           <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-            <Lock size={26} color={CATEGORY_MAP[selectedCategory].color} style={{ marginBottom: 8 }} />
-            <h3 style={{ margin: '0 0 6px', color: 'var(--navy)' }}>
-              {CATEGORY_MAP[selectedCategory].name} Suite — Coming Next
-            </h3>
-            <p style={{ color: 'var(--ink-muted)', maxWidth: 520, margin: '0 auto' }}>
-              {CATEGORY_MAP[selectedCategory].description} Ready to add alongside your active
-              categories whenever you're ready.
+            <Lock size={26} color="#98a4b8" style={{ marginBottom: 8 }} />
+            <h3 style={{ margin: '0 0 6px', color: '#ffffff' }}>Phase 2 Categories — Coming Next</h3>
+            <p style={{ color: 'var(--text-muted)', maxWidth: 520, margin: '0 auto' }}>
+              Math and Language games are scheduled for Phase 2 and already wired into the
+              7-category radar and scoring system.
             </p>
           </div>
-        )}
-
-        {selectedCategory !== 'math' && selectedCategory !== 'language' && (
+        ) : (
           <section className="games-grid">
             {filteredGames.map((game) => {
               const cat = CATEGORY_MAP[game.category];
               const stats = bestByGame.get(game.id);
-              const lvl = gameTiers[game.id] ?? 1;
+              const tier = gameTiers[game.id] ?? 1;
               return (
                 <div
                   key={game.id}
@@ -629,8 +650,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         {cat.name}
                       </span>
                       <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="game-lvl-text">Lvl {lvl}</span>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--ink-dim)' }}>
+                        <span className="game-tier-text">Tier {tier}</span>
+                        <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
                           {game.durationLabel}
                         </span>
                       </div>
