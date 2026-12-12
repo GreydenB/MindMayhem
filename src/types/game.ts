@@ -1,0 +1,98 @@
+export type CognitiveCategory =
+  | 'reasoning'
+  | 'speed'
+  | 'memory'
+  | 'attention'
+  | 'flexibility'
+  | 'math'
+  | 'language';
+
+export interface CategoryMeta {
+  id: CognitiveCategory;
+  name: string;
+  shortName: string;
+  color: string;
+  accentBg: string;
+  description: string;
+  phase: 'active' | 'upcoming';
+}
+
+export interface GameSessionOutput {
+  /** Raw game points earned during the session */
+  score: number;
+  /** 0..1 accuracy across trials/steps */
+  accuracy: number;
+  /** Highest level or round reached */
+  levelReached: number;
+  /** Optional average reaction time in ms */
+  avgResponseMs?: number;
+  /** Optional mistake count */
+  mistakes?: number;
+  /** Short human-readable summary shown on result screen */
+  summary: string;
+  /** Extra key-value metrics for the post-game breakdown */
+  metrics?: Array<{ label: string; value: string }>;
+}
+
+export interface GameProps {
+  /** Persistent mastery tier (1..10) unlocked for this game */
+  initialTier: number;
+  onFinish: (result: GameSessionOutput) => void;
+  onExit: () => void;
+}
+
+export interface GameMeta {
+  id: string;
+  title: string;
+  category: CognitiveCategory;
+  cognitiveFocus: string;
+  tagline: string;
+  howToPlay: string[];
+  controls: string;
+  durationLabel: string;
+  benchmarkScore: number;
+  implemented: boolean;
+}
+
+export interface PlayRecord {
+  id: string;
+  gameId: string;
+  category: CognitiveCategory;
+  timestamp: number;
+  rawScore: number;
+  cpi: number;
+  accuracy: number;
+  levelReached: number;
+  tierPlayed: number;
+  avgResponseMs?: number;
+  summary: string;
+}
+
+export interface UserProgress {
+  records: PlayRecord[];
+  /** Per-game unlocked mastery tier (1..10) */
+  gameTiers: Record<string, number>;
+  soundEnabled: boolean;
+  dailyGoal: number;
+}
+
+export interface CategoryScoreSummary {
+  category: CognitiveCategory;
+  cpi: number | null;
+  gamesPlayed: number;
+  uniqueGamesPlayed: number;
+  totalGames: number;
+  bestCpi: number | null;
+  trend: number;
+}
+
+export interface BrainProfile {
+  overallCpi: number | null;
+  brainQuotient: number | null;
+  tierLabel: string;
+  ratedCategories: number;
+  totalPlays: number;
+  todayPlays: number;
+  streakDays: number;
+  categories: Record<CognitiveCategory, CategoryScoreSummary>;
+}
