@@ -19,8 +19,7 @@ export function evaluateNextTier(
 ): { nextTier: number; delta: -1 | 0 | 1 } {
   const scaledBenchmark = game.benchmarkScore * (1 + (currentTier - 1) * 0.08);
   if (output.accuracy >= 0.78 && output.score >= scaledBenchmark * 0.8) {
-    const next = Math.min(10, currentTier + 1);
-    return { nextTier: next, delta: next > currentTier ? 1 : 0 };
+    return { nextTier: currentTier + 1, delta: 1 };
   }
   if (output.accuracy < 0.45 && currentTier > 1) {
     return { nextTier: currentTier - 1, delta: -1 };
@@ -30,7 +29,7 @@ export function evaluateNextTier(
 
 /**
  * Normalizes a raw game session output onto a 200-2000 Cognitive Performance Index (CPI) scale.
- * Playing and succeeding at higher persistent tiers directly boosts your CPI and category score.
+ * Playing and succeeding at higher persistent levels directly boosts your CPI and category score.
  */
 export function computeGameCpi(
   output: GameSessionOutput,
@@ -41,7 +40,10 @@ export function computeGameCpi(
   const scoreComponent = 520 + 500 * Math.sqrt(ratio);
   const accuracyBonus = (output.accuracy - 0.7) * 310;
   const levelBonus = Math.min(160, (output.levelReached - 1) * 24);
-  const tierBonus = (tierPlayed - 1) * 65 * Math.max(0.25, output.accuracy);
+  // Uncapped level bonus with gentle tapering above Lvl 10
+  const effectiveLevels =
+    tierPlayed <= 10 ? tierPlayed - 1 : 9 + Math.sqrt(tierPlayed - 10) * 1.5;
+  const tierBonus = effectiveLevels * 62 * Math.max(0.25, output.accuracy);
   const speedBonus =
     output.avgResponseMs && output.avgResponseMs > 0
       ? Math.max(-80, Math.min(140, (1400 - output.avgResponseMs) * 0.1))

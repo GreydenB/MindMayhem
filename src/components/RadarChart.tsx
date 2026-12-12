@@ -10,7 +10,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
   const size = 280;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = 90;
+  const maxR = 88;
   const n = CATEGORIES.length;
 
   const angleAt = (idx: number) => -Math.PI / 2 + (idx * 2 * Math.PI) / n;
@@ -50,7 +50,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
             key={ratio}
             points={pts}
             fill="none"
-            stroke="rgba(155, 159, 168, 0.16)"
+            stroke="#dde3ed"
             strokeWidth={1}
           />
         );
@@ -65,14 +65,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
         const cpi = categories[cat.id]?.cpi;
         return (
           <g key={cat.id}>
-            <line
-              x1={cx}
-              y1={cy}
-              x2={x2}
-              y2={y2}
-              stroke="rgba(155, 159, 168, 0.18)"
-              strokeWidth={1}
-            />
+            <line x1={cx} y1={cy} x2={x2} y2={y2} stroke="#dde3ed" strokeWidth={1} />
             <text
               x={lx}
               y={ly}
@@ -80,7 +73,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
               dominantBaseline="middle"
               fontSize="10"
               fontWeight={700}
-              fill={cat.phase === 'upcoming' ? '#666b76' : '#d5d4ce'}
+              fill={cat.phase === 'upcoming' ? '#8591a3' : '#1b2a4a'}
             >
               {cat.shortName}
             </text>
@@ -91,7 +84,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
                 textAnchor="middle"
                 dominantBaseline="middle"
                 fontSize="9.5"
-                fontWeight={700}
+                fontWeight={800}
                 fill={cat.color}
               >
                 {cpi}
@@ -103,21 +96,20 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
 
       <polygon
         points={polygonStr}
-        fill="rgba(212, 163, 89, 0.2)"
-        stroke="#d4a359"
-        strokeWidth={1.8}
+        fill="rgba(245, 108, 23, 0.18)"
+        stroke="#f56c17"
+        strokeWidth={2}
       />
 
       {dataPoints.map((p, idx) => (
-        <rect
+        <circle
           key={idx}
-          x={p.x - (p.hasData ? 3.5 : 2)}
-          y={p.y - (p.hasData ? 3.5 : 2)}
-          width={p.hasData ? 7 : 4}
-          height={p.hasData ? 7 : 4}
-          fill={p.hasData ? p.color : '#525866'}
-          stroke="#181b22"
-          strokeWidth={1.2}
+          cx={p.x}
+          cy={p.y}
+          r={p.hasData ? 4 : 2.5}
+          fill={p.hasData ? p.color : '#9aa7bd'}
+          stroke="#ffffff"
+          strokeWidth={1.5}
         />
       ))}
     </svg>
