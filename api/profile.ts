@@ -1,4 +1,4 @@
-import { ensureSchema, getSql, normalizeUsername } from './_db';
+import { ensureSchema, getSql, normalizeUsername } from './_db.js';
 
 interface IncomingRecord {
   id: string;

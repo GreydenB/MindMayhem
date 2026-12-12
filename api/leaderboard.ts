@@ -1,4 +1,4 @@
-import { ensureSchema, getSql } from './_db';
+import { ensureSchema, getSql } from './_db.js';
 
 export async function GET() {
   try {
