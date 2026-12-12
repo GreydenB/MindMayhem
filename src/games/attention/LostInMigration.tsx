@@ -9,7 +9,7 @@ const DIRS: Dir[] = ['up', 'down', 'left', 'right'];
 interface FlockTrial {
   centerDir: Dir;
   flankDir: Dir;
-  formation: 'cross' | 'lineH' | 'lineV' | 'vshape';
+  formation: 'cross' | 'lineH' | 'lineV' | 'xshape';
 }
 
 function makeTrial(tier: number): FlockTrial {
@@ -17,7 +17,7 @@ function makeTrial(tier: number): FlockTrial {
   const congruentProb = Math.max(0.14, 0.4 - (tier - 1) * 0.035);
   const congruent = Math.random() < congruentProb;
   const flankDir = congruent ? centerDir : pickRandom(DIRS.filter((d) => d !== centerDir));
-  const formation = pickRandom(['cross', 'lineH', 'lineV', 'vshape'] as const);
+  const formation = pickRandom(['cross', 'lineH', 'lineV', 'xshape'] as const);
   return { centerDir, flankDir, formation };
 }
 
@@ -25,7 +25,8 @@ function dirRotation(d: Dir): number {
   return d === 'right' ? 0 : d === 'down' ? 90 : d === 'left' ? 180 : -90;
 }
 
-const BirdSvg: React.FC<{ dir: Dir; isCenter?: boolean }> = ({ dir, isCenter }) => (
+/** All birds share the exact same color so attention must lock onto the middle position. */
+const BirdSvg: React.FC<{ dir: Dir }> = ({ dir }) => (
   <svg
     width="50"
     height="50"
@@ -33,13 +34,13 @@ const BirdSvg: React.FC<{ dir: Dir; isCenter?: boolean }> = ({ dir, isCenter }) 
     style={{ transform: `rotate(${dirRotation(dir)}deg)` }}
   >
     <path
-      d="M10 30 L42 16 L34 30 L42 44 Z"
-      fill={isCenter ? '#f59e0b' : '#38bdf8'}
-      stroke={isCenter ? '#fef08a' : '#bae6fd'}
-      strokeWidth="2.5"
+      d="M10 30 L42 15 L34 30 L42 45 Z"
+      fill="#38bdf8"
+      stroke="#e0f2fe"
+      strokeWidth="2.2"
       strokeLinejoin="round"
     />
-    <polygon points="42,26 54,30 42,34" fill="#fb923c" />
+    <polygon points="42,26 55,30 42,34" fill="#bae6fd" />
   </svg>
 );
 
@@ -50,13 +51,13 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
   const [streak, setStreak] = useState(0);
+  const [lastPoints, setLastPoints] = useState<string | null>(null);
   const [flash, setFlash] = useState<'good' | 'bad' | null>(null);
 
   const timesRef = useRef<number[]>([]);
   const shownAtRef = useRef<number>(performance.now());
   const finishedRef = useRef(false);
-  const statsRef = useRef({ score, correct, wrong });
-  statsRef.current = { score, correct, wrong };
+  const statsRef = useRef({ score: 0, correct: 0, wrong: 0, streak: 0 });
 
   const handleExpire = useCallback(() => {
     if (finishedRef.current) return;
@@ -69,14 +70,14 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
         : undefined;
     onFinish({
       score: s.score,
-      accuracy: total > 0 ? s.correct / total : 1,
-      levelReached: Math.max(1, Math.floor(s.correct / 8) + 1),
+      accuracy: total > 0 ? s.correct / total : 0,
+      levelReached: Math.max(1, Math.floor(s.correct / 6) + 1),
       avgResponseMs: avgMs,
       mistakes: s.wrong,
-      summary: `Spotted the lead bird ${s.correct} times across ${total} migrating flocks!`,
+      summary: `Spotted the middle bird ${s.correct} times across ${total} migrating flocks!`,
       metrics: [
         { label: 'Correct', value: `${s.correct}` },
-        { label: 'Distracted Errors', value: `${s.wrong}` },
+        { label: 'Errors', value: `${s.wrong}` },
       ],
     });
   }, [onFinish]);
@@ -91,21 +92,45 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
 
       if (dir === trial.centerDir) {
         sound.correct();
-        const ns = streak + 1;
+        const ns = statsRef.current.streak + 1;
+        const speedBonus = Math.max(0, Math.round(45 - rt * 0.025));
+        const streakBonus = Math.min(45, ns * 4);
+        const pts = 55 + speedBonus + streakBonus;
+        const nextScore = statsRef.current.score + pts;
+        const nextCorrect = statsRef.current.correct + 1;
+
+        statsRef.current = {
+          score: nextScore,
+          correct: nextCorrect,
+          wrong: statsRef.current.wrong,
+          streak: ns,
+        };
         setStreak(ns);
-        setCorrect((c) => c + 1);
-        setScore((sc) => sc + 40 + Math.min(40, ns * 3));
+        setCorrect(nextCorrect);
+        setScore(nextScore);
+        setLastPoints(`+${pts}`);
         setFlash('good');
       } else {
         sound.wrong();
+        const nextScore = Math.max(0, statsRef.current.score - 20);
+        const nextWrong = statsRef.current.wrong + 1;
+
+        statsRef.current = {
+          score: nextScore,
+          correct: statsRef.current.correct,
+          wrong: nextWrong,
+          streak: 0,
+        };
         setStreak(0);
-        setWrong((w) => w + 1);
+        setWrong(nextWrong);
+        setScore(nextScore);
+        setLastPoints('-20');
         setFlash('bad');
       }
       setTrial(makeTrial(initialTier));
       shownAtRef.current = performance.now();
     },
-    [trial, streak, initialTier]
+    [trial, initialTier]
   );
 
   useEffect(() => {
@@ -133,7 +158,7 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
       return (
         <div style={{ display: 'flex', gap: 10 }}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} isCenter={i === 2} />
+            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} />
           ))}
         </div>
       );
@@ -142,12 +167,11 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           {[0, 1, 2, 3, 4].map((i) => (
-            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} isCenter={i === 2} />
+            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} />
           ))}
         </div>
       );
     }
-    // Cross or V-shape on 3x3 grid
     const activeSet =
       trial.formation === 'cross'
         ? new Set(['0,1', '1,0', '1,1', '1,2', '2,1'])
@@ -161,7 +185,7 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
             return (
               <div key={k} style={{ width: 54, height: 54, display: 'grid', placeItems: 'center' }}>
                 {activeSet.has(k) && (
-                  <BirdSvg dir={isC ? trial.centerDir : trial.flankDir} isCenter={isC} />
+                  <BirdSvg dir={isC ? trial.centerDir : trial.flankDir} />
                 )}
               </div>
             );
@@ -179,27 +203,40 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
           <span className="hud-val">{timeLeft.toFixed(1)}s</span>
         </div>
         <div className="hud-item">
+          <span className="hud-label">Correct / Err</span>
+          <span className="hud-val">
+            {correct} / {wrong}
+          </span>
+        </div>
+        <div className="hud-item">
           <span className="hud-label">Streak</span>
-          <span className="hud-val">{streak}</span>
+          <span className="hud-val">
+            {streak}{' '}
+            {lastPoints && (
+              <span style={{ fontSize: '0.75rem', color: lastPoints.startsWith('+') ? '#4ade80' : '#fca5a5' }}>
+                ({lastPoints})
+              </span>
+            )}
+          </span>
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>
-          <span className="hud-val" style={{ color: '#f59e0b' }}>
+          <span className="hud-val" style={{ color: '#fb923c' }}>
             {score}
           </span>
         </div>
       </div>
 
       <div className="game-stage" style={{ gap: 20 }}>
-        <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)' }}>
-          Which direction is the <strong style={{ color: '#f59e0b' }}>CENTER gold bird</strong>{' '}
-          flying? Ignore the blue flockmates!
+        <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+          Which direction is the <strong style={{ color: '#ffffff' }}>MIDDLE bird</strong> flying?
+          Ignore the surrounding flock!
         </div>
 
         <div
           style={{
-            minHeight: 195,
-            minWidth: 280,
+            minHeight: 205,
+            minWidth: 290,
             padding: 20,
             borderRadius: 6,
             background: '#0a162c',

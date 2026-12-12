@@ -407,10 +407,10 @@ export const GAMES: GameMeta[] = [
     title: 'Vanguard',
     category: 'attention',
     cognitiveFocus: 'Selective Attention (Flanker Task)',
-    tagline: 'Read the heading of the center lead bird while tuning out conflicting flankers.',
+    tagline: 'Read the heading of the middle bird while tuning out conflicting flockmates.',
     howToPlay: [
-      'Identify the direction the center gold bird is pointing.',
-      'Ignore the surrounding blue birds pointing in congruent or conflicting directions.',
+      'All birds share the same color—lock your eyes onto the exact MIDDLE bird.',
+      'Press the direction the middle bird is pointing, ignoring the surrounding birds.',
       'Higher tiers increase incongruent flanker interference.',
     ],
     controls: 'Arrow Keys / WASD / D-Pad',
