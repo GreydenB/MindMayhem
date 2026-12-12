@@ -240,7 +240,6 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
     if (level.rocks.some(([rr, cc]) => rr === r && cc === c)) return;
 
     const last = path[path.length - 1];
-    // Allow clicking the previous tile to undo
     if (path.length >= 2 && samePos(path[path.length - 2], [r, c])) {
       sound.click();
       setPath((p) => p.slice(0, -1));
@@ -302,7 +301,10 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
             ],
           });
         } else {
-          setFeedback({ text: `Treasure reached in ${playerSteps} turns! (+${lvlPts} pts)`, kind: 'good' });
+          setFeedback({
+            text: `Treasure reached in ${playerSteps} turns! (+${lvlPts} pts)`,
+            kind: 'good',
+          });
           window.setTimeout(() => {
             const nextIdx = levelIdx + 1;
             setLevelIdx(nextIdx);
@@ -320,6 +322,15 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
   }, [sailingTurn, path, level, levelIdx, optimalSteps, score, collisions, onFinish]);
 
   const activeTurn = sailingTurn ?? 0;
+  const cellPx = 52;
+  const gapPx = 4;
+  const stepPx = cellPx + gapPx;
+  const boardPx = level.size * cellPx + (level.size - 1) * gapPx;
+
+  const cellCenter = (r: number, c: number) => ({
+    x: c * stepPx + cellPx / 2,
+    y: r * stepPx + cellPx / 2,
+  });
 
   return (
     <div>
@@ -341,95 +352,208 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>
-          <span className="hud-val" style={{ color: '#a855f7' }}>
+          <span className="hud-val" style={{ color: '#a78bfa' }}>
             {score}
           </span>
         </div>
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text)' }}>{level.title}</strong> — Dashed lines show enemy
-          patrol loops. Plot your route from ⛵ to ❌!
+        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
+          <strong style={{ color: '#ffffff' }}>{level.title}</strong> — Each enemy ship traces its
+          colored patrol line. Plot your route from Start to ❌!
         </div>
 
+        {/* Sea Grid + Continuous SVG Patrol Paths Overlay */}
         <div
           style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${level.size}, 52px)`,
-            gridTemplateRows: `repeat(${level.size}, 52px)`,
-            gap: 4,
+            position: 'relative',
             padding: 10,
             background: '#08182e',
             borderRadius: 6,
             border: '2px solid rgba(56,189,248,0.28)',
           }}
         >
-          {Array.from({ length: level.size }).map((_, r) =>
-            Array.from({ length: level.size }).map((__, c) => {
-              const isRock = level.rocks.some(([rr, cc]) => rr === r && cc === c);
-              const isTreasure = samePos(level.treasure, [r, c]);
-              const shipPos = sailingTurn !== null ? path[sailingTurn] : path[0];
-              const isPlayerHere = samePos(shipPos, [r, c]);
-              const stepNum = path.findIndex((p) => samePos(p, [r, c]));
-              const isAdjacentToEnd =
-                Math.abs(path[path.length - 1][0] - r) +
-                  Math.abs(path[path.length - 1][1] - c) ===
-                1;
+          <div style={{ position: 'relative', width: boardPx, height: boardPx }}>
+            <div
+              style={{
+                display: 'grid',
+                gridTemplateColumns: `repeat(${level.size}, ${cellPx}px)`,
+                gridTemplateRows: `repeat(${level.size}, ${cellPx}px)`,
+                gap: gapPx,
+              }}
+            >
+              {Array.from({ length: level.size }).map((_, r) =>
+                Array.from({ length: level.size }).map((__, c) => {
+                  const isRock = level.rocks.some(([rr, cc]) => rr === r && cc === c);
+                  const isTreasure = samePos(level.treasure, [r, c]);
+                  const stepNum = path.findIndex((p) => samePos(p, [r, c]));
+                  const isAdjacentToEnd =
+                    Math.abs(path[path.length - 1][0] - r) +
+                      Math.abs(path[path.length - 1][1] - c) ===
+                    1;
 
-              const enemyHere = level.enemies.find((e) => samePos(enemyAt(e, activeTurn), [r, c]));
-              const patrolOwner = level.enemies.find((e) =>
-                e.loop.some((pt) => samePos(pt, [r, c]))
-              );
+                  return (
+                    <button
+                      key={`${r},${c}`}
+                      onClick={() => handleTileClick(r, c)}
+                      disabled={isRock || sailingTurn !== null}
+                      style={{
+                        width: cellPx,
+                        height: cellPx,
+                        borderRadius: 4,
+                        background: isRock
+                          ? '#293548'
+                          : stepNum > 0
+                          ? 'rgba(56,189,248,0.16)'
+                          : isAdjacentToEnd && !reachedTreasure
+                          ? 'rgba(56,189,248,0.08)'
+                          : 'rgba(15, 35, 66, 0.85)',
+                        border: isTreasure
+                          ? '2px solid #facc15'
+                          : stepNum >= 0
+                          ? '1px solid rgba(56,189,248,0.55)'
+                          : '1px solid rgba(148,163,184,0.14)',
+                        display: 'grid',
+                        placeItems: 'center',
+                        fontSize: '1.15rem',
+                      }}
+                    >
+                      {isRock ? '🪨' : isTreasure ? '❌' : null}
+                    </button>
+                  );
+                })
+              )}
+            </div>
 
-              return (
-                <button
-                  key={`${r},${c}`}
-                  onClick={() => handleTileClick(r, c)}
-                  disabled={isRock || sailingTurn !== null}
-                  style={{
-                    width: 52,
-                    height: 52,
-                    borderRadius: 8,
-                    position: 'relative',
-                    background: isRock
-                      ? '#334155'
-                      : isPlayerHere
-                      ? 'rgba(249,115,22,0.38)'
-                      : stepNum > 0
-                      ? 'rgba(56,189,248,0.24)'
-                      : isAdjacentToEnd && !reachedTreasure
-                      ? 'rgba(56,189,248,0.1)'
-                      : 'rgba(15, 35, 66, 0.85)',
-                    border: patrolOwner
-                      ? `2px dashed ${patrolOwner.color}`
-                      : isTreasure
-                      ? '2px solid #facc15'
-                      : stepNum >= 0
-                      ? '1px solid #38bdf8'
-                      : '1px solid rgba(148,163,184,0.16)',
-                    display: 'grid',
-                    placeItems: 'center',
-                    fontSize: '1.2rem',
-                  }}
-                >
-                  {isRock ? (
-                    '🪨'
-                  ) : isPlayerHere ? (
-                    '⛵'
-                  ) : enemyHere ? (
-                    <span title="Pirate ship">🏴‍☠️</span>
-                  ) : isTreasure ? (
-                    '❌'
-                  ) : stepNum > 0 ? (
-                    <span style={{ fontSize: '0.82rem', fontWeight: 800, color: '#7dd3fc' }}>
-                      {stepNum}
-                    </span>
-                  ) : null}
-                </button>
-              );
-            })
-          )}
+            {/* Continuous Patrol Paths + Player Course + Ships SVG Layer */}
+            <svg
+              width={boardPx}
+              height={boardPx}
+              viewBox={`0 0 ${boardPx} ${boardPx}`}
+              style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
+            >
+              <defs>
+                {level.enemies.map((e) => (
+                  <marker
+                    key={`arr-${e.id}`}
+                    id={`arr-${e.id}`}
+                    viewBox="0 0 10 10"
+                    refX="6"
+                    refY="5"
+                    markerWidth="5"
+                    markerHeight="5"
+                    orient="auto-start-reverse"
+                  >
+                    <path d="M 0 1 L 8 5 L 0 9 z" fill={e.color} />
+                  </marker>
+                ))}
+              </defs>
+
+              {/* Enemy Patrol Lines */}
+              {level.enemies.map((e, eIdx) => {
+                const offset = (eIdx - (level.enemies.length - 1) / 2) * 3.5;
+                const pts = [...e.loop, e.loop[0]].map(([r, c]) => {
+                  const pt = cellCenter(r, c);
+                  return { x: pt.x + offset, y: pt.y + offset };
+                });
+
+                const ptsStr = pts.map((p) => `${p.x},${p.y}`).join(' ');
+                const firstSegMid = {
+                  x: (pts[0].x + pts[1].x) / 2,
+                  y: (pts[0].y + pts[1].y) / 2,
+                };
+
+                return (
+                  <g key={e.id}>
+                    <polyline
+                      points={ptsStr}
+                      fill="none"
+                      stroke={e.color}
+                      strokeWidth={3}
+                      strokeOpacity={0.78}
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                    {/* Direction Arrow on first segment */}
+                    <line
+                      x1={pts[0].x}
+                      y1={pts[0].y}
+                      x2={firstSegMid.x}
+                      y2={firstSegMid.y}
+                      stroke={e.color}
+                      strokeWidth={3}
+                      markerEnd={`url(#arr-${e.id})`}
+                    />
+                    {/* Waypoint beads */}
+                    {e.loop.map(([wr, wc], wi) => {
+                      const wp = cellCenter(wr, wc);
+                      return (
+                        <circle
+                          key={wi}
+                          cx={wp.x + offset}
+                          cy={wp.y + offset}
+                          r={3.2}
+                          fill={e.color}
+                        />
+                      );
+                    })}
+                  </g>
+                );
+              })}
+
+              {/* Player Plotted Course */}
+              {path.length >= 2 && (
+                <polyline
+                  points={path
+                    .map(([r, c]) => {
+                      const pt = cellCenter(r, c);
+                      return `${pt.x},${pt.y}`;
+                    })
+                    .join(' ')}
+                  fill="none"
+                  stroke="#38bdf8"
+                  strokeWidth={3.5}
+                  strokeDasharray="6 4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              )}
+
+              {/* Enemy Pirate Ships */}
+              {level.enemies.map((e) => {
+                const [er, ec] = enemyAt(e, activeTurn);
+                const pt = cellCenter(er, ec);
+                return (
+                  <g key={`ship-${e.id}`} transform={`translate(${pt.x}, ${pt.y})`}>
+                    <circle r={15} fill="#0b1526" stroke={e.color} strokeWidth={2.5} />
+                    <text
+                      textAnchor="middle"
+                      dominantBaseline="central"
+                      fontSize="16"
+                      y={1}
+                    >
+                      🏴‍☠️
+                    </text>
+                  </g>
+                );
+              })}
+
+              {/* Player Ship */}
+              {(() => {
+                const [pr, pc] = sailingTurn !== null ? path[sailingTurn] : path[0];
+                const pt = cellCenter(pr, pc);
+                return (
+                  <g transform={`translate(${pt.x}, ${pt.y})`}>
+                    <circle r={16} fill="#16325c" stroke="#38bdf8" strokeWidth={2.5} />
+                    <text textAnchor="middle" dominantBaseline="central" fontSize="17" y={1}>
+                      ⛵
+                    </text>
+                  </g>
+                );
+              })()}
+            </svg>
+          </div>
         </div>
 
         {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}

@@ -6,11 +6,34 @@ import { pickRandom, useGameTimer } from '../../utils/gameHelpers';
 type Dir = 'up' | 'down' | 'left' | 'right';
 const DIRS: Dir[] = ['up', 'down', 'left', 'right'];
 
+interface LeafParticle {
+  baseX: number; // 0..100
+  baseY: number; // 0..100
+  scale: number;
+  phaseOffset: number;
+}
+
 interface LeafTrial {
   id: number;
   color: 'green' | 'orange';
   pointDir: Dir;
   moveDir: Dir;
+  leaves: LeafParticle[];
+}
+
+function createLeafField(count: number): LeafParticle[] {
+  const cols = 4;
+  const rows = Math.ceil(count / cols);
+  return Array.from({ length: count }, (_, i) => {
+    const c = i % cols;
+    const r = Math.floor(i / cols);
+    return {
+      baseX: ((c + 0.5) / cols) * 100 + (Math.random() - 0.5) * 14,
+      baseY: ((r + 0.5) / rows) * 100 + (Math.random() - 0.5) * 14,
+      scale: 0.78 + (i % 3) * 0.16,
+      phaseOffset: Math.random() * 100,
+    };
+  });
 }
 
 function makeLeafTrial(id: number, tier: number): LeafTrial {
@@ -19,7 +42,8 @@ function makeLeafTrial(id: number, tier: number): LeafTrial {
   const matchProb = Math.max(0.1, 0.32 - (tier - 1) * 0.03);
   const moveDir =
     Math.random() < matchProb ? pointDir : pickRandom(DIRS.filter((d) => d !== pointDir));
-  return { id, color, pointDir, moveDir };
+  const count = Math.min(16, 12 + Math.floor((tier - 1) / 2));
+  return { id, color, pointDir, moveDir, leaves: createLeafField(count) };
 }
 
 function dirAngle(d: Dir): number {
@@ -29,7 +53,7 @@ function dirAngle(d: Dir): number {
 export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   const DURATION = 45;
   const [trial, setTrial] = useState<LeafTrial>(() => makeLeafTrial(1, initialTier));
-  const [driftOffset, setDriftOffset] = useState({ x: 0, y: 0 });
+  const [driftPhase, setDriftPhase] = useState(0);
   const [score, setScore] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
@@ -67,17 +91,14 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
   const timeLeft = useGameTimer(DURATION, handleExpire, true);
 
-  // Continuous drift loop so motion direction is visibly clear!
+  // Continuous wrap-around drift across the entire large field
   useEffect(() => {
-    let phase = 0;
+    let acc = 0;
     let raf = 0;
-    const speedStep = 0.032 + (initialTier - 1) * 0.004;
+    const speedStep = 0.55 + (initialTier - 1) * 0.08;
     const step = () => {
-      phase = (phase + speedStep) % 1;
-      const dist = (phase - 0.5) * 84;
-      const dx = trial.moveDir === 'right' ? dist : trial.moveDir === 'left' ? -dist : 0;
-      const dy = trial.moveDir === 'down' ? dist : trial.moveDir === 'up' ? -dist : 0;
-      setDriftOffset({ x: dx, y: dy });
+      acc = (acc + speedStep) % 100;
+      setDriftPhase(acc);
       raf = requestAnimationFrame(step);
     };
     raf = requestAnimationFrame(step);
@@ -130,7 +151,10 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
     return () => window.removeEventListener('keydown', onKey);
   }, [respond]);
 
-  const leafHex = trial.color === 'green' ? '#10b981' : '#f97316';
+  const leafHex = trial.color === 'green' ? '#34d399' : '#f97316';
+  const leafDark = trial.color === 'green' ? '#065f46' : '#7c2d12';
+
+  const wrap = (v: number) => ((v % 100) + 100) % 100;
 
   return (
     <div>
@@ -147,62 +171,89 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>
-          <span className="hud-val" style={{ color: '#10b981' }}>
+          <span className="hud-val" style={{ color: '#34d399' }}>
             {score}
           </span>
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', justifyContent: 'center', fontSize: '0.84rem' }}>
-          <span style={{ color: '#34d399', fontWeight: 700 }}>🍃 Green = Where Leaves POINT</span>
-          <span style={{ color: '#fb923c', fontWeight: 700 }}>🍂 Orange = Where Leaves MOVE</span>
-        </div>
-
+      <div className="game-stage" style={{ gap: 14, width: '100%' }}>
         <div
           style={{
-            width: 300,
-            height: 220,
+            display: 'flex',
+            gap: 16,
+            flexWrap: 'wrap',
+            justifyContent: 'center',
+            fontSize: '0.84rem',
+          }}
+        >
+          <span style={{ color: '#34d399', fontWeight: 700 }}>Green = Where Leaves POINT</span>
+          <span style={{ color: '#fb923c', fontWeight: 700 }}>Orange = Where Leaves MOVE</span>
+        </div>
+
+        {/* Full-Width Expanded Leaf Arena */}
+        <div
+          style={{
+            width: '100%',
+            maxWidth: 740,
+            height: 340,
             borderRadius: 6,
-            background: '#091526',
+            background: 'radial-gradient(circle at 50% 45%, #11223a, #08101f)',
             border:
               flash === 'good'
-                ? '2px solid #10b981'
+                ? '2px solid #22c55e'
                 : flash === 'bad'
                 ? '2px solid #ef4444'
                 : `2px solid ${leafHex}`,
             position: 'relative',
             overflow: 'hidden',
-            display: 'grid',
-            placeItems: 'center',
           }}
         >
-          <div
-            style={{
-              transform: `translate(${driftOffset.x}px, ${driftOffset.y}px)`,
-              display: 'grid',
-              gridTemplateColumns: 'repeat(2, 46px)',
-              gap: 12,
-            }}
-          >
-            {[0, 1, 2, 3].map((i) => (
-              <svg
-                key={i}
-                width="44"
-                height="44"
-                viewBox="0 0 44 44"
-                style={{ transform: `rotate(${dirAngle(trial.pointDir)}deg)` }}
+          {trial.leaves.map((lf, idx) => {
+            const dx =
+              trial.moveDir === 'right'
+                ? driftPhase
+                : trial.moveDir === 'left'
+                ? -driftPhase
+                : 0;
+            const dy =
+              trial.moveDir === 'down'
+                ? driftPhase
+                : trial.moveDir === 'up'
+                ? -driftPhase
+                : 0;
+            const x = wrap(lf.baseX + dx);
+            const y = wrap(lf.baseY + dy);
+
+            return (
+              <div
+                key={idx}
+                style={{
+                  position: 'absolute',
+                  left: `${x}%`,
+                  top: `${y}%`,
+                  transform: `translate(-50%, -50%) scale(${lf.scale})`,
+                  pointerEvents: 'none',
+                }}
               >
-                <path
-                  d="M6 22 C14 8, 28 10, 39 22 C28 34, 14 36, 6 22 Z"
-                  fill={leafHex}
-                  stroke="#fff"
-                  strokeWidth="1.5"
-                />
-                <line x1="8" y1="22" x2="34" y2="22" stroke="#0f172a" strokeWidth="2" />
-              </svg>
-            ))}
-          </div>
+                <svg
+                  width="48"
+                  height="48"
+                  viewBox="0 0 44 44"
+                  style={{ transform: `rotate(${dirAngle(trial.pointDir)}deg)` }}
+                >
+                  <path
+                    d="M5 22 C13 7, 29 9, 40 22 C29 35, 13 37, 5 22 Z"
+                    fill={leafHex}
+                    stroke="#f8fafc"
+                    strokeWidth="1.4"
+                  />
+                  <line x1="8" y1="22" x2="36" y2="22" stroke={leafDark} strokeWidth="2.2" />
+                  <path d="M18 22 L14 15 M24 22 L20 29" stroke={leafDark} strokeWidth="1.4" />
+                </svg>
+              </div>
+            );
+          })}
         </div>
 
         <div className="dpad-grid">

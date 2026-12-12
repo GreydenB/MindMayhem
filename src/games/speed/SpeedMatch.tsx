@@ -10,20 +10,20 @@ interface SymbolCard {
 }
 
 const SYMBOLS: SymbolCard[] = [
-  { id: 'c-cyan', shape: 'circle', color: '#5eb1bf' },
-  { id: 't-amber', shape: 'triangle', color: '#d4a359' },
-  { id: 's-pink', shape: 'square', color: '#c97b84' },
-  { id: 'st-green', shape: 'star', color: '#6fb98f' },
-  { id: 'h-violet', shape: 'hex', color: '#7aa2f7' },
-  { id: 'c-amber', shape: 'circle', color: '#d4a359' },
-  { id: 't-cyan', shape: 'triangle', color: '#5eb1bf' },
+  { id: 'c-cyan', shape: 'circle', color: '#38bdf8' },
+  { id: 't-amber', shape: 'triangle', color: '#fbbf24' },
+  { id: 's-pink', shape: 'square', color: '#f472b6' },
+  { id: 'st-green', shape: 'star', color: '#34d399' },
+  { id: 'h-violet', shape: 'hex', color: '#a78bfa' },
+  { id: 'c-amber', shape: 'circle', color: '#fbbf24' },
+  { id: 't-cyan', shape: 'triangle', color: '#38bdf8' },
 ];
 
 function drawSymbol(s: SymbolCard) {
   return (
     <svg width="92" height="92" viewBox="0 0 100 100">
       {s.shape === 'circle' && <circle cx="50" cy="50" r="36" fill={s.color} />}
-      {s.shape === 'square' && <rect x="16" y="16" width="68" height="68" rx="12" fill={s.color} />}
+      {s.shape === 'square' && <rect x="16" y="16" width="68" height="68" rx="6" fill={s.color} />}
       {s.shape === 'triangle' && (
         <polygon points="50,12 88,84 12,84" fill={s.color} strokeLinejoin="round" />
       )}
@@ -46,6 +46,7 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   const [started, setStarted] = useState(false);
   const [prevCard, setPrevCard] = useState<SymbolCard>(() => pickRandom(activePool));
   const [curCard, setCurCard] = useState<SymbolCard>(() => pickRandom(activePool));
+  const [turnCount, setTurnCount] = useState(0);
   const [score, setScore] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
@@ -93,6 +94,7 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
     sound.click();
     const next = nextSymbol(prevCard);
     setCurCard(next);
+    setTurnCount(1);
     setStarted(true);
     shownAtRef.current = performance.now();
   };
@@ -122,6 +124,7 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       const next = nextSymbol(curCard);
       setPrevCard(curCard);
       setCurCard(next);
+      setTurnCount((t) => t + 1);
       shownAtRef.current = performance.now();
     },
     [started, curCard, prevCard, streak]
@@ -152,6 +155,19 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
   return (
     <div>
+      <style>{`
+        @keyframes snapCardIn {
+          0% {
+            opacity: 0.35;
+            transform: translateX(34px) scale(0.92);
+          }
+          100% {
+            opacity: 1;
+            transform: translateX(0) scale(1);
+          }
+        }
+      `}</style>
+
       <div className="game-hud">
         <div className="hud-item">
           <span className="hud-label">Time</span>
@@ -159,13 +175,17 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
         <div className="hud-item">
           <span className="hud-label">Multiplier</span>
-          <span className="hud-val" style={{ color: '#f59e0b' }}>
+          <span className="hud-val" style={{ color: '#fbbf24' }}>
             {mult}x ({streak})
           </span>
         </div>
         <div className="hud-item">
+          <span className="hud-label">Card</span>
+          <span className="hud-val">#{turnCount}</span>
+        </div>
+        <div className="hud-item">
           <span className="hud-label">Score</span>
-          <span className="hud-val" style={{ color: '#06b6d4' }}>
+          <span className="hud-val" style={{ color: '#38bdf8' }}>
             {score}
           </span>
         </div>
@@ -183,7 +203,7 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                 height: 156,
                 borderRadius: 6,
                 background: '#0d172f',
-                border: '2px solid #06b6d4',
+                border: '2px solid #38bdf8',
                 display: 'grid',
                 placeItems: 'center',
               }}
@@ -200,20 +220,21 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
               Does this match the <strong>immediately previous</strong> symbol?
             </div>
             <div
+              key={turnCount}
               style={{
-                width: 164,
-                height: 164,
+                width: 168,
+                height: 168,
                 borderRadius: 6,
                 background: '#0d172f',
                 border:
                   flash === 'good'
-                    ? '3px solid #10b981'
+                    ? '3px solid #22c55e'
                     : flash === 'bad'
                     ? '3px solid #ef4444'
                     : '2px solid var(--border-strong)',
                 display: 'grid',
                 placeItems: 'center',
-                transition: 'border-color 0.12s',
+                animation: 'snapCardIn 150ms cubic-bezier(0.22, 1, 0.36, 1)',
               }}
             >
               {drawSymbol(curCard)}
