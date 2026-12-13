@@ -38,75 +38,75 @@ export function renderGameIcon(gameId: string, color: string, size = 22): React.
   const props = { size, color, strokeWidth: 2.1 };
   switch (gameId) {
     // Reasoning
-    case 'fuse-clues':
+    case 'breaker-box':
       return <Zap {...props} />;
-    case 'masterpiece':
+    case 'shapesmith':
       return <Shapes {...props} />;
-    case 'organic-order':
+    case 'plot-line':
       return <Sprout {...props} />;
-    case 'pet-detective':
+    case 'stray-dispatch':
       return <Car {...props} />;
-    case 'pirate-passage':
+    case 'pirates-journey':
       return <Compass {...props} />;
-    case 'ruled-out':
+    case 'reasonable':
       return <SlidersHorizontal {...props} />;
 
     // Speed
-    case 'penguin-rally':
+    case 'polar-drift':
       return <Snowflake {...props} />;
-    case 'river-ranger':
+    case 'wake-memory':
       return <Waves {...props} />;
-    case 'speed-match':
+    case 'snap-twin':
       return <CopyCheck {...props} />;
-    case 'speed-pack':
+    case 'pack-and-fold':
       return <Briefcase {...props} />;
-    case 'splitting-seeds':
+    case 'split-even':
       return <Scissors {...props} />;
 
     // Memory
-    case 'cognition-kitchen':
+    case 'sous-chef':
       return <ChefHat {...props} />;
-    case 'follow-that-frog':
+    case 'marsh-hop':
       return <Footprints {...props} />;
-    case 'memory-match':
+    case 'shadow-trail':
       return <Layers {...props} />;
-    case 'memory-matrix':
+    case 'tricks-recall':
       return <Grid3x3 {...props} />;
-    case 'memory-serves':
+    case 'bellhop-tally':
       return <Bell {...props} />;
-    case 'pinball-recall':
+    case 'ricochet':
       return <Route {...props} />;
-    case 'tidal-treasures':
+    case 'low-tide':
       return <Shell {...props} />;
-    case 'whats-my-name':
+    case 'roll-call':
       return <UserCheck {...props} />;
 
     // Attention
-    case 'feeling-the-beat':
+    case 'pulseline':
       return <Activity {...props} />;
-    case 'lost-in-migration':
+    case 'vanguard':
       return <Send {...props} />;
-    case 'playing-koi':
+    case 'pond-watch':
       return <Fish {...props} />;
-    case 'skyrise':
+    case 'monolith':
       return <Building2 {...props} />;
-    case 'star-search':
+    case 'oddity':
       return <ScanSearch {...props} />;
     case 'train-of-thought':
       return <GitBranch {...props} />;
-    case 'trouble-brewing':
+    case 'steam-and-pour':
       return <Coffee {...props} />;
 
     // Flexibility
-    case 'brain-shift':
+    case 'janus':
       return <ArrowLeftRight {...props} />;
-    case 'color-match':
+    case 'crosswire':
       return <Palette {...props} />;
-    case 'disillusion':
+    case 'split-axis':
       return <FlipHorizontal {...props} />;
-    case 'even-flow':
+    case 'windward':
       return <Wind {...props} />;
-    case 'space-trace':
+    case 'constellations':
       return <Waypoints {...props} />;
 
     default:

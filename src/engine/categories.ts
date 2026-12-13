@@ -77,7 +77,7 @@ export const CATEGORY_MAP: Record<CognitiveCategory, CategoryMeta> = CATEGORIES.
 export const GAMES: GameMeta[] = [
   // ===================== REASONING (6) =====================
   {
-    id: 'fuse-clues',
+    id: 'breaker-box',
     title: 'Breaker Box',
     category: 'reasoning',
     cognitiveFocus: 'Pattern Induction & Numerical Logic',
@@ -93,7 +93,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'masterpiece',
+    id: 'shapesmith',
     title: 'Shapesmith',
     category: 'reasoning',
     cognitiveFocus: 'Spatial Reasoning & Mental Rotation',
@@ -109,7 +109,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'organic-order',
+    id: 'plot-line',
     title: 'Plot Line',
     category: 'reasoning',
     cognitiveFocus: 'Constraint Satisfaction & Deductive Logic',
@@ -125,7 +125,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'pet-detective',
+    id: 'stray-dispatch',
     title: 'Stray Dispatch',
     category: 'reasoning',
     cognitiveFocus: 'Route Optimization & Planning',
@@ -141,7 +141,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'pirate-passage',
+    id: 'pirates-journey',
     title: "Pirate's Journey",
     category: 'reasoning',
     cognitiveFocus: 'Strategic Anticipation & Pathfinding',
@@ -157,7 +157,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'ruled-out',
+    id: 'reasonable',
     title: 'Reasonable',
     category: 'reasoning',
     cognitiveFocus: 'Inductive Reasoning & Hypothesis Testing',
@@ -175,7 +175,7 @@ export const GAMES: GameMeta[] = [
 
   // ===================== SPEED (5) =====================
   {
-    id: 'penguin-rally',
+    id: 'polar-drift',
     title: 'Polar Drift',
     category: 'speed',
     cognitiveFocus: 'Spatial Processing Speed & Reorientation',
@@ -191,7 +191,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'river-ranger',
+    id: 'wake-memory',
     title: 'Wake Memory',
     category: 'speed',
     cognitiveFocus: 'Speed & Rapid Visual Recall',
@@ -207,7 +207,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'speed-match',
+    id: 'snap-twin',
     title: 'Snap Twin',
     category: 'speed',
     cognitiveFocus: 'Processing Speed & Sustained Focus',
@@ -223,7 +223,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'speed-pack',
+    id: 'pack-and-fold',
     title: 'Pack and Fold',
     category: 'speed',
     cognitiveFocus: 'Rapid Spatial Visualization',
@@ -239,7 +239,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'splitting-seeds',
+    id: 'split-even',
     title: 'Split Even',
     category: 'speed',
     cognitiveFocus: 'Subitizing & Rapid Visual Estimation',
@@ -257,7 +257,7 @@ export const GAMES: GameMeta[] = [
 
   // ===================== MEMORY (8) =====================
   {
-    id: 'cognition-kitchen',
+    id: 'sous-chef',
     title: 'Sous Chef',
     category: 'memory',
     cognitiveFocus: 'Sequential & Procedural Memory',
@@ -273,7 +273,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'follow-that-frog',
+    id: 'marsh-hop',
     title: 'Marsh Hop',
     category: 'memory',
     cognitiveFocus: 'Visuospatial Path Memory',
@@ -289,7 +289,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'memory-match',
+    id: 'shadow-trail',
     title: 'Shadow Trail',
     category: 'memory',
     cognitiveFocus: 'N-Back Working Memory',
@@ -305,7 +305,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'memory-matrix',
+    id: 'tricks-recall',
     title: 'Tricks Recall',
     category: 'memory',
     cognitiveFocus: 'Spatial Working Memory',
@@ -321,7 +321,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'memory-serves',
+    id: 'bellhop-tally',
     title: 'Bellhop Tally',
     category: 'memory',
     cognitiveFocus: 'Working Memory Updating',
@@ -337,7 +337,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'pinball-recall',
+    id: 'ricochet',
     title: 'Ricochet',
     category: 'memory',
     cognitiveFocus: 'Spatial Visualization & Working Memory',
@@ -353,7 +353,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'tidal-treasures',
+    id: 'low-tide',
     title: 'Low Tide',
     category: 'memory',
     cognitiveFocus: 'Visual Discrimination & Recognition Memory',
@@ -369,7 +369,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'whats-my-name',
+    id: 'roll-call',
     title: 'Roll Call',
     category: 'memory',
     cognitiveFocus: 'Face-Name Associative Memory',
@@ -387,7 +387,7 @@ export const GAMES: GameMeta[] = [
 
   // ===================== ATTENTION (7) =====================
   {
-    id: 'feeling-the-beat',
+    id: 'pulseline',
     title: 'Pulseline',
     category: 'attention',
     cognitiveFocus: 'Auditory-Visual Rhythm & Timing',
@@ -403,7 +403,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'lost-in-migration',
+    id: 'vanguard',
     title: 'Vanguard',
     category: 'attention',
     cognitiveFocus: 'Selective Attention (Flanker Task)',
@@ -419,7 +419,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'playing-koi',
+    id: 'pond-watch',
     title: 'Pond Watch',
     category: 'attention',
     cognitiveFocus: 'Divided Attention & Dynamic Tracking',
@@ -435,7 +435,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'skyrise',
+    id: 'monolith',
     title: 'Monolith',
     category: 'attention',
     cognitiveFocus: 'Useful Field of View & Ordered Recall',
@@ -451,7 +451,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'star-search',
+    id: 'oddity',
     title: 'Oddity',
     category: 'attention',
     cognitiveFocus: 'Visual Search & Feature Discrimination',
@@ -483,7 +483,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'trouble-brewing',
+    id: 'steam-and-pour',
     title: 'Steam & Pour',
     category: 'attention',
     cognitiveFocus: 'Multitasking & Prospective Monitoring',
@@ -501,7 +501,7 @@ export const GAMES: GameMeta[] = [
 
   // ===================== FLEXIBILITY (5) =====================
   {
-    id: 'brain-shift',
+    id: 'janus',
     title: 'Janus',
     category: 'flexibility',
     cognitiveFocus: 'Task Switching & Rule Maintenance',
@@ -517,7 +517,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'color-match',
+    id: 'crosswire',
     title: 'Crosswire',
     category: 'flexibility',
     cognitiveFocus: 'Stroop Response Inhibition',
@@ -533,7 +533,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'disillusion',
+    id: 'split-axis',
     title: 'Split Axis',
     category: 'flexibility',
     cognitiveFocus: 'Set Shifting & Spatial Matching',
@@ -549,7 +549,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'even-flow',
+    id: 'windward',
     title: 'Windward',
     category: 'flexibility',
     cognitiveFocus: 'Attentional Set Shifting',
@@ -565,7 +565,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'space-trace',
+    id: 'constellations',
     title: 'Constellations',
     category: 'flexibility',
     cognitiveFocus: 'Figural Fluency & Divergent Shifting',

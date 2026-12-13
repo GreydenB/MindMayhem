@@ -14,6 +14,56 @@ const DEFAULT_PROGRESS: UserProgress = {
   dailyGoal: 5,
 };
 
+const LEGACY_GAME_ID_MAP: Record<string, string> = {
+  'fuse-clues': 'breaker-box',
+  masterpiece: 'shapesmith',
+  'organic-order': 'plot-line',
+  'pet-detective': 'stray-dispatch',
+  'pirate-passage': 'pirates-journey',
+  'ruled-out': 'reasonable',
+  'penguin-rally': 'polar-drift',
+  'river-ranger': 'wake-memory',
+  'speed-match': 'snap-twin',
+  'speed-pack': 'pack-and-fold',
+  'splitting-seeds': 'split-even',
+  'cognition-kitchen': 'sous-chef',
+  'follow-that-frog': 'marsh-hop',
+  'memory-match': 'shadow-trail',
+  'memory-matrix': 'tricks-recall',
+  'memory-serves': 'bellhop-tally',
+  'pinball-recall': 'ricochet',
+  'tidal-treasures': 'low-tide',
+  'whats-my-name': 'roll-call',
+  'feeling-the-beat': 'pulseline',
+  'lost-in-migration': 'vanguard',
+  'playing-koi': 'pond-watch',
+  skyrise: 'monolith',
+  'star-search': 'oddity',
+  'trouble-brewing': 'steam-and-pour',
+  'brain-shift': 'janus',
+  'color-match': 'crosswire',
+  disillusion: 'split-axis',
+  'even-flow': 'windward',
+  'space-trace': 'constellations',
+};
+
+export function migrateGameId(id: string): string {
+  return LEGACY_GAME_ID_MAP[id] ?? id;
+}
+
+function migrateRecords(records: PlayRecord[]): PlayRecord[] {
+  return records.map((r) => ({ ...r, gameId: migrateGameId(r.gameId) }));
+}
+
+function migrateTiers(tiers: Record<string, number>): Record<string, number> {
+  const out: Record<string, number> = {};
+  for (const [k, v] of Object.entries(tiers)) {
+    const nk = migrateGameId(k);
+    out[nk] = Math.max(out[nk] ?? 1, v);
+  }
+  return out;
+}
+
 export function normalizeUsernameLocal(raw: string): string | null {
   const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '_');
   if (!/^[a-z0-9_-]{2,24}$/.test(cleaned)) return null;
@@ -52,9 +102,11 @@ export function loadProgress(usernameOverride?: string | null): UserProgress {
     return {
       username: parsed.username ?? username,
       displayName: parsed.displayName ?? username,
-      records: Array.isArray(parsed.records) ? parsed.records : [],
+      records: Array.isArray(parsed.records) ? migrateRecords(parsed.records) : [],
       gameTiers:
-        parsed.gameTiers && typeof parsed.gameTiers === 'object' ? parsed.gameTiers : {},
+        parsed.gameTiers && typeof parsed.gameTiers === 'object'
+          ? migrateTiers(parsed.gameTiers)
+          : {},
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       dailyGoal: typeof parsed.dailyGoal === 'number' ? parsed.dailyGoal : 5,
     };
@@ -114,11 +166,15 @@ export interface CloudProfileResponse {
 
 export async function fetchCloudProfile(rawUsername: string): Promise<CloudProfileResponse> {
   const res = await fetch(`/api/profile?username=${encodeURIComponent(rawUsername)}`);
-  const data = await res.json();
+  const data = (await res.json()) as CloudProfileResponse & { error?: string };
   if (!res.ok) {
     throw new Error(data.error || 'Failed to load profile');
   }
-  return data as CloudProfileResponse;
+  return {
+    ...data,
+    records: migrateRecords(data.records ?? []),
+    gameTiers: migrateTiers(data.gameTiers ?? {}),
+  };
 }
 
 export async function pushCloudSync(

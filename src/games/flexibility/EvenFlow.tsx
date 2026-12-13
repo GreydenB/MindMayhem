@@ -91,11 +91,11 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
   const timeLeft = useGameTimer(DURATION, handleExpire, true);
 
-  // Continuous wrap-around drift across the entire large field
+  // Continuous wrap-around drift across the entire large field (calm, readable pace)
   useEffect(() => {
     let acc = 0;
     let raf = 0;
-    const speedStep = 0.55 + (initialTier - 1) * 0.08;
+    const speedStep = 0.2 + (initialTier - 1) * 0.025;
     const step = () => {
       acc = (acc + speedStep) % 100;
       setDriftPhase(acc);
