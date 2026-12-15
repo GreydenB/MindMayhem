@@ -35,7 +35,7 @@ export const FeelingTheBeat: React.FC<GameProps> = ({ initialTier, onFinish }) =
   const [perfects, setPerfects] = useState(0);
   const [goods, setGoods] = useState(0);
   const [misses, setMisses] = useState(0);
-  const [judgeText, setJudgeText] = useState<string>('Listen to the groove & hit D / F / J / K!');
+  const [judgeText, setJudgeText] = useState<string>('Tap D, F, J or K as each note meets its ring.');
   const [activeLane, setActiveLane] = useState<number | null>(null);
 
   const notesRef = useRef<BeatNote[]>([]);
@@ -189,84 +189,28 @@ export const FeelingTheBeat: React.FC<GameProps> = ({ initialTier, onFinish }) =
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontWeight: 700, color: '#fde047', fontSize: '0.95rem' }}>{judgeText}</div>
+        <div className="cue">{judgeText}</div>
 
         {/* 4-Lane Rhythm Track */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 72px)',
-            gap: 10,
-            padding: '12px 14px',
-            background: '#091124',
-            borderRadius: 6,
-            border: '2px solid rgba(245,158,11,0.28)',
-          }}
-        >
+        <div className="rhythm">
           {LANES.map((lane, lIdx) => {
             const laneNotes = notes.filter((n) => !n.resolved && n.lane === lIdx);
             return (
-              <div
-                key={lane.key}
-                style={{
-                  position: 'relative',
-                  height: 250,
-                  borderRadius: 4,
-                  background: 'rgba(255,255,255,0.03)',
-                  border: '1px solid rgba(148,163,184,0.14)',
-                  overflow: 'hidden',
-                }}
-              >
-                {/* Strike Line at bottom 22% */}
-                <div
-                  style={{
-                    position: 'absolute',
-                    bottom: 36,
-                    left: 4,
-                    right: 4,
-                    height: 10,
-                    borderRadius: 999,
-                    border: `2px solid ${lane.color}`,
-                    opacity: 0.55,
-                  }}
-                />
-
-                {laneNotes.map((n) => {
+              <div key={lane.key} className="lane" style={{color:lane.color}}>
+                  <div className="strike" />
+                  {laneNotes.map((n) => {
                   const progress = 1 - (n.hitTimeMs - nowMs) / TRAVEL_MS; // 0 top -> 1 strike
                   const yPct = progress * 82;
                   if (yPct < -10 || yPct > 105) return null;
                   return (
                     <div
-                      key={n.id}
-                      style={{
-                        position: 'absolute',
-                        top: `${yPct}%`,
-                        left: '50%',
-                        transform: 'translate(-50%, -50%)',
-                        width: 40,
-                        height: 20,
-                        borderRadius: 999,
-                        background: lane.color,
-                        boxShadow: `0 0 14px ${lane.color}`,
-                      }}
-                    />
+                      key={n.id} className="note" style={{top:`${yPct}%`}} />
                   );
                 })}
 
                 <button
                   onClick={() => hitLane(lIdx as 0 | 1 | 2 | 3)}
-                  style={{
-                    position: 'absolute',
-                    bottom: 6,
-                    left: 6,
-                    right: 6,
-                    height: 36,
-                    borderRadius: 8,
-                    background: activeLane === lIdx ? lane.color : '#17233d',
-                    color: activeLane === lIdx ? '#0f172a' : '#f8fafc',
-                    fontWeight: 900,
-                    border: `1px solid ${lane.color}`,
-                  }}
+                  data-active={activeLane===lIdx}
                 >
                   {lane.label}
                 </button>

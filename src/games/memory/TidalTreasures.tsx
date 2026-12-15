@@ -137,43 +137,17 @@ export const TidalTreasures: React.FC<GameProps> = ({ initialTier, onFinish }) =
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#38bdf8' }}>
-          <Waves size={20} />
-          <strong>Pick a treasure you have NOT picked yet this round!</strong>
-        </div>
+        <div className="cue"><Waves size={20} /> Find a treasure you haven’t picked this tide.</div>
 
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 12,
-            justifyContent: 'center',
-            maxWidth: 560,
-            padding: 12,
-            borderRadius: 6,
-            background: 'linear-gradient(180deg, rgba(14,116,144,0.22), rgba(180,130,70,0.16))',
-            border: '2px solid rgba(56,189,248,0.25)',
-          }}
-        >
+        <div className="sandbar">
           {displayItems.map((item) => (
             <button
               key={item.id}
               onClick={() => handlePick(item)}
-              style={{
-                width: 'min(92px, 21vw)',
-                height: 92,
-                borderRadius: 6,
-                background: '#0f1c36',
-                border: '2px solid rgba(148,163,184,0.25)',
-                display: 'flex',
-                flexDirection: 'column',
-                alignItems: 'center',
-                justifyContent: 'center',
-                gap: 4,
-              }}
+              className="beach-find"
             >
-              <Sprite name={'shore/' + item.id} size={52} />
-              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
+              <Sprite name={'shore/' + item.id} size="min(13vw,66px)" />
+              <span style={{ fontSize: '0.72rem', fontWeight: 700, color: '#604557' }}>
                 {item.label}
               </span>
             </button>

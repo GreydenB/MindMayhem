@@ -23,6 +23,8 @@ export function clamp(val: number, min: number, max: number): number {
 
 export function useGameTimer(totalSeconds: number, onExpire: () => void, active = true) {
   const [timeLeft, setTimeLeft] = useState(totalSeconds);
+  // Count only playable time when a board locks input for an animation.
+  const elapsedMs = useRef(0);
   const expireRef = useRef(onExpire);
   expireRef.current = onExpire;
 
@@ -30,7 +32,7 @@ export function useGameTimer(totalSeconds: number, onExpire: () => void, active 
     if (!active) return;
     const start = performance.now();
     const id = window.setInterval(() => {
-      const elapsed = (performance.now() - start) / 1000;
+      const elapsed = (elapsedMs.current + performance.now() - start) / 1000;
       const rem = Math.max(0, totalSeconds - elapsed);
       setTimeLeft(rem);
       if (rem <= 0) {
@@ -38,7 +40,10 @@ export function useGameTimer(totalSeconds: number, onExpire: () => void, active 
         expireRef.current();
       }
     }, 100);
-    return () => window.clearInterval(id);
+    return () => {
+      elapsedMs.current += performance.now() - start;
+      window.clearInterval(id);
+    };
   }, [totalSeconds, active]);
 
   return timeLeft;

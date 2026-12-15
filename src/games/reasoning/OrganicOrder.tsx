@@ -16,7 +16,7 @@ const SEEDS: SeedType[] = [
   { id: 'tomato', label: 'Tomato', color: '#ef4444' },
   { id: 'corn', label: 'Corn', color: '#facc15' },
   { id: 'lettuce', label: 'Lettuce', color: '#4ade80' },
-  { id: 'eggplant', label: 'Eggplant', color: '#a855f7' },
+  { id: 'eggplant', label: 'Eggplant', color: '#a95755' },
   { id: 'radish', label: 'Radish', color: '#5eb1bf' },
 ];
 
@@ -254,7 +254,7 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>
-          <span className="hud-val" style={{ color: '#a855f7' }}>
+          <span className="hud-val" style={{ color: '#a95755' }}>
             {score}
           </span>
         </div>
@@ -265,28 +265,13 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#4ade80' }}>
-          <Sprout size={20} />
-          <strong>Active Planting Rules</strong>
-        </div>
+        <div className="cue"><Sprout size={20}/> Planting clues</div>
 
         {/* Clues List */}
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 560,
-            background: '#0a1020',
-            border: '1px solid var(--border)',
-            borderRadius: 6,
-            padding: '12px 16px',
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 6,
-          }}
-        >
+        <div className="planting-clues">
           {puzzle.constraints.map((c, i) => (
-            <div key={i} style={{ fontSize: '0.9rem', color: '#e2e8f0' }}>
-              <strong style={{ color: '#a855f7' }}>{i + 1}.</strong> {c.text}
+            <div key={i} style={{ fontSize: '0.9rem', color: '#4b3743' }}>
+              <strong style={{ color: '#a95755' }}>{i + 1}.</strong> {c.text}
             </div>
           ))}
         </div>
@@ -298,13 +283,14 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
             return (
               <button
                 key={idx}
+                className="flowerpot"
                 onClick={() => handleSlotClick(idx)}
                 style={{
-                  width: 96,
+                  width: 'min(96px, 27vw)',
                   height: 98,
                   borderRadius: 6,
-                  background: seed ? 'rgba(16,185,129,0.14)' : 'rgba(255,255,255,0.04)',
-                  border: seed ? `2px solid ${seed.color}` : '2px dashed rgba(148,163,184,0.3)',
+                  background: '#6c4546',
+                  border: '4px solid #efa579',
                   display: 'flex',
                   flexDirection: 'column',
                   alignItems: 'center',
@@ -336,9 +322,9 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                 key={s.id}
                 onClick={() => handleSeedClick(s.id)}
                 style={{
-                  padding: '8px 14px',
+                  padding: '8px 11px',
                   borderRadius: 4,
-                  background: selected ? 'rgba(245,158,11,0.22)' : '#1e293b',
+                  background: selected ? '#824a3f' : '#243454',
                   border: selected
                     ? '2px solid #f59e0b'
                     : placed

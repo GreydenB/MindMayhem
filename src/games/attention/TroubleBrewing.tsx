@@ -16,8 +16,8 @@ interface DrinkStation {
 const DRINKS = [
   { name: 'Espresso', color: '#d97706', speed: 0.48 },
   { name: 'Latte', color: '#fbbf24', speed: 0.36 },
-  { name: 'Mocha', color: '#ec4899', speed: 0.42 },
-  { name: 'Matcha', color: '#10b981', speed: 0.34 },
+  { name: 'Mocha', color: '#a86c51', speed: 0.42 },
+  { name: 'Matcha', color: '#99bc65', speed: 0.34 },
 ];
 
 function createStation(id: number, tier: number): DrinkStation {
@@ -73,14 +73,22 @@ export const TroubleBrewing: React.FC<GameProps> = ({ initialTier, onFinish }) =
 
   const timeLeft = useGameTimer(DURATION, handleExpire, true);
 
-  // Continuous fill loop
+  // Keep audio and scoring outside React's replayable state updaters.
+  const current = useRef(stations);
+  const updateStations = useCallback((next: DrinkStation[]) => {
+    current.current = next;
+    setStations(next);
+  }, []);
   useEffect(() => {
     let raf = 0;
-    const tick = () => {
-      setStations((prev) =>
-        prev.map((st) => {
+    let last = performance.now();
+    const tick = (now: number) => {
+      const frames = Math.max(0, now - last) * .06;
+      last = now;
+      updateStations(
+        current.current.map((st) => {
           if (!st.brewing) return st;
-          const nf = st.fill + st.speed;
+          const nf = st.fill + st.speed * frames;
           if (nf >= 100) {
             sound.wrong();
             setSpills((sp) => sp + 1);
@@ -95,11 +103,11 @@ export const TroubleBrewing: React.FC<GameProps> = ({ initialTier, onFinish }) =
     };
     raf = requestAnimationFrame(tick);
     return () => cancelAnimationFrame(raf);
-  }, [initialTier]);
+  }, [initialTier, updateStations]);
 
   const handleStationClick = useCallback((idx: number) => {
-    setStations((prev) =>
-      prev.map((st, i) => {
+    updateStations(
+      current.current.map((st, i) => {
         if (i !== idx) return st;
         if (!st.brewing) {
           sound.click();
@@ -124,11 +132,11 @@ export const TroubleBrewing: React.FC<GameProps> = ({ initialTier, onFinish }) =
         return createStation(st.id, initialTier);
       })
     );
-  }, [initialTier]);
+  }, [initialTier, updateStations]);
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key >= '1' && e.key <= '4') {
+      if (!e.repeat && e.key >= '1' && e.key <= '4') {
         handleStationClick(Number(e.key) - 1);
       }
     };
@@ -156,95 +164,25 @@ export const TroubleBrewing: React.FC<GameProps> = ({ initialTier, onFinish }) =
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Start brewing cups and click <strong>Serve</strong> when the liquid enters the{' '}
-          <strong style={{ color: '#10b981' }}>green target zone</strong> (keys 1–4)!
-        </div>
-
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(132px, 1fr))', gap: 14, width: '100%', maxWidth: 600 }}>
+        <div className="cue">Tap a cup or press 1–4 to brew. Serve when the foam reaches green.</div>
+        <div className="espresso">
           {stations.map((st, idx) => {
             const inZone = st.brewing && st.fill >= TARGET_MIN && st.fill <= TARGET_MAX;
             return (
-              <button
-                key={st.id}
-                onClick={() => handleStationClick(idx)}
-                style={{
-                  padding: 14,
-                  borderRadius: 6,
-                  background: '#0c152a',
-                  border: inZone
-                    ? '2px solid #10b981'
-                    : st.brewing
-                    ? '2px solid #f59e0b'
-                    : '1px solid var(--border-strong)',
-                  display: 'flex',
-                  flexDirection: 'column',
-                  alignItems: 'center',
-                  gap: 10,
-                }}
-              >
-                <div style={{ fontSize: '0.78rem', fontWeight: 800, color: 'var(--text-muted)' }}>
-                  [{idx + 1}] {st.drinkName}
+              <button key={st.id} className="spout" data-ready={inZone} onClick={() => handleStationClick(idx)}>
+                <span><kbd>{idx+1}</kbd> {st.drinkName}</span>
+                <div className="mug">
+                  {st.brewing && <i className="pour" style={{background:st.color}} />}
+                  <div className="glass">
+                    <div className="target-band" style={{ bottom: `${TARGET_MIN}%`, height: `${TARGET_MAX-TARGET_MIN}%` }} />
+                    <div className="coffee" style={{height:`${st.fill}%`,backgroundColor:st.color}} />
+                  </div>
                 </div>
-
-                {/* Vertical Cup Gauge */}
-                <div
-                  style={{
-                    width: 66,
-                    height: 120,
-                    borderRadius: 4,
-                    background: '#16223d',
-                    border: '2px solid rgba(148,163,184,0.3)',
-                    position: 'relative',
-                    overflow: 'hidden',
-                  }}
-                >
-                  {/* Green Target Zone Band */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: `${TARGET_MIN}%`,
-                      height: `${TARGET_MAX - TARGET_MIN}%`,
-                      background: 'rgba(16,185,129,0.28)',
-                      borderTop: '2px dashed #10b981',
-                      borderBottom: '2px dashed #10b981',
-                      zIndex: 2,
-                    }}
-                  />
-                  {/* Liquid */}
-                  <div
-                    style={{
-                      position: 'absolute',
-                      left: 0,
-                      right: 0,
-                      bottom: 0,
-                      height: `${Math.min(100, st.fill)}%`,
-                      background: st.color,
-                      opacity: 0.85,
-                    }}
-                  />
-                </div>
-
-                <div
-                  style={{
-                    fontSize: '0.84rem',
-                    fontWeight: 800,
-                    color: !st.brewing ? '#38bdf8' : inZone ? '#4ade80' : '#fbbf24',
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 5,
-                  }}
-                >
-                  <Coffee size={15} />
-                  {!st.brewing ? 'Start Brew' : inZone ? 'SERVE NOW!' : 'Brewing...'}
-                </div>
+                <strong><Coffee size={16} /> {!st.brewing ? 'Brew' : inZone ? 'Serve!' : 'Pouring'}</strong>
               </button>
             );
           })}
         </div>
-
         {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}
       </div>
     </div>

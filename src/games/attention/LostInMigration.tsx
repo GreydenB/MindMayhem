@@ -21,28 +21,39 @@ function makeTrial(tier: number): FlockTrial {
   return { centerDir, flankDir, formation };
 }
 
-function dirRotation(d: Dir): number {
-  return d === 'right' ? 0 : d === 'down' ? 90 : d === 'left' ? 180 : -90;
-}
+// The beak points along the local y-axis. Fold each wing at its own root.
+const direction = { up: 0, right: 90, down: 180, left: 270 };
+const formations = {
+  cross: [[2,1],[1,2],[2,2],[3,2],[2,3]],
+  xshape: [[1,1],[3,1],[2,2],[1,3],[3,3]],
+  lineH: [[0,2],[1,2],[2,2],[3,2],[4,2]],
+  lineV: [[2,0],[2,1],[2,2],[2,3],[2,4]],
+};
 
-/** All birds share the exact same color so attention must lock onto the middle position. */
-const BirdSvg: React.FC<{ dir: Dir }> = ({ dir }) => (
-  <svg
-    width="50"
-    height="50"
-    viewBox="0 0 60 60"
-    style={{ transform: `rotate(${dirRotation(dir)}deg)` }}
-  >
-    <path
-      d="M10 30 L42 15 L34 30 L42 45 Z"
-      fill="#38bdf8"
-      stroke="#e0f2fe"
-      strokeWidth="2.2"
-      strokeLinejoin="round"
-    />
-    <polygon points="42,26 55,30 42,34" fill="#bae6fd" />
-  </svg>
-);
+function Crane({dir}: {dir: Dir}) {
+  return (
+    <svg className="crane" viewBox="0 0 100 100" style={{rotate: direction[dir] + 'deg'}} role="img" aria-label={dir}>
+      <path d="M50 59L35 91 50 85 65 91Z" fill="#254069" />
+      <path d="M50 59L50 85 65 91Z" fill="#18274c" />
+      {[-1,1].map(sign => (
+        <g key={sign} transform={`translate(50 0) scale(${sign} 1)`}>
+          <g className="wing">
+            <path fill="#183054" d="M3 41L29 26 48 22 39 49 19 65 3 63Z"/>
+            <path fill="#354f79" d="M26 32L48 22 39 49 20 62Z"/>
+            <path fill="#fff8e3" d="M3 39L31 25 20 57 5 66Z"/>
+            <path fill="#c5cbdb" d="M20 57L5 66 3 48 31 25Z"/>
+          </g>
+        </g>
+      ))}
+      <path fill="#fb623e" d="M50 1L43 20H57Z"/>
+      <path fill="#253653" d="M43 20L50 12 57 20 56 49H44Z"/>
+      <path fill="#f86548" d="M50 10L44 16H56Z"/>
+      <path fill="#fffbec" d="M44 32L56 32 61 57 50 79 39 57Z"/>
+      <path fill="#b6bed5" d="M50 79V32L61 57Z"/>
+      <path fill="#fff8e1" d="M43 22L47 24 43 27ZM57 22L53 24 57 27Z"/>
+    </svg>
+  );
+}
 
 export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   const DURATION = 45;
@@ -153,48 +164,6 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
     return () => window.removeEventListener('keydown', onKey);
   }, [respond]);
 
-  const renderFormation = () => {
-    if (trial.formation === 'lineH') {
-      return (
-        <div style={{ display: 'flex', gap: 10 }}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} />
-          ))}
-        </div>
-      );
-    }
-    if (trial.formation === 'lineV') {
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-          {[0, 1, 2, 3, 4].map((i) => (
-            <BirdSvg key={i} dir={i === 2 ? trial.centerDir : trial.flankDir} />
-          ))}
-        </div>
-      );
-    }
-    const activeSet =
-      trial.formation === 'cross'
-        ? new Set(['0,1', '1,0', '1,1', '1,2', '2,1'])
-        : new Set(['0,0', '0,2', '1,1', '2,0', '2,2']);
-    return (
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 54px)', gap: 6 }}>
-        {[0, 1, 2].map((r) =>
-          [0, 1, 2].map((c) => {
-            const k = `${r},${c}`;
-            const isC = r === 1 && c === 1;
-            return (
-              <div key={k} style={{ width: 54, height: 54, display: 'grid', placeItems: 'center' }}>
-                {activeSet.has(k) && (
-                  <BirdSvg dir={isC ? trial.centerDir : trial.flankDir} />
-                )}
-              </div>
-            );
-          })
-        )}
-      </div>
-    );
-  };
-
   return (
     <div>
       <div className="game-hud">
@@ -203,7 +172,7 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
           <span className="hud-val">{timeLeft.toFixed(1)}s</span>
         </div>
         <div className="hud-item">
-          <span className="hud-label">Correct / Err</span>
+          <span className="hud-label">Hits / misses</span>
           <span className="hud-val">
             {correct} / {wrong}
           </span>
@@ -227,45 +196,28 @@ export const LostInMigration: React.FC<GameProps> = ({ initialTier, onFinish }) 
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 20 }}>
-        <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Which direction is the <strong style={{ color: '#ffffff' }}>MIDDLE bird</strong> flying?
-          Ignore the surrounding flock!
+      <div className="game-stage flight-stage">
+        <div className="cue">Which way is the middle bird flying?</div>
+        <div className="flock" key={correct + wrong} data-result={flash}>
+          {formations[trial.formation].map(([x,y],i) => (
+            <div key={i} style={{gridColumn:x+1, gridRow:y+1}}>
+              <Crane dir={i === 2 ? trial.centerDir : trial.flankDir} />
+            </div>
+          ))}
         </div>
-
-        <div
-          style={{
-            minHeight: 205,
-            minWidth: 290,
-            padding: 20,
-            borderRadius: 6,
-            background: '#0a162c',
-            border:
-              flash === 'good'
-                ? '2px solid #10b981'
-                : flash === 'bad'
-                ? '2px solid #ef4444'
-                : '2px solid var(--border)',
-            display: 'grid',
-            placeItems: 'center',
-          }}
-        >
-          {renderFormation()}
-        </div>
-
         <div className="dpad-grid">
           <div />
-          <button className="dpad-btn" onClick={() => respond('up')}>
+          <button className="dpad-btn" aria-label="up" onClick={() => respond('up')}>
             ↑
           </button>
           <div />
-          <button className="dpad-btn" onClick={() => respond('left')}>
+          <button className="dpad-btn" aria-label="left" onClick={() => respond('left')}>
             ←
           </button>
-          <button className="dpad-btn" onClick={() => respond('down')}>
+          <button className="dpad-btn" aria-label="down" onClick={() => respond('down')}>
             ↓
           </button>
-          <button className="dpad-btn" onClick={() => respond('right')}>
+          <button className="dpad-btn" aria-label="right" onClick={() => respond('right')}>
             →
           </button>
         </div>

@@ -170,9 +170,7 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-          Aim the stick to split the seeds evenly between the two birds, then click!
-        </div>
+        <div className="cue">Turn the twig to give each bird the same number of seeds.</div>
 
         <div className="seed-game">
           <Sprite name="wildlife/bluebird" size="100%" />
@@ -197,14 +195,14 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
               cx={0}
               cy={0}
               r={104}
-              fill="#0c1930"
-              stroke="rgba(148,163,184,0.3)"
+              fill="#21676a"
+              stroke="#9de0c2"
               strokeWidth={3}
             />
             {seeds.map((s, idx) => (
               <image
                 key={idx}
-                href="/art/wildlife/seed.webp"
+                href="/mini/wildlife/seed.webp"
                 x={s.x - 5}
                 y={s.y - 5}
                 width={10}
@@ -217,11 +215,15 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
               y1={-y1}
               x2={x1}
               y2={y1}
-              stroke="#38bdf8"
+              stroke="#ffaf72"
               strokeWidth={4}
               strokeLinecap="round"
             />
-            <circle cx={0} cy={0} r={5} fill="#f8fafc" />
+            <g transform={`rotate(${angle * 180/Math.PI})`}>
+              <path d="M66 0L79 -13M-78 0l-10 6" stroke="#ffaf72" strokeWidth="3" strokeLinecap="round" />
+              <path d="M79 -13Q79 -24 94 -22Q90 -11 79 -13" fill="#bbf497" />
+              <circle r="3.8" fill="#fff4cc" />
+            </g>
           </svg>
           <Sprite name="wildlife/canary" size="100%" />
         </div>
@@ -229,7 +231,7 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
         {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}
 
         <button className="btn btn-primary" onClick={lockSplit}>
-          Split Seeds! (Click / Space)
+          Split seeds · Space
         </button>
       </div>
     </div>

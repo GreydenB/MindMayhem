@@ -153,24 +153,8 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
       <div className="game-stage" style={{ gap: 18 }}>
         {phase === 'study' ? (
           <>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#93c5fd' }}>
-              <ChefHat size={22} />
-              <strong>Prep Ticket — Order #{orderNum} (Tier {initialTier})</strong>
-            </div>
-
-            <div
-              style={{
-                width: '100%',
-                maxWidth: 440,
-                background: '#0b1428',
-                border: '1px solid rgba(59,130,246,0.35)',
-                borderRadius: 6,
-                padding: 16,
-                display: 'flex',
-                flexDirection: 'column',
-                gap: 10,
-              }}
-            >
+            <div className="cue"><ChefHat size={22} /> Order {orderNum}</div>
+            <div className="ticket">
               {recipe.map((st, i) => (
                 <div
                   key={i}
@@ -183,7 +167,7 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
                     background: 'rgba(255,255,255,0.04)',
                   }}
                 >
-                  <span style={{ fontWeight: 800, color: '#60a5fa', minWidth: 24 }}>{i + 1}.</span>
+                  <span style={{ fontWeight: 800, color: '#ab534a', minWidth: 24 }}>{i + 1}.</span>
                   <Sprite name={'kitchen/' + st.ingredient.toLowerCase()} size={32} />
                   <span style={{ fontWeight: 700 }}>
                     {st.action} {st.ingredient}
@@ -198,12 +182,12 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
           </>
         ) : (
           <>
-            <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-              Execute Step {stepIdx + 1} of {recipe.length}: Pick Action, then Ingredient
+            <div className="cue">
+              Step {stepIdx + 1} of {recipe.length} · Pick an action, then an ingredient
             </div>
 
             {peekOpen && (
-              <div className="feedback-banner feedback-info">
+              <div className="cue">
                 Peek Step {stepIdx + 1}: {recipe[stepIdx].action} {recipe[stepIdx].ingredient}
               </div>
             )}
@@ -241,20 +225,9 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
                 <button
                   key={ing.name}
                   onClick={() => handleIngredientClick(ing.name)}
-                  style={{
-                    width: 'min(96px, 24vw)',
-                    height: 82,
-                    borderRadius: 4,
-                    background: '#0f1b33',
-                    border: '1px solid var(--border-strong)',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                  }}
+                  className="ingredient"
                 >
-                  <Sprite name={'kitchen/' + ing.name.toLowerCase()} size={44} />
+                  <Sprite name={'kitchen/' + ing.name.toLowerCase()} size="min(12vw,56px)" />
                   <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>{ing.name}</span>
                 </button>
               ))}

@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { preload } from 'react-dom';
-import { ArrowLeft, ArrowUpRight, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Maximize, Minimize, ArrowLeft, ArrowUpRight, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
-import { renderGameIcon } from '../engine/gameIcons';
+import { Landscape } from './Landscape';
+import '../scenes.css';
+import '../games.css';
 import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
@@ -42,6 +44,12 @@ export const GameShell: React.FC<GameShellProps> = ({
   onRecordResult,
   onBack,
 }) => {
+  const [expanded, setExpanded] = useState(false);
+  React.useEffect(() => {
+    const update = () => setExpanded(!!document.fullscreenElement);
+    document.addEventListener('fullscreenchange', update);
+    return () => document.removeEventListener('fullscreenchange', update);
+  }, []);
   const [phase, setPhase] = useState<'briefing' | 'playing' | 'results'>('briefing');
   const [runKey, setRunKey] = useState(0);
   const [activeRunTier, setActiveRunTier] = useState(currentTier);
@@ -58,8 +66,13 @@ export const GameShell: React.FC<GameShellProps> = ({
   const displayTier = phase === 'playing' ? activeRunTier : currentTier;
   if (phase === 'briefing' && timedSprites[game.id]) {
     const [folder, names] = timedSprites[game.id];
-    for (const name of names) preload(`/art/${folder}/${name}.webp`, { as: 'image' });
+    for (const name of names) preload(`/mini/${folder}/${name}.webp`, { as: 'image' });
   }
+
+  const leave = () => {
+    if (document.fullscreenElement) void document.exitFullscreen();
+    onBack();
+  };
 
   const handleStart = () => {
     sound.click();
@@ -79,105 +92,50 @@ export const GameShell: React.FC<GameShellProps> = ({
   };
 
   return (
-    <div className="theater-page">
-      {/* Focused Game Top Bar */}
-      <header className="theater-topbar">
-        <div className="theater-topbar-inner">
-          <div className="theater-heading">
-            <button className="nav-btn" onClick={onBack}>
-              <ArrowLeft size={15} /> Back to Games
-            </button>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              {renderGameIcon(game.id, catMeta.color, 20)}
-              <div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                  <span
-                    className="game-cat-text"
-                    style={{ color: catMeta.color, fontSize: '0.68rem' }}
-                  >
-                    {catMeta.name}
-                  </span>
-                  <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: '#cbd5e1' }}>
-                    · Tier {displayTier} • {game.durationLabel}
-                  </span>
-                </div>
-                <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>
-                  {game.title}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            {bestRecord && (
-              <span
-                style={{
-                  fontFamily: 'var(--font-mono)',
-                  fontSize: '0.78rem',
-                  color: '#93c5fd',
-                  fontWeight: 700,
-                }}
-              >
-                Best CPI: {bestRecord.cpi}
-              </span>
-            )}
-            <button
-              className="nav-btn"
-              onClick={onToggleSound}
-              title={soundEnabled ? 'Mute sound' : 'Enable sound'}
-            >
-              {soundEnabled ? <Volume2 size={15} /> : <VolumeX size={15} />}
-            </button>
-          </div>
+    <div className={`theater-page ${phase} game-${game.id}`}>
+      <Landscape game={game.id} />
+      <header className="play-header">
+        <button className="back-link" aria-label="Back to Games" onClick={leave}><ArrowLeft /> <span>Games</span></button>
+        <div className="play-title">
+          <strong>{game.title}</strong>
+          <span>{catMeta.name} <i /> Tier {displayTier}</span>
+        </div>
+        <div className="play-options">
+          <button onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
+            {soundEnabled ? <Volume2/> : <VolumeX/>}
+          </button>
+          {document.fullscreenEnabled && <button aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
+            onClick={() => {
+              if (document.fullscreenElement) void document.exitFullscreen();
+              else void document.documentElement.requestFullscreen().catch(() => {});
+            }}>
+            {expanded ? <Minimize/> : <Maximize/>}
+          </button>}
         </div>
       </header>
 
-      <div className="shell-wrap">
+      <main className="shell-wrap">
         {phase === 'briefing' && (
-          <div className="briefing-box briefing">
+          <div className="field-guide">
             <div className="briefing-art">
               <img src={`/art/covers/${game.id}.webp`} alt="" />
-              <h1>{game.title}</h1>
+              <div><div className="guide-category">{catMeta.name} · {game.durationLabel}</div>
+                <h1>{game.title}</h1><p>{game.tagline}</p></div>
             </div>
             <div className="instructions">
-              <div className="game-cat-text" style={{ color: catMeta.color }}>
-                {catMeta.name} · {game.cognitiveFocus}
-              </div>
-              <p style={{ color: '#cbd5e1', margin: '0 0 12px' }}>{game.tagline}</p>
-
+              <div className="guide-category">{game.cognitiveFocus}</div>
+              <h2>How to play</h2>
               <ol className="briefing-steps">
                 {game.howToPlay.map((step, i) => (
                   <li key={i}>{step}</li>
                 ))}
               </ol>
 
-              <div
-                style={{
-                  background: '#0c1220',
-                  border: '1px solid #253047',
-                  borderRadius: 4,
-                  padding: '10px 14px',
-                  fontSize: '0.84rem',
-                  color: '#cbd5e1',
-                  marginBottom: 20,
-                }}
-              >
-                <div>
-                  <strong style={{ color: '#ffffff', marginRight: 8 }}>Controls</strong> {game.controls}
-                </div>
-                <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#98a4b8' }}>
-                  Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to unlock Tier {currentTier + 1}.
-                </div>
-              </div>
-
-              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn btn-primary" onClick={handleStart}>
-                  <Play size={16} fill="currentColor" /> Start Tier {currentTier}
-                </button>
-                <button className="btn btn-secondary" onClick={onBack}>
-                  Back to Games
-                </button>
-              </div>
+              <div className="guide-controls">{game.controls}</div>
+              <button className="btn btn-primary begin" onClick={handleStart}>
+                <Play size={16} fill="currentColor" /> Start Tier {currentTier}
+              </button>
+              <small>Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to unlock Tier {currentTier + 1}.</small>
             </div>
           </div>
         )}
@@ -192,7 +150,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         )}
 
         {phase === 'results' && lastOutput && lastRecord && (
-          <div className="game-stage">
+          <div className="round-summary">
             <div className="briefing-box" style={{ textAlign: 'center' }}>
               <div
                 style={{
@@ -292,14 +250,14 @@ export const GameShell: React.FC<GameShellProps> = ({
                 <button className="btn btn-primary" onClick={handleStart}>
                   <RotateCcw size={15} /> Play Tier {newTier}
                 </button>
-                <button className="btn btn-secondary" onClick={onBack}>
+                <button className="btn btn-secondary" onClick={leave}>
                   Back to Games
                 </button>
               </div>
             </div>
           </div>
         )}
-      </div>
+      </main>
     </div>
   );
 };

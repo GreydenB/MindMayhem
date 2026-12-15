@@ -174,31 +174,16 @@ export const StarSearch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 16 }}>
-        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)' }}>
-          Find and click the <strong style={{ color: '#fde047' }}>SINGLE unique symbol</strong>{' '}
-          that does not have a matching twin!
-        </div>
+        <div className="cue">Find the symbol without a twin.</div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${cols}, 58px)`,
-            gap: 8,
-            padding: 14,
-            background: '#091124',
-            borderRadius: 6,
-            border: '2px solid rgba(245,158,11,0.28)',
-          }}
-        >
+        <div className="slab" style={{gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`}}>
           {board.items.map((g, idx) => (
             <button
               key={idx}
-              onClick={() => handlePick(idx)}
+              aria-label={`Symbol ${idx + 1}`}
+                onClick={() => handlePick(idx)}
               style={{
-                width: 58,
-                height: 58,
-                borderRadius: 4,
-                background: wrongIdx === idx ? 'rgba(239,68,68,0.2)' : '#13203d',
+                background: wrongIdx === idx ? 'rgba(239,68,68,0.2)' : '#363f6e',
                 border:
                   wrongIdx === idx
                     ? '2px solid #ef4444'

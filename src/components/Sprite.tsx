@@ -9,7 +9,7 @@ export function Sprite({ name, size, alt = '' }: SpriteProps) {
     <img
       className="sprite"
       draggable={false}
-      src={`/art/${name}.webp`}
+      src={`/mini/${name}.webp`}
       style={{ width: size, height: size }}
       alt={alt}
     />

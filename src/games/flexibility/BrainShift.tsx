@@ -128,86 +128,17 @@ export const BrainShift: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 14, width: 260 }}>
-          {/* Top Slot */}
-          <div
-            style={{
-              height: 112,
-              borderRadius: 6,
-              background: card.position === 'top' ? '#10243d' : '#0a1222',
-              border:
-                card.position === 'top'
-                  ? flash === 'good'
-                    ? '2px solid #10b981'
-                    : flash === 'bad'
-                    ? '2px solid #ef4444'
-                    : '2px solid #38bdf8'
-                  : '1px dashed rgba(148,163,184,0.2)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              style={{
-                fontSize: '0.76rem',
-                color: '#38bdf8',
-                fontWeight: 700,
-                opacity: ruleOpacity,
-                transition: 'opacity 0.4s',
-              }}
-            >
-              IS THE NUMBER EVEN?
+        <div className="dual">
+          {(['top','bottom'] as const).map(position => (
+            <div key={position} className="tablet" data-dormant={card.position !== position}
+              data-result={card.position === position ? flash : null}>
+              <span style={{opacity:ruleOpacity}}>
+                {position === 'top' ? 'Is the number even?' : 'Is the letter a vowel?'}
+              </span>
+              {card.position === position && <b key={card.num + card.letter}>{card.num} {card.letter}</b>}
             </div>
-            {card.position === 'top' && (
-              <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-mono)' }}>
-                {card.num}
-                {card.letter}
-              </div>
-            )}
-          </div>
-
-          {/* Bottom Slot */}
-          <div
-            style={{
-              height: 112,
-              borderRadius: 6,
-              background: card.position === 'bottom' ? '#102826' : '#0a1222',
-              border:
-                card.position === 'bottom'
-                  ? flash === 'good'
-                    ? '2px solid #10b981'
-                    : flash === 'bad'
-                    ? '2px solid #ef4444'
-                    : '2px solid #10b981'
-                  : '1px dashed rgba(148,163,184,0.2)',
-              display: 'flex',
-              flexDirection: 'column',
-              alignItems: 'center',
-              justifyContent: 'center',
-            }}
-          >
-            <div
-              style={{
-                fontSize: '0.76rem',
-                color: '#34d399',
-                fontWeight: 700,
-                opacity: ruleOpacity,
-                transition: 'opacity 0.4s',
-              }}
-            >
-              IS THE LETTER A VOWEL?
-            </div>
-            {card.position === 'bottom' && (
-              <div style={{ fontSize: '2.4rem', fontWeight: 900, fontFamily: 'var(--font-mono)' }}>
-                {card.num}
-                {card.letter}
-              </div>
-            )}
-          </div>
+          ))}
         </div>
-
         <div style={{ display: 'flex', gap: 14 }}>
           <button
             className="btn btn-danger"

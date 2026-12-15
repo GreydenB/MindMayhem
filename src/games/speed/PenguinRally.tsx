@@ -122,7 +122,7 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
     setRotationStep(0);
     setRaceOver(false);
     setBanner(null);
-  }, [onFinish, wallBumps]);
+  }, [onFinish, wallBumps, initialTier]);
 
   // Periodically rotate the maze (faster at higher tiers)
   useEffect(() => {
@@ -135,33 +135,29 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
     return () => window.clearInterval(id);
   }, [raceOver, race, initialTier]);
 
-  // Rival penguin movement
+  // Keep scoring and transitions outside React's replayable state updaters.
   useEffect(() => {
     if (raceOver) return;
     const intervalMs = Math.max(250, 650 - (race - 1) * 70 - (initialTier - 1) * 32);
-    const id = window.setInterval(() => {
-      setRivalStep((step) => {
-        const next = step + 1;
-        if (next >= maze.rivalPath.length - 1) {
-          // Rival reached the fish first!
-          sound.wrong();
-          setRaceOver(true);
-          const pts = 110;
-          const nextScore = score + pts;
-          setScore(nextScore);
-          setBanner(`Rival grabbed the fish first! (+${pts} pts)`);
-          window.setTimeout(() => startNextRace(race + 1, nextScore, wins), 900);
-          return maze.rivalPath.length - 1;
-        }
-        return next;
-      });
-    }, intervalMs);
+    const id = window.setInterval(() => setRivalStep(step => step + 1), intervalMs);
     return () => window.clearInterval(id);
-  }, [raceOver, maze, race, score, wins, startNextRace, initialTier]);
+  }, [raceOver, race, initialTier]);
 
-  // Input moves relative to the maze's ORANGE UP arrow (screen-to-maze transform)
-  // Wait: Pressing UP moves in direction of the Orange Arrow = (-1, 0) in maze coords!
-  // That means when the maze rotates, UP key STILL moves toward the orange arrow on screen!
+  useEffect(() => {
+    if (raceOver || rivalStep < maze.rivalPath.length - 1) return;
+    sound.wrong();
+    setRaceOver(true);
+    setScore(sc => sc + 110);
+    setBanner('Rival grabbed the fish first! (+110 pts)');
+  }, [raceOver, rivalStep, maze]);
+
+  useEffect(() => {
+    if (!raceOver) return;
+    const id = window.setTimeout(() => startNextRace(race + 1, score, wins), 900);
+    return () => window.clearTimeout(id);
+  }, [raceOver, race, score, wins, startNextRace]);
+
+  // UP always moves toward the orange marker, even after rotation.
   const moveMazeDir = useCallback(
     (dr: number, dc: number) => {
       if (raceOver) return;
@@ -185,7 +181,6 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
         setScore(nextScore);
         setWins(nextWins);
         setBanner(`You reached the fish first! (+${pts} pts)`);
-        window.setTimeout(() => startNextRace(race + 1, nextScore, nextWins), 900);
       }
     },
     [raceOver, playerPos, maze, race, score, wins, startNextRace]
@@ -212,7 +207,7 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
   }, [moveMazeDir]);
 
   const rivalPos = maze.rivalPath[Math.min(rivalStep, maze.rivalPath.length - 1)] ?? maze.start;
-  const cellPx = `min(${maze.size <= 9 ? 38 : 32}px, (100vw - 126px) / ${maze.size})`;
+  const cellPx = `max(18px, min(${maze.size <= 9 ? 38 : 32}px, (51svh - 60px) / ${maze.size}, (100vw - 126px) / ${maze.size}))`;
 
   return (
     <div>
@@ -237,18 +232,16 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 16 }}>
-        <div style={{ fontSize: '0.84rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          <strong style={{ color: '#f97316' }}>UP (↑)</strong> always moves toward the{' '}
-          <strong style={{ color: '#f97316' }}>Orange Arrow</strong> attached to the rotating maze!
-        </div>
+      <div className="game-stage" style={{ gap: 28 }}>
+        <div className="cue">The up key always points toward the orange marker.</div>
 
         <div
           style={{
             position: 'relative',
             padding: 18,
             borderRadius: 6,
-            background: '#0b162c',
+            background: '#4189b2',
+            boxShadow:'0 0 0 5px #bdedfa,0 12px 30px #2f537677',
             border: '2px solid rgba(6,182,212,0.3)',
             transform: `rotate(${rotationStep * 90}deg)`,
             transition: 'transform 0.45s cubic-bezier(0.22, 1, 0.36, 1)',
@@ -258,7 +251,7 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           <div
             style={{
               position: 'absolute',
-              top: -13,
+              top: -14, zIndex: 3,
               left: '50%',
               transform: 'translateX(-50%)',
               background: '#f97316',
@@ -291,14 +284,16 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   <div
                     key={`${r},${c}`}
                     style={{
+                      position: 'relative',
                       width: cellPx,
                       height: cellPx,
                       borderRadius: 5,
+                      boxShadow: isWall ? 'inset 0 -4px #97cfec, inset 0 2px #fff' : undefined,
                       background: isWall
-                        ? '#1e3a5f'
+                        ? 'linear-gradient(145deg,#efffff,#b5ebfa)'
                         : isFish
-                        ? 'rgba(250,204,21,0.22)'
-                        : '#0f1c36',
+                        ? '#ffe3a5'
+                        : '#2a719d',
                       border: isPlayer
                         ? '2px solid #38bdf8'
                         : isRival
@@ -308,7 +303,12 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                       placeItems: 'center',
                     }}
                   >
-                    {(isPlayer || isRival || isFish) && (
+                    {isPlayer && isRival ? (
+                      <div className="racers">
+                        <Sprite name="wildlife/penguin" alt="You" size="68%"/>
+                        <Sprite name="wildlife/chick" alt="Rival" size="60%"/>
+                      </div>
+                    ) : (isPlayer || isRival || isFish) && (
                       <Sprite
                         name={isPlayer ? 'wildlife/penguin' : isRival ? 'wildlife/chick' : 'wildlife/fish'}
                         alt={isPlayer ? 'You' : isRival ? 'Rival' : 'Fish'}

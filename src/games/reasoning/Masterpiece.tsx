@@ -555,10 +555,7 @@ export const Masterpiece: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          <strong style={{ color: '#ffffff' }}>{puzzle.title}</strong> — Drag polygon pieces into the
-          silhouette. Tap to select & rotate ({puzzle.rotStepDeg}° steps).
-        </div>
+        <div className="cue"><strong>{puzzle.title}</strong> Drag pieces into place. Select a piece to rotate it.</div>
 
         <svg
           ref={svgRef}
@@ -566,22 +563,13 @@ export const Masterpiece: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           onPointerMove={handlePointerMove}
           onPointerUp={handlePointerUp}
           onPointerLeave={handlePointerUp}
-          style={{
-            width: '100%',
-            maxWidth: 640,
-            height: 'auto',
-            background: '#0b1222',
-            borderRadius: 6,
-            border: '1px solid var(--border-strong)',
-            touchAction: 'none',
-            userSelect: 'none',
-          }}
+          className="inlay"
         >
           {/* Target Silhouette Frame */}
           <polygon
             points={outlineStr}
-            fill="rgba(255, 255, 255, 0.04)"
-            stroke="#64748b"
+            fill="#242647"
+            stroke="#f9c697"
             strokeWidth={2}
             strokeDasharray="6 4"
           />
@@ -621,8 +609,8 @@ export const Masterpiece: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                   key={p.id}
                   points={ptsStr}
                   fill={p.color}
-                  fillOpacity={st.locked ? 0.94 : 0.85}
-                  stroke={isSelected ? '#fbbf24' : st.locked ? '#e2e8f0' : '#0f172a'}
+                  className={st.locked ? undefined : "block"}
+                  stroke={isSelected ? '#fff8c8' : st.locked ? '#e2e8f0' : '#e6deff66'}
                   strokeWidth={isSelected ? 3 : 1.8}
                   strokeLinejoin="round"
                   onPointerDown={(e) => handlePiecePointerDown(e, p.id)}

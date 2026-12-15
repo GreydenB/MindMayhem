@@ -1,3 +1,4 @@
+import { Depot, SteamTrain } from '../../components/Models';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -70,35 +71,30 @@ export const TrainOfThought: React.FC<GameProps> = ({ initialTier, onFinish }) =
   // Spawn trains & animate smoothly
   useEffect(() => {
     let nextId = 1;
+    let running: Train[] = [];
     const spawnTrain = () => {
-      const target = pickRandom([0, 1, 2, 3]);
-      setTrains((prev) => [
-        ...prev,
-        {
-          id: nextId++,
-          targetStation: target,
-          progress: 6,
-          speed:
-            0.24 +
-            (initialTier - 1) * 0.022 +
-            Math.min(0.14, statsRef.current.routedRight * 0.008),
-          branch1: null,
-          branch2: null,
-        },
-      ]);
+      running.push({
+        id: nextId++,
+        targetStation: pickRandom([0,1,2,3]),
+        progress:6,
+        speed:0.24 + (initialTier-1)*0.022 + Math.min(0.14, statsRef.current.routedRight*0.008),
+        branch1:null, branch2:null,
+      });
     };
-
     spawnTrain();
     const spawnInterval = Math.max(1950, 3400 - (initialTier - 1) * 155);
     const spawner = window.setInterval(spawnTrain, spawnInterval);
 
     let raf = 0;
-    const tick = () => {
+    let last = performance.now();
+    const tick = (now: number) => {
+      const step = Math.max(0, Math.min(3, (now-last)*.06));
+      last = now;
       const { swA: a, swB: b, swC: c } = swRef.current;
-      setTrains((prev) => {
+      {
         const surviving: Train[] = [];
-        for (const t of prev) {
-          const np = t.progress + t.speed;
+        for (const t of running) {
+          const np = t.progress + t.speed * step;
           let b1 = t.branch1;
           let b2 = t.branch2;
 
@@ -121,8 +117,9 @@ export const TrainOfThought: React.FC<GameProps> = ({ initialTier, onFinish }) =
           }
           surviving.push({ ...t, progress: np, branch1: b1, branch2: b2 });
         }
-        return surviving;
-      });
+        running = surviving;
+        setTrains(surviving);
+      }
       raf = requestAnimationFrame(tick);
     };
     raf = requestAnimationFrame(tick);
@@ -156,18 +153,14 @@ export const TrainOfThought: React.FC<GameProps> = ({ initialTier, onFinish }) =
     return () => window.removeEventListener('keydown', onKey);
   }, [initialTier]);
 
-  const trainY = (t: Train): number => {
-    const x = t.progress;
-    if (x < 28) return 50;
-    const b1Y = t.branch1 === 'bot' ? 73 : 27;
-    if (x < 58) {
-      const frac = (x - 28) / 30;
-      return 50 + (b1Y - 50) * frac;
-    }
-    const endY = STATIONS[t.branch2 ?? (t.branch1 === 'bot' ? 2 : 0)].y;
-    const frac = Math.min(1, (x - 58) / 30);
-    return b1Y + (endY - b1Y) * frac;
-  };
+  // The rails and engines share a cubic curve with horizontal tangents at both switches.
+  const tracks: [number,number,number,number,boolean][] = [
+    [6,50,28,50,true], [28,50,58,27,swA==='top'], [28,50,58,73,swA==='bot'],
+    [58,27,88,16,swB===0], [58,27,88,38,swB===1],
+    [58,73,88,62,swC===2], [58,73,88,84,swC===3],
+  ];
+  const trackPath = (a:number,b:number,c:number,d:number) =>
+    `M${a*1.6} ${b} C${(2*a+c)*1.6/3} ${b} ${(a+2*c)*1.6/3} ${d} ${c*1.6} ${d}`;
 
   return (
     <div>
@@ -190,104 +183,57 @@ export const TrainOfThought: React.FC<GameProps> = ({ initialTier, onFinish }) =
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Click junction switches (or press keys <strong>1, 2, 3</strong>) to guide each train to
-          its matching colored station!
-        </div>
-
-        <svg
-          viewBox="0 0 100 100"
-          style={{
-            width: '100%',
-            maxWidth: 560,
-            height: 290,
-            background: '#091224',
-            borderRadius: 6,
-            border: '2px solid rgba(245,158,11,0.28)',
-          }}
-        >
-          {/* Base Track Lines */}
-          <line x1={6} y1={50} x2={28} y2={50} stroke="#475569" strokeWidth={2.5} />
-          <line x1={28} y1={50} x2={58} y2={27} stroke={swA === 'top' ? '#fde047' : '#334155'} strokeWidth={swA === 'top' ? 3 : 2} />
-          <line x1={28} y1={50} x2={58} y2={73} stroke={swA === 'bot' ? '#fde047' : '#334155'} strokeWidth={swA === 'bot' ? 3 : 2} />
-
-          <line x1={58} y1={27} x2={88} y2={16} stroke={swB === 0 ? '#fde047' : '#334155'} strokeWidth={swB === 0 ? 3 : 2} />
-          <line x1={58} y1={27} x2={88} y2={38} stroke={swB === 1 ? '#fde047' : '#334155'} strokeWidth={swB === 1 ? 3 : 2} />
-          <line x1={58} y1={73} x2={88} y2={62} stroke={swC === 2 ? '#fde047' : '#334155'} strokeWidth={swC === 2 ? 3 : 2} />
-          <line x1={58} y1={73} x2={88} y2={84} stroke={swC === 3 ? '#fde047' : '#334155'} strokeWidth={swC === 3 ? 3 : 2} />
-
-          {/* Tunnel Entry */}
-          <rect x={2} y={44} width={7} height={12} rx={2} fill="#1e293b" stroke="#94a3b8" strokeWidth={0.8} />
-
-          {/* Stations */}
-          {STATIONS.map((st) => (
-            <g key={st.id}>
-              <rect
-                x={87}
-                y={st.y - 6.5}
-                width={11}
-                height={13}
-                rx={2.5}
-                fill={st.color}
-                stroke="#fff"
-                strokeWidth={0.7}
-              />
-              <text
-                x={92.5}
-                y={st.y + 1.4}
-                textAnchor="middle"
-                fontSize="3.4"
-                fontWeight={900}
-                fill="#0f172a"
-              >
-                {st.label}
-              </text>
-            </g>
-          ))}
-
-          {/* Moving Trains */}
-          {trains.map((t) => {
-            const y = trainY(t);
-            const st = STATIONS[t.targetStation];
-            return (
-              <g key={t.id} transform={`translate(${t.progress}, ${y})`}>
-                <rect
-                  x={-4.5}
-                  y={-3.4}
-                  width={9}
-                  height={6.8}
-                  rx={2}
-                  fill={st.color}
-                  stroke="#ffffff"
-                  strokeWidth={0.9}
-                />
-                <circle cx={2.2} cy={0} r={1} fill="#fef08a" />
-              </g>
-            );
+      <div className="game-stage" style={{ gap: 16 }}>
+        <div className="cue">Tap a switch or press 1–3 to match the train to its station.</div>
+        <svg className="rail-yard" viewBox="0 0 160 100">
+          <rect width="160" height="100" rx="9" fill="#8bd2a1" />
+          <path d="M0 20L70 0H145L0 68ZM25 100L160 39V85L119 100Z" fill="#bce797" opacity=".38"/>
+          <path d="M-1 70Q34 75 30 103" stroke="#70bfcd" strokeWidth="12" fill="none"/>
+          {[[9,17],[17,22],[23,15],[35,27],[40,30],[61,11],[69,15],[79,50],[85,53],[109,10],[46,86],[54,91],[120,90],[132,94],[151,5],[9,91]].map(([x,y],i) =>
+            <g key={i} transform={`translate(${x} ${y}) scale(${.6+(i%3)*.2})`}>
+              <path d="M0 0L8 2 5 4 -3 1Z" fill="#427f8044" />
+              <path d="M0 -10L-4 -1 0 1 4 -1Z" fill="#399876"/>
+              <path d="M0 -10V1L4 -1Z" fill="#267976"/>
+            </g>)}
+          {tracks.map(([a,b,c,d,active],i) => <g key={i} fill="none">
+            <path d={trackPath(a,b,c,d)} stroke="#4d6a69" strokeWidth="6" strokeDasharray="1 1.6"/>
+            <path d={trackPath(a,b,c,d)} stroke="#324458" strokeWidth="4.4"/>
+            <path d={trackPath(a,b,c,d)} stroke={active ? '#ffdf78' : '#84ac98'} strokeWidth="2.5"/>
+          </g>)}
+          <path d="M2 56V46Q9 34 16 46V56Z" fill="#375975" stroke="#688990" strokeWidth="3"/>
+          {STATIONS.map(st => <g key={st.id} transform={`translate(144 ${st.y})`}>
+            <g transform="scale(.77)"><Depot color={st.color} /></g>
+            <rect x="-9" y="4" width="18" height="5.6" rx="2" fill="#243b53"/>
+            <text textAnchor="middle" fill="white" y="8.4" fontSize="4.3" fontWeight="700">{st.label}</text>
+          </g>)}
+          {trains.map(t => {
+            const [a,b,c,d] = tracks[t.progress < 28 ? 0 : t.progress < 58 ? (t.branch1==='top' ? 1 : 2) : 3+(t.branch2 ?? 0)];
+            const u = (t.progress-a)/(c-a);
+            const y = b + (d-b)*u*u*(3-2*u);
+            const angle = Math.atan2((d-b)*6*u*(1-u),(c-a)*1.6)*180/Math.PI;
+            return <g pointerEvents="none" key={t.id} transform={`translate(${t.progress*1.6} ${y}) rotate(${angle}) scale(.78)`}>
+              <SteamTrain color={STATIONS[t.targetStation].color}/>
+            </g>;
           })}
-
-          {/* Interactive Junction Switches */}
-          <g onClick={toggleA} style={{ cursor: 'pointer' }}>
-            <circle cx={28} cy={50} r={6} fill="#1e293b" stroke="#f59e0b" strokeWidth={1.3} />
-            <text x={28} y={51.5} textAnchor="middle" fontSize="4" fontWeight={900} fill="#fde047">
-              1:{swA === 'top' ? '↗' : '↘'}
-            </text>
-          </g>
-          <g onClick={toggleB} style={{ cursor: 'pointer' }}>
-            <circle cx={58} cy={27} r={6} fill="#1e293b" stroke="#f59e0b" strokeWidth={1.3} />
-            <text x={58} y={28.5} textAnchor="middle" fontSize="4" fontWeight={900} fill="#fde047">
-              2:{swB === 0 ? '↗' : '↘'}
-            </text>
-          </g>
-          <g onClick={toggleC} style={{ cursor: 'pointer' }}>
-            <circle cx={58} cy={73} r={6} fill="#1e293b" stroke="#f59e0b" strokeWidth={1.3} />
-            <text x={58} y={74.5} textAnchor="middle" fontSize="4" fontWeight={900} fill="#fde047">
-              3:{swC === 2 ? '↗' : '↘'}
-            </text>
-          </g>
+          {[toggleA,toggleB,toggleC].map((toggle,i) => {
+            const up = [swA==='top',swB===0,swC===2][i];
+            return <g key={i} role="button" tabIndex={0} aria-label={`Switch ${i+1}, heading ${up?'up':'down'}`}
+              onClick={toggle} onKeyDown={e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();toggle();}}}
+              className="junction" transform={`translate(${[44.8,92.8,92.8][i]} ${[50,27,73][i]})`}>
+              <circle r="10" fill="transparent" />
+              <circle r="7" cy="1" fill="#224451"/>
+              <circle r="6.6" fill="#294563" stroke="#ffde88" strokeWidth="1"/>
+              <text x="-2.5" y="2" fill="white" fontSize="5.6" textAnchor="middle" fontWeight="800">{i+1}</text>
+              <path d="M0 0H5M2 -2L5 0 2 2" transform={`rotate(${up?-42:42} 2 0)`} stroke="#ffe393" fill="none" strokeWidth="1.2"/>
+            </g>;
+          })}
         </svg>
-
+        <div className="rail-controls">
+          {[toggleA,toggleB,toggleC].map((toggle,i) =>
+            <button key={i} className="btn" onClick={toggle}>
+              {i+1} {[swA==='top',swB===0,swC===2][i] ? '↗' : '↘'}
+            </button>)}
+        </div>
         {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}
       </div>
     </div>

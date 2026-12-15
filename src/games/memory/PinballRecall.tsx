@@ -102,13 +102,15 @@ export const PinballRecall: React.FC<GameProps> = ({ initialTier, onFinish }) =>
   const [score, setScore] = useState(0);
   const [correctCount, setCorrectCount] = useState(0);
 
+  const studyMs = Math.max(1400, 2200 + puzzle.bumpers.size * 220 - (initialTier - 1) * 140);
   useEffect(() => {
     if (phase !== 'memorize') return;
-    const ms = Math.max(1400, 2200 + puzzle.bumpers.size * 220 - (initialTier - 1) * 140);
-    const id = window.setTimeout(() => setPhase('predict'), ms);
+    const id = window.setTimeout(() => setPhase('predict'), studyMs);
     return () => window.clearTimeout(id);
-  }, [phase, puzzle, initialTier]);
+  }, [phase, puzzle, studyMs]);
 
+  const lastShot = React.useRef<number>(0);
+  useEffect(() => () => window.clearTimeout(lastShot.current), []);
   const handleExitClick = (side: EdgeSide, idx: number) => {
     if (phase !== 'predict') return;
     setChosenExit({ side, idx });
@@ -123,7 +125,7 @@ export const PinballRecall: React.FC<GameProps> = ({ initialTier, onFinish }) =>
     setScore(nextScore);
     setCorrectCount(nextCorrect);
 
-    window.setTimeout(() => {
+    lastShot.current = window.setTimeout(() => {
       if (launch >= TOTAL_LAUNCHES) {
         onFinish({
           score: nextScore,
@@ -143,55 +145,22 @@ export const PinballRecall: React.FC<GameProps> = ({ initialTier, onFinish }) =>
         setChosenExit(null);
         setPhase('memorize');
       }
-    }, 1300);
+    }, 1800);
   };
 
-  const renderExitBtn = (side: EdgeSide, idx: number) => {
-    const isEntry = puzzle.entry.side === side && puzzle.entry.idx === idx;
-    const isExpected =
-      phase === 'reveal' &&
-      puzzle.expectedExit.side === side &&
-      puzzle.expectedExit.idx === idx;
-    const isChosenWrong =
-      phase === 'reveal' &&
-      chosenExit?.side === side &&
-      chosenExit?.idx === idx &&
-      !isExpected;
+  const n = puzzle.size;
+  const slots = Array.from({length:n}, (_, i) => i);
+  const sides: EdgeSide[] = ['T','B','L','R'];
+  const edgePoint = ({side,idx}: PinballPuzzle['entry']) => [
+    side === 'L' ? .5 : side === 'R' ? n+1.5 : idx+1.5,
+    side === 'T' ? .5 : side === 'B' ? n+1.5 : idx+1.5,
+  ];
+  const reveal = phase === 'reveal';
+  const entry = edgePoint(puzzle.entry);
+  const points = [entry, ...puzzle.trace.map(([r,c]) => [c+1.5,r+1.5]), edgePoint(puzzle.expectedExit)];
+  const route = 'M' + points.map(p => p.join(' ')).join('L');
+  const win = chosenExit?.side === puzzle.expectedExit.side && chosenExit.idx === puzzle.expectedExit.idx;
 
-    const entryArrow = side === 'T' ? '▼' : side === 'B' ? '▲' : side === 'L' ? '▶' : '◀';
-
-    return (
-      <button
-        key={`${side}-${idx}`}
-        disabled={phase !== 'predict'}
-        onClick={() => handleExitClick(side, idx)}
-        style={{
-          width: 44,
-          height: 36,
-          borderRadius: 8,
-          background: isExpected
-            ? '#10b981'
-            : isChosenWrong
-            ? '#ef4444'
-            : isEntry
-            ? '#f59e0b'
-            : phase === 'predict'
-            ? 'rgba(59,130,246,0.22)'
-            : 'rgba(255,255,255,0.05)',
-          border: isExpected
-            ? '2px solid #a7f3d0'
-            : isEntry
-            ? '2px solid #fde047'
-            : '1px solid rgba(148,163,184,0.28)',
-          fontSize: '0.9rem',
-          fontWeight: 800,
-          color: isEntry ? '#0f172a' : '#f8fafc',
-        }}
-      >
-        {isEntry ? entryArrow : isExpected ? '★' : '◎'}
-      </button>
-    );
-  };
 
   return (
     <div>
@@ -214,118 +183,60 @@ export const PinballRecall: React.FC<GameProps> = ({ initialTier, onFinish }) =>
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontWeight: 700, fontSize: '0.96rem', color: '#93c5fd' }}>
-          {phase === 'memorize'
-            ? 'Memorize the angled bumpers before they hide!'
-            : phase === 'predict'
-            ? 'Where will the orange ball exit? Click a perimeter ◎ slot!'
-            : chosenExit?.side === puzzle.expectedExit.side &&
-              chosenExit?.idx === puzzle.expectedExit.idx
-            ? 'Bullseye trajectory!'
-            : 'See the revealed bounce path!'}
+      <div className="game-stage pinball-stage">
+        <div className="cue" role="status">
+          {phase === 'memorize' ? 'Remember the angled bumpers.' :
+           reveal ? win ? 'Perfect shot!' : 'Follow the ball to the glowing exit.' : 'Which gate will the ball roll through?'}
         </div>
-
-        {/* Grid with Perimeter Slots */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 6 }}>
-          {/* Top Edge */}
-          <div style={{ display: 'flex', gap: 6 }}>
-            {Array.from({ length: puzzle.size }).map((_, c) => renderExitBtn('T', c))}
+        <div className="cabinet" key={launch}>
+          <div className="machine" style={{gridTemplate: `repeat(${n+2},1fr) / repeat(${n+2},1fr)`}}>
+            {sides.flatMap(side => slots.map(idx => {
+              const [x,y] = edgePoint({side,idx});
+              const start = side === puzzle.entry.side && idx === puzzle.entry.idx;
+              const goal = reveal && side === puzzle.expectedExit.side && idx === puzzle.expectedExit.idx;
+              const guess = reveal && side === chosenExit?.side && idx === chosenExit.idx;
+              return (
+                <button key={side+idx} className="gate" aria-label={`${side} gate ${idx+1}`}
+                  data-state={goal ? 'goal' : guess ? 'wrong' : start ? 'entry' : phase}
+                  style={{gridColumn:x+.5,gridRow:y+.5}}
+                  onClick={() => handleExitClick(side,idx)} disabled={phase !== 'predict'}>
+                  {start ? {T:'↓',B:'↑',L:'→',R:'←'}[side] : guess && !goal ? '×' : <i/>}
+                </button>
+              );
+            }))}
+            {slots.flatMap(r => slots.map(c => {
+              const bumper = puzzle.bumpers.get(`${r},${c}`);
+              return (
+                <div key={r+','+c} className="playfield" style={{gridColumn:c+2,gridRow:r+2}}>
+                  {phase !== 'predict' && bumper && <span className="bumper" style={{rotate:bumper === '/' ? '-45deg' : '45deg'}}/>}
+                </div>
+              );
+            }))}
+            <svg key={phase} className="pin-route" viewBox={`0 0 ${n+2} ${n+2}`} aria-hidden="true">
+              <defs>
+                <radialGradient id="chrome" cx=".32" cy=".2" r=".86">
+                  <stop stopColor="#fff"/><stop offset=".25" stopColor="#bdf3ff"/>
+                  <stop offset=".49" stopColor="#718adc"/><stop offset=".54" stopColor="#363771"/>
+                  <stop offset=".78" stopColor="#827fe2"/><stop offset="1" stopColor="#ffe3f9"/>
+                </radialGradient>
+              </defs>
+              {reveal && <path d={route} className="tracer" pathLength={1} fill="none" stroke="#fff2a8" strokeWidth=".06"/>}
+              <g key={phase} transform={reveal ? undefined : `translate(${entry.join(' ')})`}>
+                {reveal && <animateMotion dur={window.matchMedia('(prefers-reduced-motion: reduce)').matches ? '.01s' : '1.15s'} path={route} fill="freeze" />}
+                <circle r=".242" cy=".045" fill="#1d154477"/>
+                <circle r=".22" fill="url(#chrome)" stroke="white" strokeWidth=".012" />
+                <ellipse cx="-.07" cy="-.114" rx=".08" ry=".04" fill="white" />
+              </g>
+            </svg>
           </div>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            {/* Left Edge */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {Array.from({ length: puzzle.size }).map((_, r) => renderExitBtn('L', r))}
-            </div>
-
-            {/* Inner Pinball Grid */}
-            <div
-              style={{
-                display: 'grid',
-                gridTemplateColumns: `repeat(${puzzle.size}, 48px)`,
-                gridTemplateRows: `repeat(${puzzle.size}, 48px)`,
-                gap: 4,
-                padding: 8,
-                background: '#091225',
-                borderRadius: 6,
-                border: '2px solid rgba(59,130,246,0.3)',
-              }}
-            >
-              {Array.from({ length: puzzle.size }).map((_, r) =>
-                Array.from({ length: puzzle.size }).map((__, c) => {
-                  const bumper = puzzle.bumpers.get(`${r},${c}`);
-                  const inTrace =
-                    phase === 'reveal' && puzzle.trace.some(([tr, tc]) => tr === r && tc === c);
-                  const showBumpers = phase === 'memorize' || phase === 'reveal';
-
-                  return (
-                    <div
-                      key={`${r},${c}`}
-                      style={{
-                        width: 48,
-                        height: 48,
-                        borderRadius: 8,
-                        background: inTrace ? 'rgba(245,158,11,0.22)' : '#121e3a',
-                        border: inTrace ? '1px solid #f59e0b' : '1px solid rgba(148,163,184,0.14)',
-                        display: 'grid',
-                        placeItems: 'center',
-                      }}
-                    >
-                      {showBumpers && bumper && (
-                        <svg width="36" height="36" viewBox="0 0 36 36">
-                          {bumper === '/' ? (
-                            <line
-                              x1="6"
-                              y1="30"
-                              x2="30"
-                              y2="6"
-                              stroke="#38bdf8"
-                              strokeWidth="5"
-                              strokeLinecap="round"
-                            />
-                          ) : (
-                            <line
-                              x1="6"
-                              y1="6"
-                              x2="30"
-                              y2="30"
-                              stroke="#a855f7"
-                              strokeWidth="5"
-                              strokeLinecap="round"
-                            />
-                          )}
-                        </svg>
-                      )}
-                    </div>
-                  );
-                })
-              )}
-            </div>
-
-            {/* Right Edge */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-              {Array.from({ length: puzzle.size }).map((_, r) => renderExitBtn('R', r))}
-            </div>
-          </div>
-
-          {/* Bottom Edge */}
-          <div style={{ display: 'flex', gap: 6 }}>
-            {Array.from({ length: puzzle.size }).map((_, c) => renderExitBtn('B', c))}
-          </div>
+          <div className="flippers" data-fire={reveal}><i/><i/></div>
+          {phase === 'memorize' && <div className="study-line" style={{animationDuration:studyMs+'ms'}}/>}
         </div>
-
-        {phase === 'memorize' && (
-          <button
-            className="btn btn-secondary btn-sm"
-            onClick={() => {
-              sound.click();
-              setPhase('predict');
-            }}
-          >
-            Ready — Hide Bumpers
-          </button>
-        )}
+        <div className="pin-action">
+          {phase === 'memorize' && <button className="btn btn-secondary" onClick={() => { sound.click();setPhase('predict'); }}>
+            Hide bumpers
+          </button>}
+        </div>
       </div>
     </div>
   );

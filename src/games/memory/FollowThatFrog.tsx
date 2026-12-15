@@ -156,7 +156,7 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ fontWeight: 700, fontSize: '0.96rem', color: phase === 'watch' ? '#fb923c' : '#93c5fd' }}>
+        <div className="cue">
           {phase === 'watch'
             ? `Watch the frog hop... (${watchStep + 1}/${path.length})`
             : phase === 'recall'
@@ -168,12 +168,13 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
           style={{
             display: 'grid',
             width: '100%',
-            maxWidth: gridSize * 82 + 26,
+            maxWidth: gridSize * 92 + 26,
             gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
             gap: 10,
             padding: 12,
-            borderRadius: 6,
-            background: 'radial-gradient(circle, #0e3a5c, #082036)',
+            borderRadius: 30,
+            background: 'radial-gradient(ellipse, #318f85, #256e79)',
+            boxShadow:'0 9px #205265,0 22px 23px #21365233',
             border: '2px solid rgba(59,130,246,0.35)',
           }}
         >
@@ -192,7 +193,8 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
                   aspectRatio: '1',
                   padding: 0,
                   opacity: 1,
-                  background: 'url(/art/wildlife/pad.webp) center / contain no-repeat',
+                  animation:isFrogHere ? 'hop .3s ease-out' : undefined,
+                  background: 'url(/mini/wildlife/pad.webp) center / contain no-repeat',
                   borderRadius: '50%',
                   boxShadow: isClicked ? 'inset 0 0 0 3px #acffde' : undefined,
                   textShadow: '0 1px 4px #021a14',

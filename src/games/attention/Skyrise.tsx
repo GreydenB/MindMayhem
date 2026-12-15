@@ -131,27 +131,15 @@ export const Skyrise: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ fontWeight: 700, color: '#fde047' }}>
+        <div className="cue">
           {phase === 'fixate'
             ? 'Focus on the center ring...'
             : phase === 'flash'
             ? 'Spot the numbers!'
-            : `Tap the squares in ASCENDING order (${stepIdx}/${trial.orderedCells.length})`}
+            : `Tap from lowest to highest (${stepIdx}/${trial.orderedCells.length})`}
         </div>
 
-        <div
-          style={{
-            position: 'relative',
-            display: 'grid',
-            gridTemplateColumns: 'repeat(4, 66px)',
-            gridTemplateRows: 'repeat(4, 66px)',
-            gap: 8,
-            padding: 16,
-            borderRadius: 6,
-            background: '#091225',
-            border: '2px solid rgba(245,158,11,0.28)',
-          }}
-        >
+        <div className="slab skyline" style={{gridTemplateColumns: `repeat(${4},minmax(0,1fr))`}}>
           {/* Center fixation dot */}
           {phase === 'fixate' && (
             <div
@@ -169,7 +157,7 @@ export const Skyrise: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                   width: 28,
                   height: 28,
                   borderRadius: '50%',
-                  border: '3px solid #94a3b8',
+                  border: '3px solid #fff4bd',
                 }}
               />
             </div>
@@ -182,13 +170,10 @@ export const Skyrise: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
             return (
               <button
-                key={cellIdx}
+                key={cellIdx} data-empty={!hasTile || phase === 'fixate'} aria-label={`Tile ${cellIdx+1}`}
                 disabled={phase !== 'recall' || !hasTile || isSolved}
                 onClick={() => handleTileClick(cellIdx)}
                 style={{
-                  width: 66,
-                  height: 66,
-                  borderRadius: 4,
                   background: !hasTile
                     ? 'transparent'
                     : isSolved

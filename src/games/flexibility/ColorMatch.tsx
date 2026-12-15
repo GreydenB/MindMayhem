@@ -143,52 +143,13 @@ export const ColorMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ fontSize: '0.9rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Does the <strong>TOP word’s meaning</strong> match the{' '}
-          <strong>BOTTOM word’s ink color</strong>?
-        </div>
-
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: 250 }}>
-          <div
-            style={{
-              padding: '16px 12px',
-              borderRadius: 6,
-              background: '#0a1224',
-              border:
-                flash === 'good'
-                  ? '2px solid #10b981'
-                  : flash === 'bad'
-                  ? '2px solid #ef4444'
-                  : '2px solid var(--border-strong)',
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginBottom: 4 }}>
-              MEANING
-            </div>
-            <div style={{ fontSize: '2rem', fontWeight: 900, color: '#f8fafc' }}>
-              {pair.topWord}
-            </div>
-          </div>
-
-          <div
-            style={{
-              padding: '16px 12px',
-              borderRadius: 6,
-              background: '#0a1224',
-              border: '2px solid var(--border-strong)',
-              textAlign: 'center',
-            }}
-          >
-            <div style={{ fontSize: '0.68rem', color: 'var(--text-dim)', marginBottom: 4 }}>
-              TEXT COLOR
-            </div>
-            <div style={{ fontSize: '2rem', fontWeight: 900, color: pair.bottomInkHex }}>
-              {pair.bottomWord}
-            </div>
+        <div className="cue">Does the top word name the ink color below?</div>
+        <div className="dual">
+          <div className="tablet" data-result={flash}><span>Meaning</span><b>{pair.topWord}</b></div>
+          <div className="tablet"><span>Ink color</span>
+            <b key={pair.bottomWord + pair.bottomInkHex} style={{color:pair.bottomInkHex}}>{pair.bottomWord}</b>
           </div>
         </div>
-
         <div style={{ display: 'flex', gap: 14 }}>
           <button
             className="btn btn-danger"

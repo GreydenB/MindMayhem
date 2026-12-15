@@ -194,52 +194,16 @@ export const SpeedMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       <div className="game-stage" style={{ gap: 22 }}>
         {!started ? (
           <>
-            <div style={{ fontWeight: 700, fontSize: '1.05rem' }}>
-              Memorize the starting symbol:
-            </div>
-            <div
-              style={{
-                width: 156,
-                height: 156,
-                borderRadius: 6,
-                background: '#0d172f',
-                border: '2px solid #38bdf8',
-                display: 'grid',
-                placeItems: 'center',
-              }}
-            >
-              {drawSymbol(prevCard)}
-            </div>
+            <div className="cue">Memorize this symbol.</div>
+            <div className="tablet token">{drawSymbol(prevCard)}</div>
             <button className="btn btn-primary" onClick={startPlay}>
-              Begin! (Space / Right Arrow)
+              Begin · Space
             </button>
           </>
         ) : (
           <>
-            <div style={{ color: 'var(--text-muted)', fontSize: '0.92rem' }}>
-              Does this match the <strong>immediately previous</strong> symbol?
-            </div>
-            <div
-              key={turnCount}
-              style={{
-                width: 168,
-                height: 168,
-                borderRadius: 6,
-                background: '#0d172f',
-                border:
-                  flash === 'good'
-                    ? '3px solid #22c55e'
-                    : flash === 'bad'
-                    ? '3px solid #ef4444'
-                    : '2px solid var(--border-strong)',
-                display: 'grid',
-                placeItems: 'center',
-                animation: 'snapCardIn 150ms cubic-bezier(0.22, 1, 0.36, 1)',
-              }}
-            >
-              {drawSymbol(curCard)}
-            </div>
-
+            <div className="cue">Same symbol and color as the last card?</div>
+            <div key={turnCount} className="tablet token" data-result={flash}>{drawSymbol(curCard)}</div>
             <div style={{ display: 'flex', gap: 14 }}>
               <button
                 className="btn btn-danger"

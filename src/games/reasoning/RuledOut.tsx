@@ -99,9 +99,10 @@ function generateRoundRows(rule: SecretRule, numRows = 6): RowData[] {
 const CardVisual: React.FC<{ card: CardSpec; compact?: boolean }> = ({ card, compact }) => {
   const hex = COLORS[card.color];
   const sz = compact ? 18 : 26;
-  const patternId = `stripe-${card.color}-${card.shape}-${compact ? 's' : 'l'}`;
+  const group = React.useId();
 
   const renderShape = (idx: number) => {
+    const patternId = `stripe-${group}-${idx}`;
     const fillAttr =
       card.fill === 'solid' ? hex : card.fill === 'hollow' ? 'transparent' : `url(#${patternId})`;
 
@@ -235,44 +236,33 @@ export const RuledOut: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 12, justifyContent: 'flex-start' }}>
-        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Exactly <strong style={{ color: 'var(--text)' }}>one card per row</strong> follows the hidden
-          rule. Row 1 is your green clue!
-        </div>
+      <div className="game-stage" style={{ gap: 12 }}>
+        <div className="cue">One card in each row follows the same rule. Use the green card as your clue.</div>
 
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 540,
-            display: 'flex',
-            flexDirection: 'column',
-            gap: 10,
-          }}
-        >
+        <div className="riddle">
           {rows.slice(0, unlockedCount).map((row, rIdx) => {
             const hasErrors = row.wrongPicked.length > 0;
             const compact = row.solved && rIdx > 0 && !hasErrors ? false : hasErrors && !row.solved;
 
             return (
               <div
-                key={rIdx}
+                key={rIdx} className="riddle-row"
                 style={{
                   display: 'flex',
                   alignItems: 'center',
                   gap: 10,
                   padding: compact ? '6px 10px' : '10px 12px',
-                  borderRadius: 4,
-                  background: '#0a1020',
+                  borderRadius: 14,
+                  background: '#242744',
                   border: '1px solid var(--border)',
-                  opacity: row.solved && rIdx > 0 ? 0.68 : 1,
+
                 }}
               >
                 <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)', minWidth: 38 }}>
                   Row {rIdx + 1}
                 </span>
 
-                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 8, flex: 1 }}>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, minmax(0,1fr))', gap: 8, flex: 1 }}>
                   {row.cards.map((card, cIdx) => {
                     const isGreen = row.solved && cIdx === row.correctIdx;
                     const isRed = row.wrongPicked.includes(cIdx);
@@ -283,12 +273,12 @@ export const RuledOut: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                         disabled={row.solved || isRed}
                         style={{
                           height: compact ? 42 : 58,
-                          borderRadius: 4,
+                          borderRadius: 8,
                           background: isGreen
                             ? 'rgba(16,185,129,0.16)'
                             : isRed
                             ? 'rgba(239,68,68,0.14)'
-                            : '#141e36',
+                            : '#3c436b',
                           border: isGreen
                             ? '2px solid #10b981'
                             : isRed

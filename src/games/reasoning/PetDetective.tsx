@@ -1,3 +1,4 @@
+import { Depot } from '../../components/Models';
 import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { Car, Fuel, RotateCcw, Undo2 } from 'lucide-react';
@@ -259,7 +260,7 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
   const [levelIdx, setLevelIdx] = useState(startIdx);
   const level = LEVELS[levelIdx];
 
-  const { distMatrix, optimalFuel, maxFuel } = useMemo(() => {
+  const { distMatrix, maxFuel } = useMemo(() => {
     const d = shortestPathDist(level);
     const opt = computeOptimalFuel(level);
     const tierTrim = Math.floor((initialTier - 1) / 2);
@@ -411,10 +412,9 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
             {levelIdx + 1} / {LEVELS.length}
           </span>
         </div>
-        <div className="hud-item" style={{ minWidth: 150 }}>
+        <div className="hud-item">
           <span className="hud-label">
-            <Fuel size={11} style={{ verticalAlign: 'middle' }} /> Fuel ({fuelLeft}/{maxFuel} • opt{' '}
-            {maxFuel - optimalFuel} spare)
+            <Fuel size={11} style={{ verticalAlign: 'middle' }} /> Fuel {fuelLeft} / {maxFuel}
           </span>
           <div className="cat-bar-track" style={{ height: 8, marginTop: 4 }}>
             <div
@@ -443,23 +443,19 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)' }}>
-          <strong style={{ color: 'var(--text)' }}>{level.title}</strong> — Click any intersection to
-          drive shortest road path. Deliver pets to matching colored homes!
-        </div>
+        <div className="cue">{level.title} · Drive the pets to their matching homes.</div>
 
         <svg
           viewBox="0 0 100 100"
-          style={{
-            width: '100%',
-            maxWidth: 424,
-            height: 'auto',
-            aspectRatio: '1',
-            background: '#091124',
-            borderRadius: 6,
-            border: '1px solid var(--border)',
-          }}
+          className="street-map"
         >
+          <path d="M0 8L40 0L0 42ZM60 100L100 47V72L77 100Z" fill="#bfe4ae"/>
+          {[[8,23],[21,8],[80,32],[55,92],[19,89],[70,59],[8,74],[94,54],[68,18]].map(([x,y],i) =>
+            <g transform={`translate(${x} ${y})`} key={i}>
+              <path d="M0 0l5 2 -3 1 -4 -2Z" fill="#608b7b55"/>
+              <path d="M-2 0L0 -5 2 0 0 1Z" fill="#399c76"/>
+              <path d="M0 1V-5L2 0Z" fill="#237177"/>
+            </g>)}
           {/* Roads with fuel dots */}
           {level.edges.map((e, idx) => {
             const n1 = level.nodes.find((n) => n.id === e.a)!;
@@ -475,12 +471,12 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   y1={n1.y}
                   x2={n2.x}
                   y2={n2.y}
-                  stroke="#334155"
+                  stroke="#617482"
                   strokeWidth={3.2}
                   strokeLinecap="round"
                 />
                 {dots.map((d, di) => (
-                  <circle key={di} cx={d.x} cy={d.y} r={1.1} fill="#94a3b8" />
+                  <circle key={di} cx={d.x} cy={d.y} r={.87} fill="#fff3cb" />
                 ))}
               </g>
             );
@@ -520,10 +516,10 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                     isCar
                       ? '#6366f1'
                       : homePet
-                      ? homePet.color
-                      : '#1e293b'
+                      ? '#334261'
+                      : '#3e536d'
                   }
-                  fillOpacity={homePet && !isCar ? 0.28 : 1}
+                  fillOpacity={1}
                   stroke={
                     isCar
                       ? '#c7d2fe'
@@ -535,24 +531,25 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                 />
 
                 {waitingPet && (
-                  <image href={`/art/dispatch/${waitingPet.id}.webp`}
+                  <image href={`/mini/dispatch/${waitingPet.id}.webp`}
                     x={node.x - 6} y={node.y - 16} width={12} height={12} />
                 )}
 
                 {homePet && (
                   <g transform={`translate(${node.x},${node.y + 10})`}>
-                    <image href={`/art/homes/${homePet.id}.webp`}
-                      x={-9} y={-6} width={12} height={12} />
+                    <g transform="translate(-3 1) scale(.72)">
+                      <Depot color={homePet.color} />
+                    </g>
                     {homeDelivered ? (
-                      <text x={3} y={2} fill="#4ade80" fontSize="6">✓</text>
+                      <text x={3} y={2} fill="#175b4b" fontSize="6">✓</text>
                     ) : (
-                      <image href={`/art/dispatch/${homePet.id}.webp`}
+                      <image href={`/mini/dispatch/${homePet.id}.webp`}
                         x={2} y={-3} width={7} height={7} />
                     )}
                   </g>
                 )}
 
-                {isCar && <image href="/art/dispatch/car.webp"
+                {isCar && <image href="/mini/dispatch/car.webp"
                   x={node.x - 7} y={node.y - 7} width={14} height={14} />}
                 <text
                   x={node.x}

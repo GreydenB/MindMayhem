@@ -9,18 +9,17 @@ type AnimalId = 'otter' | 'beaver' | 'frog' | 'duck' | 'turtle' | 'swan' | 'crab
 interface Animal {
   id: AnimalId;
   name: string;
-  accent: string;
 }
 
 const ANIMALS: Animal[] = [
-  { id: 'otter', name: 'River Otter', accent: '#c08457' },
-  { id: 'beaver', name: 'Beaver', accent: '#9a6b4c' },
-  { id: 'frog', name: 'Bullfrog', accent: '#4ade80' },
-  { id: 'duck', name: 'Mallard', accent: '#34d399' },
-  { id: 'turtle', name: 'Pond Turtle', accent: '#84cc16' },
-  { id: 'swan', name: 'White Swan', accent: '#e2e8f0' },
-  { id: 'crab', name: 'River Crab', accent: '#fb7185' },
-  { id: 'salmon', name: 'Sockeye', accent: '#f97316' },
+  { id: 'otter', name: 'River Otter' },
+  { id: 'beaver', name: 'Beaver' },
+  { id: 'frog', name: 'Bullfrog' },
+  { id: 'duck', name: 'Mallard' },
+  { id: 'turtle', name: 'Pond Turtle' },
+  { id: 'swan', name: 'White Swan' },
+  { id: 'crab', name: 'River Crab' },
+  { id: 'salmon', name: 'Sockeye' },
 ];
 
 function makeInitialPair(): Animal[] {
@@ -135,6 +134,7 @@ export const RiverRanger: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      if (e.repeat) return;
       if (!started) {
         if (e.key === ' ' || e.key === 'Enter') {
           e.preventDefault();
@@ -179,89 +179,49 @@ export const RiverRanger: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 22 }}>
-        {!started ? (
-          <>
-            <div style={{ textAlign: 'center' }}>
-              <h3 style={{ margin: '0 0 6px' }}>Remember These Two River Animals</h3>
-              <p style={{ color: 'var(--text-muted)', margin: 0 }}>
-                Only 2 animals appear each wave. Faster picks earn higher speed points!
-              </p>
+      <div className="game-stage river-stage">
+        <div className="river-question">
+          <h2>{started ? 'Who swam back?' : 'Remember these two'}</h2>
+          <p>{started ? 'Pick the animal you saw in the last wave.' : 'One of them will return in the next wave.'}</p>
+        </div>
+        <div className="wave-change">
+          {started && (
+            <div className="river-pair departing" key={'last'+(correct+wrong)} aria-hidden="true">
+              {prevGroup.map(animal => <span className="waterline" key={animal.id}>
+                <Sprite name={'creatures/' + animal.id} size="100%" />
+              </span>)}
             </div>
-            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {prevGroup.map((a) => (
-                <div
-                  key={a.id}
-                  style={{
-                    width: 'min(168px, 38vw)',
-                    height: 146,
-                    borderRadius: 6,
-                    background: 'linear-gradient(180deg, #0e2444, #09172c)',
-                    border: `2px solid ${a.accent}`,
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <Sprite name={'creatures/' + a.id} size={94} />
-                  <span style={{ fontWeight: 700, fontSize: '0.88rem', color: '#f8fafc' }}>
-                    {a.name}
-                  </span>
-                </div>
-              ))}
-            </div>
-            <button className="btn btn-primary" onClick={beginRound}>
-              Start Paddling! (Space)
+          )}
+          <div className="river-pair" key={started ? correct + wrong : 'preview'}>
+          {(started ? curGroup : prevGroup).map((animal, i) => (
+            <button
+              key={animal.id}
+              className="swimmer"
+              disabled={!started}
+              onClick={() => handlePick(animal.id)}
+            >
+              <span className="waterline">
+                <span className="ripples" />
+                <Sprite name={'creatures/' + animal.id} size="100%" />
+                <span className="foam" />
+              </span>
+              <span className="animal-name">
+                {started && <kbd>{i === 0 ? '←' : '→'}</kbd>}
+                {animal.name}
+              </span>
             </button>
-          </>
-        ) : (
-          <>
-            <div style={{ textAlign: 'center' }}>
-              <div style={{ fontSize: '1.05rem', fontWeight: 700 }}>
-                Which animal appeared in the PREVIOUS wave?
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                Click fast or press <strong>1 / ←</strong> and <strong>2 / →</strong>
-              </div>
-            </div>
-
-            <div style={{ display: 'flex', gap: 18, flexWrap: 'wrap', justifyContent: 'center' }}>
-              {curGroup.map((a, idx) => (
-                <button
-                  key={a.id}
-                  onClick={() => handlePick(a.id)}
-                  style={{
-                    width: 'min(168px, 38vw)',
-                    height: 158,
-                    borderRadius: 6,
-                    background: 'linear-gradient(180deg, #0e2444, #09172c)',
-                    border:
-                      feedback === 'good'
-                        ? '2px solid rgba(34,197,94,0.55)'
-                        : feedback === 'bad'
-                        ? '2px solid rgba(239,68,68,0.55)'
-                        : '2px solid #2b3f63',
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    justifyContent: 'center',
-                    gap: 4,
-                  }}
-                >
-                  <span style={{ fontSize: '0.72rem', color: 'var(--text-dim)', fontFamily: 'var(--font-mono)' }}>
-                    [{idx === 0 ? '1 / ←' : '2 / →'}]
-                  </span>
-                  <Sprite name={'creatures/' + a.id} size={94} />
-                  <span style={{ fontWeight: 700, fontSize: '0.9rem', color: '#f8fafc' }}>
-                    {a.name}
-                  </span>
-                </button>
-              ))}
-            </div>
-          </>
-        )}
+          ))}
+        </div>
+        </div>
+        <div className="river-action">
+          {!started ? (
+            <button className="btn btn-primary" onClick={beginRound}>Start paddling <kbd>Space</kbd></button>
+          ) : (
+            <span className="distance" key={correct + wrong} data-result={feedback}>
+              {feedback ? feedback === 'good' ? '+10 m' : 'Miss' : 'Start'} · {distance} m upstream
+            </span>
+          )}
+        </div>
       </div>
     </div>
   );

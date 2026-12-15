@@ -1,3 +1,4 @@
+import { Carp } from '../../components/Models';
 import React, { useEffect, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -60,15 +61,17 @@ export const PlayingKoi: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   // Swim physics loop
   useEffect(() => {
     let raf = 0;
-    const step = () => {
-      const now = performance.now();
+    let last = performance.now();
+    const step = (now:number) => {
+      const frames = Math.max(0, Math.min(3, (now - last) * .06));
+      last = now;
       const rem = paceReadyRef.current - now;
       setPaceProgress(rem <= 0 ? 1 : Math.max(0, 1 - rem / PACE_MS));
 
       setFishes((prev) =>
         prev.map((f) => {
-          let nx = f.x + f.vx;
-          let ny = f.y + f.vy;
+          let nx = f.x + f.vx * frames;
+          let ny = f.y + f.vy * frames;
           let vx = f.vx;
           let vy = f.vy;
           if (nx < 10 || nx > 90) {
@@ -190,23 +193,10 @@ export const PlayingKoi: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.86rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Click each colorful koi <strong>once</strong> when the pace ring is green. Avoid dark
-          catfish!
-        </div>
-
-        <svg
-          viewBox="0 0 100 100"
-          style={{
-            width: '100%',
-            maxWidth: 480,
-            height: 310,
-            borderRadius: 6,
-            background: 'radial-gradient(circle, #0c4a6e, #082f49)',
-            border: '2px solid rgba(56,189,248,0.35)',
-            cursor: 'pointer',
-          }}
-        >
+        <div className="cue">Feed each koi once when the ring turns green. Avoid dark catfish.</div>
+        <svg className="carp-pool" viewBox="0 0 100 100">
+          {[ [6,7],[13,3],[96,90],[89,97],[93,4],[7,95] ].map(([x,y],i) =>
+            <image key={i} href="/mini/wildlife/pad.webp" width={10} height={10} x={x-5} y={y-5} transform={`rotate(${i*65} ${x} ${y})`}/>)}
           {fishes.map((f) => {
             const angleDeg = (Math.atan2(f.vy, f.vx) * 180) / Math.PI;
             return (
@@ -218,30 +208,15 @@ export const PlayingKoi: React.FC<GameProps> = ({ initialTier, onFinish }) => {
               >
                 {/* Invisible wider tap hitbox */}
                 <circle cx={0} cy={0} r={8.5} fill="transparent" />
-                {/* Tail */}
-                <polygon points="-7,0 -11,-3.5 -11,3.5" fill={f.color} opacity={0.85} />
-                {/* Body */}
-                <ellipse
-                  cx={0}
-                  cy={0}
-                  rx={6.2}
-                  ry={3.1}
-                  fill={f.color}
-                  stroke={f.fed ? '#10b981' : '#ffffff'}
-                  strokeWidth={f.fed ? 0.9 : 0.4}
-                />
-                {/* Eye */}
-                <circle cx={3.6} cy={-1} r={0.65} fill="#0f172a" />
-                {f.isCatfish && (
-                  <line x1={5} y1={-2.5} x2={7.5} y2={-4} stroke="#94a3b8" strokeWidth={0.5} />
-                )}
+                <Carp color={f.color} catfish={f.isCatfish}/>
+                {f.fed && <circle cx="0" r="1.6" fill="#0e9569" stroke="#fff" strokeWidth=".45"/>}
               </g>
             );
           })}
         </svg>
 
         {/* Pace Ring Indicator */}
-        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+        <div className="cue">
           <div
             style={{
               width: 34,

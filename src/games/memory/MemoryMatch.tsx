@@ -1,17 +1,23 @@
+import { Moon, Flame, Clover, Gem, Zap } from 'lucide-react';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
 import { pickRandom, useGameTimer } from '../../utils/gameHelpers';
 
 const CARD_SYMBOLS = [
-  { id: 'moon', label: '🌙', color: '#facc15' },
-  { id: 'flame', label: '🔥', color: '#f97316' },
-  { id: 'leaf', label: '🍀', color: '#4ade80' },
-  { id: 'gem', label: '💎', color: '#38bdf8' },
-  { id: 'bolt', label: '⚡', color: '#a855f7' },
+  { id: 'moon', icon: Moon, color: '#facc15' },
+  { id: 'flame', icon: Flame, color: '#f97316' },
+  { id: 'leaf', icon: Clover, color: '#4ade80' },
+  { id: 'gem', icon: Gem, color: '#38bdf8' },
+  { id: 'bolt', icon: Zap, color: '#a855f7' },
 ];
 
 type CardSym = (typeof CARD_SYMBOLS)[number];
+
+function Emblem({card}: {card:CardSym}) {
+  const Icon = card.icon;
+  return <Icon size="58%" aria-label={card.id} color={card.color} fill={card.color} stroke="#fff6da" strokeWidth={1.1} />;
+}
 
 export const MemoryMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   const DURATION = 45;
@@ -167,69 +173,23 @@ export const MemoryMatch: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       <div className="game-stage" style={{ gap: 22 }}>
         {!activePhase ? (
           <>
-            <div style={{ fontWeight: 700, fontSize: '1rem' }}>
-              Memorize initial card {revealedCount + 1} of {nBack}:
-            </div>
-            <div
-              style={{
-                width: 120,
-                height: 150,
-                borderRadius: 6,
-                background: '#0f1c36',
-                border: '2px solid #3b82f6',
-                display: 'grid',
-                placeItems: 'center',
-                fontSize: '3.2rem',
-              }}
-            >
-              {history[revealedCount].label}
-            </div>
+            <div className="cue">Memorize card {revealedCount + 1} of {nBack}</div>
+            <div key={revealedCount} className="tablet token"><Emblem card={history[revealedCount]} /></div>
             <button className="btn btn-primary" onClick={advanceSetup}>
               Next Card (Space)
             </button>
           </>
         ) : (
           <>
-            <div style={{ fontSize: '0.92rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-              Does the <strong style={{ color: '#fff' }}>Face-Up Card</strong> match the{' '}
-              <strong style={{ color: '#f59e0b' }}>Highlighted Card ({nBack} back)</strong>?
-            </div>
-
-            <div style={{ display: 'flex', gap: 12, alignItems: 'center', justifyContent: 'center' }}>
+            <div className="cue">Does this match the card {nBack} places back?</div>
+            <div className="deck">
               {trackCards.map((c, idx) => {
                 const isCurrent = idx === trackCards.length - 1;
                 const isTarget = idx === trackCards.length - 1 - nBack;
                 return (
-                  <div
-                    key={`${history.length}-${idx}`}
-                    style={{
-                      width: isCurrent ? 104 : 82,
-                      height: isCurrent ? 132 : 108,
-                      borderRadius: 6,
-                      background: isCurrent
-                        ? '#102040'
-                        : isTarget
-                        ? 'rgba(245,158,11,0.16)'
-                        : '#0a1224',
-                      border: isCurrent
-                        ? flash === 'good'
-                          ? '3px solid #10b981'
-                          : flash === 'bad'
-                          ? '3px solid #ef4444'
-                          : '2px solid #3b82f6'
-                        : isTarget
-                        ? '2px dashed #f59e0b'
-                        : '1px solid var(--border)',
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      fontSize: isCurrent ? '2.8rem' : '1.4rem',
-                      color: isTarget ? '#fbbf24' : '#475569',
-                      fontWeight: 800,
-                    }}
-                  >
-                    {isCurrent ? c.label : isTarget ? `? (${nBack})` : '?'}
+                  <div key={`${history.length}-${idx}`} className="tablet" data-back={!isCurrent}
+                    data-result={isCurrent ? flash : null} data-target={isTarget}>
+                    {isCurrent ? <Emblem card={c} /> : isTarget ? '?' : ''}
                   </div>
                 );
               })}

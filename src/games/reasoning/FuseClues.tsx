@@ -251,25 +251,10 @@ export const FuseClues: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 22 }}>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, color: '#d4a359' }}>
-          <Zap size={20} />
-          <strong>Breaker Panel — Floor {round} (Tier {initialTier})</strong>
-        </div>
+        <div className="cue"><Zap size={20} /> Complete the sequence to power floor {round}.</div>
 
         {/* Fuse Box Panel */}
-        <div
-          style={{
-            display: 'flex',
-            flexWrap: 'wrap',
-            gap: 12,
-            justifyContent: 'center',
-            padding: '20px 18px',
-            background: '#0b1224',
-            border: '2px solid rgba(148,163,184,0.22)',
-            borderRadius: 6,
-            maxWidth: '100%',
-          }}
-        >
+        <div className="switchboard">
           {puzzle.sequence.map((val, idx) => {
             const isBlank = puzzle.blankIndices.includes(idx);
             const userVal = placed[idx];
@@ -278,13 +263,13 @@ export const FuseClues: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
             return (
               <button
-                key={idx}
+                key={idx} data-live={!isBlank || userVal != null}
                 onClick={() => handleSocketClick(idx)}
                 disabled={!isBlank}
                 style={{
-                  width: 68,
+                  width: 'clamp(56px,10vw,80px)',
                   height: 82,
-                  borderRadius: 4,
+                  borderRadius: 9,
                   border: isWrong
                     ? '2px solid #ef4444'
                     : isSelected
@@ -326,16 +311,14 @@ export const FuseClues: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
         {/* Fuse Tray */}
         <div style={{ textAlign: 'center' }}>
-          <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)', marginBottom: 8 }}>
-            Available Fuses (click a fuse to place it, or click a placed fuse to remove)
-          </div>
+          <div className="cue fuse-guide">Tap a fuse to place it. Tap again to remove it.</div>
           <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, justifyContent: 'center' }}>
             {puzzle.tray.map((val, tIdx) => {
               const used = usedTrayIndices.has(tIdx);
               const selected = selectedTrayIdx === tIdx;
               return (
                 <button
-                  key={tIdx}
+                  key={tIdx} className="fuse"
                   onClick={() => handleTrayClick(tIdx)}
                   disabled={used}
                   style={{

@@ -1,5 +1,6 @@
+import { Bag } from '../../components/Models';
 import React, { useMemo, useState } from 'react';
-import { ArrowDown, ArrowUp, Briefcase } from 'lucide-react';
+import { ArrowDown, ArrowUp } from 'lucide-react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
 import { pickRandom, randInt } from '../../utils/gameHelpers';
@@ -164,14 +165,15 @@ export const MemoryServes: React.FC<GameProps> = ({ initialTier, onFinish }) => 
       <div className="game-stage" style={{ gap: 20 }}>
         {phase === 'floors' ? (
           <>
-            <div style={{ fontSize: '1.15rem', fontWeight: 800, color: '#93c5fd' }}>
-              Floor {curEvent.floor} — Elevator Doors Open
+            <div className="cue">
+              Floor {curEvent.floor}
             </div>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 12, width: '100%', maxWidth: 420 }}>
+            <div className="elevator" key={eventIdx}>
               {curEvent.changes.map((ch, idx) => (
                 <div
                   key={idx}
+                  className="baggage"
                   style={{
                     display: 'flex',
                     alignItems: 'center',
@@ -194,7 +196,7 @@ export const MemoryServes: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   </div>
                   <div style={{ display: 'flex', gap: 6 }}>
                     {Array.from({ length: Math.abs(ch.delta) }).map((_, k) => (
-                      <Briefcase key={k} size={24} color={ch.color.hex} />
+                      <Bag key={k} color={ch.color.hex} />
                     ))}
                   </div>
                 </div>
@@ -207,7 +209,7 @@ export const MemoryServes: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           </>
         ) : (
           <>
-            <div style={{ textAlign: 'center' }}>
+            <div className="check-in">
               <h3 style={{ margin: '0 0 4px' }}>Lobby Check-In</h3>
               <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.9rem' }}>
                 How many suitcases of each color are currently inside your elevator?
@@ -231,7 +233,7 @@ export const MemoryServes: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   }}
                 >
                   <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontWeight: 800 }}>
-                    <Briefcase size={18} color={c.hex} /> {c.label}
+                    <Bag color={c.hex} /> {c.label}
                   </div>
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
                     <button

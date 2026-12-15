@@ -456,84 +456,6 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   letter-spacing: 0.07em;
 }
 
-.theater-topbar {
-  background: var(--navy);
-  border-bottom: 1px solid var(--border);
-  padding: 10px 18px;
-}
-
-.theater-heading { display: flex; align-items: center; gap: 12px; }
-.theater-topbar-inner {
-  max-width: 960px;
-  margin: 0 auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
-.shell-wrap {
-  max-width: 960px;
-  margin: 0 auto;
-  padding: 18px 14px 40px;
-}
-
-.game-hud {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 16px;
-  margin-bottom: 12px;
-  flex-wrap: wrap;
-}
-
-.hud-item {
-  display: flex;
-  flex-direction: column;
-  min-width: 70px;
-}
-
-.hud-label {
-  font-family: var(--font-mono);
-  font-size: 0.66rem;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
-  color: var(--text-muted);
-}
-
-.hud-val {
-  font-family: var(--font-mono);
-  font-size: 1.06rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.game-stage {
-  background: var(--surface);
-  border: 1px solid var(--border-strong);
-  border-radius: var(--radius-md);
-  padding: 22px;
-  min-height: 460px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  position: relative;
-  overflow-x: auto;
-}
-
-@media (max-width: 600px) {
-  .game-stage {
-    padding: 14px 10px;
-    min-height: 400px;
-  }
-}
-
 .theater-page .stat-strip {
   border-top: none;
   padding-top: 0;
@@ -549,16 +471,6 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .briefing-box {
   max-width: 580px;
   width: 100%;
-}
-
-.briefing-steps {
-  margin: 14px 0 20px;
-  padding-left: 20px;
-  color: #cbd5e1;
-}
-
-.briefing-steps li {
-  margin-bottom: 8px;
 }
 
 .feedback-banner {
@@ -587,51 +499,6 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   border: 1px solid rgba(245, 108, 23, 0.4);
 }
 
-.dpad-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 52px);
-  grid-template-rows: repeat(2, 46px);
-  gap: 6px;
-  justify-content: center;
-}
-
-.dpad-btn {
-  background: #0c1220;
-  border: 1px solid var(--border-strong);
-  color: var(--text);
-  border-radius: var(--radius-sm);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1.05rem;
-}
-
-.dpad-btn:active {
-  background: var(--orange);
-  color: #ffffff;
-}
-
-.briefing {
-  margin: 12px auto;
-  overflow: hidden;
-  border-radius: 20px;
-  background: var(--surface);
-  max-width: 680px;
-}
-.briefing-art {
-  position: relative;
-  isolation: isolate;
-  display: flex;
-  align-items: flex-end;
-  height: clamp(145px, 26vh, 222px);
-  padding: 20px 30px;
-}
-.briefing-art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; z-index: -2; }
-.briefing-art::after { content: ''; background: linear-gradient(0deg, #10121fea, transparent 75%); }
-.briefing-art h1 { margin: 0; font-size: 2.3rem; line-height: 1.1; }
-.instructions { padding: 24px 30px 30px; }
-.instructions .game-cat-text { margin-bottom: 8px; }
-.instructions .btn { min-height: 44px; }
 .seed-game {
   display: grid;
   align-items: center;
@@ -686,17 +553,6 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   .slide-controls { right: 14px; bottom: 18px; }
   .slide-controls button:first-child { margin-right: 2px; }
   .slide-controls button:last-child { margin-left: 2px; }
-  .instructions { padding: 20px; }
-  .briefing-art { padding: 16px 20px; }
-  .briefing-art h1 { font-size: 1.8rem; }
-  .theater-topbar-inner { display: grid; grid-template-columns: 1fr auto; gap: 12px; }
-  .theater-heading { display: contents; }
-  .theater-heading > div { grid-row: 2; grid-column: 1 / -1; }
-  .theater-topbar-inner .nav-btn { justify-self: start; }
-  .theater-topbar { padding-inline: 12px; }
-  .game-hud { gap: 8px; padding: 10px; }
-  .hud-item { min-width: 0; }
-  .hud-val { font-size: .92rem; }
   .stat-strip { gap: 5px; }
   .stat-box-label { font-size: .62rem; }
   .theater-page .stat-box { padding: 8px; }

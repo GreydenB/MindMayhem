@@ -135,3 +135,69 @@ Files in `public/art/covers/` in reading order
 `steam-and-pour.webp`, `janus.webp`, `crosswire.webp`, `split-axis.webp`, `windward.webp`, `constellations.webp`
 
 > Use case: illustration-story. One rectangular landscape game cover atlas, exactly TWO columns by THREE rows, six separate beautiful panoramic illustrations each 2:1. Overall canvas 4:3 landscape. Perfectly equal-sized rectangles, edges touching with NO margins or gutters. Straight grid seams at x=50% and y=33%,66%. Absolutely NO typography, letters, numbers, titles, logos, frames, borders or UI. Premium indie puzzle game key art. Very art-directed vintage travel poster meets modern stylized 2D animation background painting, rich and vibrant saturated colors, bold graphic shapes, atmospheric depth, subtle tactile grain, expressive gouache brushwork, warm rim light. Each image has a LARGE centered subject filling the middle of the image, instantly readable at thumbnail size. The six distinct pictures in reading order are: Row 1 left: Close-up white cappuccino cup with latte art and elegant steam under a brass espresso machine, cozy cafe. Row 1 right: Two dramatic classical statue face profiles back to back, one midnight blue one sun orange. Row 2 left: Dramatic crossing splashes of red, blue and yellow paint on dark indigo. Row 2 right: Four colorful glossy tiles with different geometric shapes flipping through the air against turquoise. Row 3 left: Swirling green and orange maple leaves blown by wind in autumn forest, blue sky. Row 3 right: Luminous golden constellation of a bear above dark pine mountains and deep violet starry sky
+
+## Playable miniatures
+
+The built-in imagegen tool produced nine transparent sheets. The 68 game pieces live in `public/mini/`. Each folder below follows the reading order of its sheet. Unlisted cells were omitted. The game library and briefings still use the illustrations in `public/art/covers/`.
+
+To reproduce the exports, split the cells along transparent gaps, trim each image, fit it within 300 × 300 pixels with its proportions intact, and export transparent WebP at quality 87. Moving and recolorable models, including stations, trains, cranes, and koi, use inline SVG. The landscape and game boards use SVG and CSS.
+
+### Shared prompt and subjects
+
+Combine the following direction with the dimensions and subjects for each sheet.
+
+> Use case: stylized-concept. A miniature game sprite sheet. Regular grid. Every subject isolated with CLEAR TRANSPARENT gaps, one centered in each equal invisible cell at 75% of cell width and height. Real transparent background, no frames, no tiles, no ground plane, no shadows below, no words, no type. Art direction: ultra simple charming low-poly 3D diorama puzzle game miniatures. Sculptural, bold, pared down geometric shapes, flat faceted polygon planes, no outlines. Matte colored paper models, pastel highlights, rich saturated midtones, soft purple shadows on one side, tiny details only, memorable and clear when very small.
+
+#### `creatures/` · 3 columns × 3 rows
+
+`otter.webp`, `beaver.webp`, `frog.webp`, `duck.webp`, `turtle.webp`, `swan.webp`, `crab.webp`, `salmon.webp`
+
+> First row: sleek brown otter with cream cheeks swimming towards viewer, sitting dark beaver with buck teeth flat tail, seated bright green bullfrog. Second row: male mallard duck, pond turtle, graceful ivory swan. Third row: red crab, red sockeye salmon, blue dragonfly. Give each a distinctive silhouette and adorable tiny dot eyes.
+
+#### `pack/` · 3 columns × 3 rows
+
+`sneaker.webp`, `shirt.webp`, `lotion.webp`, `headphones.webp`, `sunglasses.webp`, `socks.webp`, `camera.webp`
+
+> Summer travel items viewed from directly above as if laid in luggage. Row one: coral sneaker with white sole, turquoise short sleeved folded shirt, yellow sunscreen tube. Row two: indigo headphones, black sunglasses, pair of striped coral socks. Row three: silver vintage camera with cyan lens, straw hat, green passport.
+
+#### `voyage/` · 3 columns × 2 rows
+
+`sloop.webp`, `rocks.webp`, `island.webp`, `red.webp`, `yellow.webp`, `pink.webp`
+
+> Tiny maritime models viewed in isometric 3/4. Row one: wooden sailboat with two large white sails, cluster of jagged dark gray sea rocks, miniature golden sand island with bold vermilion X treasure marker and one palm tree. Row two: matching pirate sailboats with single big square sail and tiny dark skull motif, first bright RED sail, second bright YELLOW sail, third bright MAGENTA sail.
+
+#### `dispatch/` · 3 columns × 2 rows
+
+`car.webp`, `dog.webp`, `cat.webp`, `bun.webp`, `bird.webp`, `fox.webp`
+
+> Row one: small red and cream rescue van, cute tan puppy, grey tabby cat. Row two: white rabbit with long pink ears, emerald green parrot, bright orange fox. Mini animal toy models with simple black dot eyes and chubby silhouettes.
+
+#### `wildlife/` · 3 columns × 3 rows
+
+`penguin.webp`, `chick.webp`, `fish.webp`, `bluebird.webp`, `canary.webp`, `seed.webp`, `frog.webp`, `pad.webp`
+
+> Row one: adorable blue penguin, matching bright yellow penguin chick, silver blue fish. Row two: cute round blue songbird facing RIGHT, round yellow songbird facing LEFT, single golden almond seed. Row three: friendly chunky bright orange frog facing viewer, one round green lily pad with notch seen from above, pink water lily blossom.
+
+#### `garden/` · 3 columns × 2 rows
+
+`carrot.webp`, `tomato.webp`, `corn.webp`, `lettuce.webp`, `eggplant.webp`, `radish.webp`
+
+> Vegetables. Row 1: fresh orange carrot with green leaves, red tomato, yellow corn cob with green husk. Row 2: light green lettuce head, purple eggplant, pink radish.
+
+#### `kitchen/` · 4 columns × 2 rows
+
+`tomato.webp`, `cheese.webp`, `mushroom.webp`, `pepper.webp`, `egg.webp`, `herb.webp`, `onion.webp`, `garlic.webp`
+
+> Cooking ingredients. Row 1: red tomato, swiss cheese wedge, brown mushroom, green bell pepper. Row 2: egg, sprig of basil, red onion, garlic bulb.
+
+#### `shore/` · 4 columns × 3 rows
+
+`shell.webp`, `crab.webp`, `star.webp`, `pearl.webp`, `bottle.webp`, `ball.webp`, `coral.webp`, `anchor.webp`, `compass.webp`, `gem.webp`, `conch.webp`
+
+> Row 1: pink scallop, red crab, orange starfish, open oyster with pearl. Row 2: green corked message bottle, red yellow white beach ball, salmon pink coral, steel anchor. Row 3: brass compass, chunk of turquoise sea glass, hermit crab with yellow spiral shell, gold coin.
+
+#### `cast/` · 4 columns × 2 rows
+
+`maya.webp`, `leo.webp`, `priya.webp`, `mateo.webp`, `clara.webp`, `omar.webp`, `tessa.webp`, `noah.webp`
+
+> Eight memorable adult human busts, head and shoulders only, friendly, each centered facing camera at same scale, simple minimalist facial features. Row 1: brown skinned woman curly hair bun red headband, blond bearded man with fedora, South Asian woman long black hair round glasses, tan man in white chef hat with black moustache. Row 2: fair woman neat auburn bob glasses pink turtleneck, dark skinned black man with short curls and purple shirt, blonde woman in straw garden hat, fair East Asian man with black tousled hair spectacles green shirt.

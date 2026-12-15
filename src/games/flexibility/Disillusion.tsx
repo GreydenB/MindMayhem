@@ -176,17 +176,7 @@ export const Disillusion: React.FC<GameProps> = ({ initialTier, onFinish }) => {
 
       <div className="game-stage" style={{ gap: 16 }}>
         {/* Active Tile + Orientation Rule */}
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'center',
-            gap: 16,
-            padding: '10px 18px',
-            borderRadius: 6,
-            background: '#0a1224',
-            border: '2px solid #10b981',
-          }}
-        >
+        <div className="cue tile-rule">
           <div
             style={{
               width: active.orientation === 'horizontal' ? 76 : 48,
@@ -203,36 +193,23 @@ export const Disillusion: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           </div>
           <div>
             <div style={{ fontWeight: 800, fontSize: '0.96rem', color: '#34d399' }}>
-              {active.orientation === 'horizontal' ? 'HORIZONTAL → Match SHAPE' : 'VERTICAL ↕ Match COLOR'}
+              {active.orientation === 'horizontal' ? 'Match the shape' : 'Match the color'}
             </div>
             <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-              Click a matching tile on the board below
+              {active.orientation === 'horizontal' ? 'Horizontal tile' : 'Vertical tile'}
             </div>
           </div>
         </div>
 
         {/* Board Grid */}
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${cols}, 66px)`,
-            gap: 8,
-            padding: 14,
-            borderRadius: 6,
-            background: '#091124',
-            border: '1px solid var(--border-strong)',
-          }}
-        >
+        <div className="slab" style={{gridTemplateColumns: `repeat(${cols},minmax(0,1fr))`}}>
           {board.map((t) => (
             <button
-              key={t.id}
+              key={t.id} aria-label={`${t.colorId} ${t.shape}`}
               onClick={() => handleTileClick(t)}
               disabled={t.cleared}
               style={{
-                width: 66,
-                height: 66,
-                borderRadius: 4,
-                background: t.cleared ? 'rgba(255,255,255,0.03)' : '#14203b',
+                background: t.cleared ? 'rgba(255,255,255,0.03)' : '#444979',
                 border: t.cleared
                   ? '1px dashed rgba(148,163,184,0.12)'
                   : '1px solid rgba(148,163,184,0.28)',

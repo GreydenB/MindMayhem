@@ -143,34 +143,21 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div
-          style={{
-            width: 164,
-            height: 164,
-            overflow: 'hidden',
-            borderRadius: '50%',
-            background: cur.character.bg,
-            border: '4px solid rgba(255,255,255,0.28)',
-            display: 'grid',
-            placeItems: 'center',
-            fontSize: '4.4rem',
-            boxShadow: '0 12px 30px rgba(0,0,0,0.35)',
-          }}
-        >
-          <Sprite name={'cast/' + cur.character.id} size={156} alt="Guest portrait" />
+        <div className="portrait" key={idx} style={{background:cur.character.bg}}>
+          <Sprite name={'cast/' + cur.character.id} size="100%" alt="Guest portrait" />
         </div>
 
         {cur.isNew ? (
           <>
-            <div style={{ textAlign: 'center' }}>
+            <div className="intro-text">
               <div className="iq-badge" style={{ display: 'inline-block', marginBottom: 8 }}>
-                New Introduction
+                New guest
               </div>
               <h2 style={{ margin: '0 0 4px', fontSize: '1.75rem' }}>
                 “Hi, I’m {cur.character.name}!”
               </h2>
               <p style={{ margin: 0, color: 'var(--text-muted)' }}>
-                Remember me: {cur.character.trait}
+                {cur.character.trait}
               </p>
             </div>
             <button className="btn btn-primary" onClick={handleAcknowledgeNew}>
@@ -179,7 +166,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           </>
         ) : (
           <>
-            <div style={{ textAlign: 'center' }}>
+            <div className="intro-text">
               <h3 style={{ margin: '0 0 4px' }}>Welcome back! What’s my name?</h3>
               <p style={{ margin: 0, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                 Type my name for a bonus (+200), or tap a name below (+150)
@@ -197,7 +184,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                 type="text"
                 value={typedName}
                 onChange={(e) => setTypedName(e.target.value)}
-                placeholder="Type name..."
+                aria-label="Guest name" placeholder="Type name..."
                 disabled={!!feedback}
                 style={{
                   minWidth: 0, padding: '10px 14px',
@@ -206,7 +193,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                   border: '1px solid var(--border-strong)',
                   color: '#fff',
                   fontSize: '0.95rem',
-                  outline: 'none',
+
                 }}
               />
               <button className="btn btn-primary" type="submit" disabled={!!feedback || !typedName.trim()}>

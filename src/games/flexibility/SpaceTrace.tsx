@@ -134,22 +134,10 @@ export const SpaceTrace: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          Click <strong>{TARGET_DOTS} stars</strong> in sequence ({path.length}/{TARGET_DOTS}) to draw a unique
-          {TARGET_DOTS - 1}-line pattern. Start on the <strong style={{ color: '#facc15' }}>★ Gold Star</strong> for
-          bonus points!
-        </div>
+        <div className="cue">Trace a new path through {TARGET_DOTS} stars. Start on gold for a bonus.</div>
 
-        <svg
-          viewBox="0 0 100 100"
-          style={{
-            width: 300,
-            height: 290,
-            borderRadius: 6,
-            background: 'radial-gradient(circle, #101936, #070b18)',
-            border: '2px solid rgba(16,185,129,0.28)',
-          }}
-        >
+        <svg className="orrery" viewBox="0 0 100 100">
+          <circle r="34" cx="50" cy="50" fill="none" stroke="#aed5ff" strokeDasharray=".4 1.6" strokeWidth=".5" />
           {/* Drawn lines */}
           {path.slice(0, -1).map((fromId, idx) => {
             const toId = path[idx + 1];
@@ -180,32 +168,12 @@ export const SpaceTrace: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                 onClick={() => handleStarClick(st.id)}
                 style={{ cursor: 'pointer' }}
               >
-                <circle
-                  cx={st.x}
-                  cy={st.y}
-                  r={7.5}
-                  fill={
-                    isCurrentEnd
-                      ? '#10b981'
-                      : isBonus
-                      ? 'rgba(250,204,21,0.25)'
-                      : visited
-                      ? 'rgba(52,211,153,0.25)'
-                      : '#172546'
-                  }
-                  stroke={isBonus ? '#facc15' : isCurrentEnd ? '#a7f3d0' : '#38bdf8'}
-                  strokeWidth={isBonus ? 1.8 : 1.3}
-                />
-                <text
-                  x={st.x}
-                  y={st.y + 1.6}
-                  textAnchor="middle"
-                  fontSize="5.5"
-                  fill={isBonus ? '#facc15' : '#f8fafc'}
-                  style={{ pointerEvents: 'none' }}
-                >
-                  {isBonus ? '★' : '✦'}
-                </text>
+                <g transform={`translate(${st.x} ${st.y})`} className="nova">
+                  <circle r="10" fill="transparent"/>
+                  <circle r="7.5" fill={isCurrentEnd ? '#30b8b3' : '#3e467e'} stroke={isBonus ? '#ffd478' : '#92d4ff'} strokeWidth=".5"/>
+                  <path fill={isBonus ? '#ffda6a' : visited ? '#97ffda' : '#fffaf1'}
+                    d="M0-6L1.6-1.6 6 0 1.6 1.6 0 6 -1.6 1.6 -6 0 -1.6 -1.6Z"/>
+                </g>
               </g>
             );
           })}

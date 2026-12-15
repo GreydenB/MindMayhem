@@ -105,7 +105,6 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
     }
   };
 
-  const cellPx = board.gridSize === 3 ? 72 : board.gridSize === 4 ? 62 : 52;
 
   return (
     <div>
@@ -129,7 +128,7 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
       </div>
 
       <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ fontWeight: 700, fontSize: '0.96rem', color: 'var(--text-muted)' }}>
+        <div className="cue">
           {phase === 'show'
             ? 'Memorize the highlighted tiles...'
             : phase === 'recall'
@@ -139,27 +138,16 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
             : 'Reviewing missed tiles...'}
         </div>
 
-        <div
-          style={{
-            display: 'grid',
-            gridTemplateColumns: `repeat(${board.gridSize}, ${cellPx}px)`,
-            gridTemplateRows: `repeat(${board.gridSize}, ${cellPx}px)`,
-            gap: 8,
-            padding: 14,
-            background: '#0a1122',
-            borderRadius: 6,
-            border: '2px solid rgba(59,130,246,0.28)',
-          }}
-        >
+        <div className="slab matrix" style={{gridTemplateColumns: `repeat(${board.gridSize},minmax(0,1fr))`}}>
           {Array.from({ length: board.gridSize * board.gridSize }).map((_, idx) => {
             const isTarget = board.targets.has(idx);
             const isPicked = picked.has(idx);
 
-            let bg = '#16223f';
+            let bg = '#444979';
             let border = '1px solid rgba(148,163,184,0.2)';
             if (phase === 'show' && isTarget) {
-              bg = '#38bdf8';
-              border = '2px solid #bae6fd';
+              bg = '#ffbc65';
+              border = '2px solid #ffe4b2';
             } else if (isPicked && isTarget) {
               bg = '#10b981';
               border = '2px solid #a7f3d0';
@@ -173,13 +161,10 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
 
             return (
               <button
-                key={idx}
+                key={idx} aria-label={`Tile ${idx+1}`} data-lit={phase === 'show' && isTarget}
                 onClick={() => handleCellClick(idx)}
                 disabled={phase !== 'recall' || isPicked}
                 style={{
-                  width: cellPx,
-                  height: cellPx,
-                  borderRadius: 4,
                   background: bg,
                   border,
                   transition: 'background 0.14s ease',

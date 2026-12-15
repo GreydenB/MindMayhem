@@ -96,8 +96,11 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
     let acc = 0;
     let raf = 0;
     const speedStep = 0.2 + (initialTier - 1) * 0.025;
-    const step = () => {
-      acc = (acc + speedStep) % 100;
+    let last = performance.now();
+    const step = (now:number) => {
+      const elapsed = Math.max(0, now-last);
+      last = now;
+      acc = (acc + speedStep * elapsed * .06) % 100;
       setDriftPhase(acc);
       raf = requestAnimationFrame(step);
     };
@@ -165,8 +168,8 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
         <div className="hud-item">
           <span className="hud-label">Active Rule</span>
-          <span className="hud-val" style={{ color: leafHex }}>
-            {trial.color === 'green' ? 'GREEN: POINTING' : 'ORANGE: MOVING'}
+          <span className="hud-val leaf-rule" style={{ background: leafDark }}>
+            {trial.color === 'green' ? 'Pointing' : 'Moving'}
           </span>
         </div>
         <div className="hud-item">
@@ -178,37 +181,10 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       </div>
 
       <div className="game-stage" style={{ gap: 14, width: '100%' }}>
-        <div
-          style={{
-            display: 'flex',
-            gap: 16,
-            flexWrap: 'wrap',
-            justifyContent: 'center',
-            fontSize: '0.84rem',
-          }}
-        >
-          <span style={{ color: '#34d399', fontWeight: 700 }}>Green = Where Leaves POINT</span>
-          <span style={{ color: '#fb923c', fontWeight: 700 }}>Orange = Where Leaves MOVE</span>
+        <div className="cue">
+          {trial.color === 'green' ? 'Which way do the tips point?' : 'Which way are the leaves moving?'}
         </div>
-
-        {/* Full-Width Expanded Leaf Arena */}
-        <div
-          style={{
-            width: '100%',
-            maxWidth: 740,
-            height: 340,
-            borderRadius: 6,
-            background: 'radial-gradient(circle at 50% 45%, #11223a, #08101f)',
-            border:
-              flash === 'good'
-                ? '2px solid #22c55e'
-                : flash === 'bad'
-                ? '2px solid #ef4444'
-                : `2px solid ${leafHex}`,
-            position: 'relative',
-            overflow: 'hidden',
-          }}
-        >
+        <div className="breeze" data-result={flash}>
           {trial.leaves.map((lf, idx) => {
             const dx =
               trial.moveDir === 'right'
@@ -242,14 +218,10 @@ export const EvenFlow: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                   viewBox="0 0 44 44"
                   style={{ transform: `rotate(${dirAngle(trial.pointDir)}deg)` }}
                 >
-                  <path
-                    d="M5 22 C13 7, 29 9, 40 22 C29 35, 13 37, 5 22 Z"
-                    fill={leafHex}
-                    stroke="#f8fafc"
-                    strokeWidth="1.4"
-                  />
-                  <line x1="8" y1="22" x2="36" y2="22" stroke={leafDark} strokeWidth="2.2" />
-                  <path d="M18 22 L14 15 M24 22 L20 29" stroke={leafDark} strokeWidth="1.4" />
+                  <path d="M1 22H14" stroke="#ffe1a4" strokeWidth="3" />
+                  <path d="M8 22L12 12 22 9 43 22 22 35 12 32Z" fill={leafHex}/>
+                  <path d="M8 22H43L22 35 12 32Z" fill={leafDark} opacity=".5"/>
+                  <path d="M11 22H35L22 24Z" fill="#ffecba"/>
                 </svg>
               </div>
             );

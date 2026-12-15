@@ -362,10 +362,7 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
       </div>
 
       <div className="game-stage" style={{ gap: 14 }}>
-        <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
-          <strong style={{ color: '#ffffff' }}>{level.title}</strong> — Each enemy ship traces its
-          colored patrol line. Plot your route from Start to the red X!
-        </div>
+        <div className="cue">{level.title} · Chart a safe course to the red X.</div>
 
         {/* Sea Grid + Continuous SVG Patrol Paths Overlay */}
         <div
@@ -373,9 +370,10 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
             position: 'relative',
             padding: 8,
             width: '100%',
-            maxWidth: boardPx + 20,
-            background: '#082138',
-            borderRadius: 6,
+            maxWidth: Math.min(boardPx * 1.35 + 20, 480),
+            boxShadow: '0 7px #23617b, 0 13px #304c71, 0 18px 18px #2b355d45',
+            background: 'linear-gradient(135deg,#48c0c2,#3289ae)',
+            borderRadius: 16,
             border: '2px solid rgba(56,189,248,0.28)',
           }}
         >
@@ -410,17 +408,17 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                         padding: 0,
                         borderRadius: 4,
                         background: isRock
-                          ? '#293548'
+                          ? '#23819a66'
                           : stepNum > 0
-                          ? 'rgba(56,189,248,0.16)'
+                          ? '#78ddd4'
                           : isAdjacentToEnd && !reachedTreasure
-                          ? 'rgba(56,189,248,0.08)'
-                          : 'rgba(15, 35, 66, 0.85)',
+                          ? '#85efe47a'
+                          : '#0e6d8b30',
                         border: isTreasure
                           ? '2px solid #facc15'
                           : stepNum >= 0
                           ? '1px solid rgba(56,189,248,0.55)'
-                          : '1px solid rgba(148,163,184,0.14)',
+                          : '1px solid #c9fff536',
                         display: 'grid',
                         placeItems: 'center',
                         fontSize: '1.15rem',
@@ -521,7 +519,7 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                     })
                     .join(' ')}
                   fill="none"
-                  stroke="#38bdf8"
+                  stroke="#fff8da"
                   strokeWidth={3.5}
                   strokeDasharray="6 4"
                   strokeLinecap="round"
@@ -534,8 +532,8 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                 const [er, ec] = enemyAt(e, activeTurn);
                 const pt = cellCenter(er, ec);
                 return (
-                  <g key={`ship-${e.id}`} transform={`translate(${pt.x}, ${pt.y})`}>
-                    <image href={`/art/voyage/${sails[e.color]}.webp`} x={-23} y={-23} width={46} height={46} />
+                  <g key={`ship-${e.id}`} style={{ transform: `translate(${pt.x}px,${pt.y}px)`, transition:'transform .29s linear' }}>
+                    <image href={`/mini/voyage/${sails[e.color]}.webp`} x={-23} y={-23} width={46} height={46} />
                   </g>
                 );
               })}
@@ -545,8 +543,8 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                 const [pr, pc] = sailingTurn !== null ? path[sailingTurn] : path[0];
                 const pt = cellCenter(pr, pc);
                 return (
-                  <g transform={`translate(${pt.x}, ${pt.y})`}>
-                    <image href="/art/voyage/sloop.webp" x={-24} y={-24} width={48} height={48} />
+                  <g style={{ transform: `translate(${pt.x}px,${pt.y}px)`, transition: sailingTurn === null ? 'none' : 'transform .29s linear' }}>
+                    <image href="/mini/voyage/sloop.webp" x={-24} y={-24} width={48} height={48} />
                   </g>
                 );
               })()}
@@ -587,9 +585,9 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
               setSailingTurn(0);
             }}
           >
-            <Compass size={16} /> Set Sail!
+            <Compass size={16} /> Set sail
           </button>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: '#fff', background: '#1e3456c9', borderRadius: 10, padding: 8 }}>
             <Anchor size={14} /> {reachedTreasure ? 'Ready to sail' : 'Plot path to the red X'}
           </div>
         </div>

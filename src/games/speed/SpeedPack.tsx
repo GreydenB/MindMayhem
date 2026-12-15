@@ -2,7 +2,7 @@ import { Sprite } from '../../components/Sprite';
 import React, { useCallback, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
-import { randInt, useGameTimer } from '../../utils/gameHelpers';
+import { randInt, shuffle, useGameTimer } from '../../utils/gameHelpers';
 
 interface SuitcasePuzzle {
   rows: number;
@@ -26,42 +26,18 @@ function generateSuitcase(level: number): SuitcasePuzzle {
   const numLeft = Math.min(totalSlots - 1, randInt(2 + Math.floor(level / 2), totalSlots - 1));
   const numRight = Math.min(totalSlots - 2, randInt(1, Math.max(1, Math.floor(level / 2))));
 
-  const usedLeft = new Set<string>();
-  while (leftItems.length < numLeft) {
-    const r = randInt(0, rows - 1);
-    const c = randInt(0, halfCols - 1);
-    const k = `${r},${c}`;
-    if (!usedLeft.has(k)) {
-      usedLeft.add(k);
-      leftItems.push({ r, c, itemId: ITEMS[leftItems.length % ITEMS.length] });
-      // When folded across center seam, left column c lands on right column (halfCols - 1 - c)
-      const mirrorC = halfCols - 1 - c;
-      blockedRight.add(`${r},${mirrorC}`);
-    }
-  }
-
-  const usedRight = new Set<string>();
-  let guard = 0;
-  while (rightItems.length < numRight && guard < 40) {
-    guard++;
-    const r = randInt(0, rows - 1);
-    const c = randInt(0, halfCols - 1);
-    const k = `${r},${c}`;
-    if (!usedRight.has(k) && blockedRight.size < totalSlots - 1) {
-      usedRight.add(k);
-      rightItems.push({ r, c, itemId: ITEMS[(rightItems.length + 3) % ITEMS.length] });
-      blockedRight.add(k);
-    }
-  }
-
-  // Ensure at least 1 safe slot exists
-  if (blockedRight.size >= totalSlots) {
-    const first = leftItems.pop();
-    if (first) {
-      const mirrorC = halfCols - 1 - first.c;
-      if (!usedRight.has(`${first.r},${mirrorC}`)) {
-        blockedRight.delete(`${first.r},${mirrorC}`);
-      }
+  // Allocate in folded coordinates. Left and right items must never
+  // overlap one another, and the last free slot is reserved for the camera.
+  const slots = shuffle(Array.from({length:totalSlots}, (_,i) => i));
+  const count = Math.min(totalSlots - 1, numLeft + numRight);
+  for (let i = 0; i < count; i++) {
+    const r = Math.floor(slots[i] / halfCols);
+    const c = slots[i] % halfCols;
+    blockedRight.add(`${r},${c}`);
+    if (i < numLeft) {
+      leftItems.push({r, c:halfCols - 1 - c, itemId:ITEMS[i % ITEMS.length]});
+    } else {
+      rightItems.push({r, c, itemId:ITEMS[(i + 3) % ITEMS.length]});
     }
   }
 
@@ -75,7 +51,8 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
   const [score, setScore] = useState(0);
   const [correct, setCorrect] = useState(0);
   const [wrong, setWrong] = useState(0);
-  const [feedback, setFeedback] = useState<{ text: string; kind: 'good' | 'bad' } | null>(null);
+  const [fold, setFold] = useState<{ r: number; c: number; safe: boolean } | null>(null);
+  const delay = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 300 : 1000;
 
   const timesRef = useRef<number[]>([]);
   const shownAtRef = useRef<number>(performance.now());
@@ -106,33 +83,68 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
     });
   }, [onFinish]);
 
-  const timeLeft = useGameTimer(DURATION, handleExpire, true);
+  const timeLeft = useGameTimer(DURATION, handleExpire, !fold);
+
+  React.useEffect(() => {
+    if (!fold) return;
+    const id = window.setTimeout(() => {
+      if (fold.safe) {
+        setLevel(level + 1);
+        setPuzzle(generateSuitcase(level + 1));
+      }
+      setFold(null);
+      shownAtRef.current = performance.now();
+    }, delay);
+    return () => clearTimeout(id);
+  }, [fold, level, delay]);
 
   const handleRightClick = (r: number, c: number) => {
-    if (finishedRef.current) return;
+    if (finishedRef.current || fold) return;
     const occupiedRight = puzzle.rightItems.some((it) => it.r === r && it.c === c);
     if (occupiedRight) return;
 
     const rt = performance.now() - shownAtRef.current;
     timesRef.current.push(rt);
 
-    if (!puzzle.blockedRight.has(`${r},${c}`)) {
+    const safe = !puzzle.blockedRight.has(`${r},${c}`);
+    setFold({r,c,safe});
+    if (safe) {
       sound.correct();
-      const nextLvl = level + 1;
       setScore((s) => s + 110 + level * 15);
       setCorrect((x) => x + 1);
-      setLevel(nextLvl);
-      setFeedback({ text: 'Clean fold! No overlap.', kind: 'good' });
-      setPuzzle(generateSuitcase(nextLvl));
-      shownAtRef.current = performance.now();
     } else {
       sound.wrong();
       setWrong((x) => x + 1);
-      setFeedback({ text: 'Overlap! That slot collides with the left side when folded.', kind: 'bad' });
     }
   };
 
-  const cell = `min(56px, (100vw - 120px) / ${2 * puzzle.halfCols})`;
+  const renderHalf = (left: boolean) => {
+    const items = left ? puzzle.leftItems : puzzle.rightItems;
+    return (
+      <div className={left ? 'case-half lid' : 'case-half base'}>
+        <div className="lining" style={{gridTemplateColumns: `repeat(${puzzle.halfCols}, 1fr)`}}>
+          {Array.from({length:puzzle.rows*puzzle.halfCols}, (_,i) => {
+            const r = Math.floor(i / puzzle.halfCols), c = i % puzzle.halfCols;
+            const item = items.find(it => it.r === r && it.c === c);
+            const target = fold?.r === r && fold.c === (left ? puzzle.halfCols - 1 - c : c);
+            if (item || left) return (
+              <div key={i} className={target && !fold?.safe ? 'clash' : ''}>
+                {item && <Sprite name={'pack/' + item.itemId} size="84%" alt={item.itemId}/>}
+              </div>
+            );
+            return (
+              <button key={i} disabled={!!fold} onClick={() => handleRightClick(r,c)}
+                className={target ? (fold?.safe ? 'fits' : 'clash') : ''}
+                aria-label={`Pack camera in row ${r+1}, column ${c+1}`}>
+                {target ? <Sprite name="pack/camera" size="85%" /> : <span>+</span>}
+              </button>
+            );
+          })}
+        </div>
+        {left && <div className="case-back"><span>✦</span></div>}
+      </div>
+    );
+  };
 
   return (
     <div>
@@ -153,112 +165,17 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
         </div>
       </div>
 
-      <div className="game-stage" style={{ gap: 18 }}>
-        <div style={{ textAlign: 'center', fontSize: '0.92rem' }}>
-          Click an open slot on the <strong>RIGHT</strong> half to pack the{' '}
-          <strong style={{ color: '#38bdf8' }}><Sprite name="pack/camera" size={28} /> camera</strong> so nothing overlaps when the
-          suitcase folds shut!
+      <div className="game-stage packing-stage">
+        <div className="cue" role="status">
+          <Sprite name="pack/camera" size={36}/>
+          {fold ? (fold.safe ? 'Perfect fit!' : 'Those items overlap. Try again.') : 'Where will the camera fit when the case closes?'}
         </div>
-
-        <div
-          style={{
-            display: 'flex',
-            alignItems: 'stretch',
-            gap: 6,
-            padding: 8,
-            background: '#0b1428',
-            borderRadius: 6,
-            border: '2px solid rgba(56,189,248,0.28)',
-          }}
-        >
-          {/* Left Half */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: `repeat(${puzzle.halfCols}, ${cell})`,
-              gridTemplateRows: `repeat(${puzzle.rows}, ${cell})`,
-              gap: 5,
-            }}
-          >
-            {Array.from({ length: puzzle.rows }).map((_, r) =>
-              Array.from({ length: puzzle.halfCols }).map((__, c) => {
-                const item = puzzle.leftItems.find((it) => it.r === r && it.c === c);
-                return (
-                  <div
-                    key={`L-${r}-${c}`}
-                    style={{
-                      width: cell,
-                      height: cell,
-                      padding: 0,
-                      opacity: 1,
-                      borderRadius: 8,
-                      background: item ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.04)',
-                      border: item
-                        ? '1px solid rgba(129,140,248,0.5)'
-                        : '1px solid rgba(148,163,184,0.14)',
-                      display: 'grid',
-                      placeItems: 'center',
-                      fontSize: '1.45rem',
-                    }}
-                  >
-                    {item ? <Sprite name={'pack/' + item.itemId} size="85%" alt={item.itemId} /> : ''}
-                  </div>
-                );
-              })
-            )}
-          </div>
-
-          {/* Center Fold Seam */}
-          <div
-            style={{
-              width: 4,
-              borderLeft: '3px dashed #f59e0b',
-              margin: '0 2px',
-              position: 'relative',
-            }}
-          />
-
-          {/* Right Half (Interactive target) */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: `repeat(${puzzle.halfCols}, ${cell})`,
-              gridTemplateRows: `repeat(${puzzle.rows}, ${cell})`,
-              gap: 5,
-            }}
-          >
-            {Array.from({ length: puzzle.rows }).map((_, r) =>
-              Array.from({ length: puzzle.halfCols }).map((__, c) => {
-                const item = puzzle.rightItems.find((it) => it.r === r && it.c === c);
-                return (
-                  <button
-                    key={`R-${r}-${c}`}
-                    onClick={() => handleRightClick(r, c)}
-                    disabled={!!item}
-                    style={{
-                      width: cell,
-                      height: cell,
-                      padding: 0,
-                      opacity: 1,
-                      borderRadius: 8,
-                      background: item ? 'rgba(99,102,241,0.22)' : 'rgba(6,182,212,0.1)',
-                      border: item
-                        ? '1px solid rgba(129,140,248,0.5)'
-                        : '1px dashed rgba(6,182,212,0.55)',
-                      display: 'grid',
-                      placeItems: 'center',
-                      fontSize: '1.45rem',
-                    }}
-                  >
-                    {item ? <Sprite name={'pack/' + item.itemId} size="85%" alt={item.itemId} /> : '·'}
-                  </button>
-                );
-              })
-            )}
-          </div>
+        <div className="suitcase" data-fold={fold && (fold.safe ? 'close' : 'bump')}>
+          <div className="case-handle"/>
+          {renderHalf(false)}
+          {renderHalf(true)}
         </div>
-
-        {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}
+        <div className="case-key">Lid <span>⟶</span> Pack on the right</div>
       </div>
     </div>
   );
