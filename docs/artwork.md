@@ -1,4 +1,6 @@
-# MindMayhem artwork
+# Forethought artwork
+
+The navigation mark lives in `public/icon.svg`. The featured scene, library icons and game introductions use original SVG drawings in `src/components/`. The painted covers below are archived artwork.
 
 The built-in imagegen tool produced the source illustrations. The website serves individual WebP files under `public/art/`. The game pieces retain their original transparency. Covers use the game IDs in `src/engine/categories.ts`.
 
@@ -138,7 +140,7 @@ Files in `public/art/covers/` in reading order
 
 ## Playable miniatures
 
-The built-in imagegen tool produced nine transparent sheets. The 68 game pieces live in `public/mini/`. Each folder below follows the reading order of its sheet. Unlisted cells were omitted. The game library and briefings still use the illustrations in `public/art/covers/`.
+The built-in imagegen tool produced nine transparent sheets. The 68 game pieces live in `public/mini/`. Each folder below follows the reading order of its sheet. Unlisted cells were omitted. The game library and briefings use the same pointed frames and illustrated symbols.
 
 To reproduce the exports, split the cells along transparent gaps, trim each image, fit it within 300 × 300 pixels with its proportions intact, and export transparent WebP at quality 87. Moving and recolorable models, including stations, trains, cranes, and koi, use inline SVG. The landscape and game boards use SVG and CSS.
 

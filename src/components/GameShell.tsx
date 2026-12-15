@@ -1,8 +1,10 @@
 import React, { useState } from 'react';
 import { preload } from 'react-dom';
-import { Maximize, Minimize, ArrowLeft, ArrowUpRight, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
+import { Maximize, Minimize, ArrowLeft, ArrowUpRight, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
 import { Landscape } from './Landscape';
+import { Portal } from './Portal';
+import { Emblem } from './Emblem';
 import '../scenes.css';
 import '../games.css';
 import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
@@ -118,7 +120,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         {phase === 'briefing' && (
           <div className="field-guide">
             <div className="briefing-art">
-              <img src={`/art/covers/${game.id}.webp`} alt="" />
+              <Portal game={game.id} />
               <div><div className="guide-category">{catMeta.name} · {game.durationLabel}</div>
                 <h1>{game.title}</h1><p>{game.tagline}</p></div>
             </div>
@@ -152,21 +154,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         {phase === 'results' && lastOutput && lastRecord && (
           <div className="round-summary">
             <div className="briefing-box" style={{ textAlign: 'center' }}>
-              <div
-                style={{
-                  width: 48,
-                  height: 48,
-                  borderRadius: 6,
-                  background: '#0c1220',
-                  border: '1px solid #22c55e',
-                  color: '#4ade80',
-                  display: 'grid',
-                  placeItems: 'center',
-                  margin: '0 auto 12px',
-                }}
-              >
-                <Trophy size={24} />
-              </div>
+              <div className="round-mark"><Emblem name="leaderboard"/></div>
 
               <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>Round Complete</h2>
               <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>

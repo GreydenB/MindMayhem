@@ -1,11 +1,11 @@
 {
-  "name": "MindMayhem",
-  "short_name": "MindMayhem",
-  "description": "Cognitive brain training across Reasoning, Speed, Memory, Attention, Flexibility, Math, and Language.",
+  "name": "Forethought",
+  "short_name": "Forethought",
+  "description": "Games for reasoning, speed, memory, attention and flexibility.",
   "start_url": "/",
   "display": "standalone",
-  "background_color": "#0b1020",
-  "theme_color": "#0b1020",
+  "background_color": "#101d32",
+  "theme_color": "#101d32",
   "icons": [
     {
       "src": "/icon.svg",

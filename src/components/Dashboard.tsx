@@ -1,9 +1,11 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Brain, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff,
-  Flame, Gamepad2, Heart, LayoutGrid, Lock, Play, Puzzle, RotateCcw, Search, Shuffle,
-  Sparkles, Star, Target, Trophy, Volume2, VolumeX, X, Zap,
+  ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff, Flame, Heart,
+  Lock, Play, RotateCcw, Search, Volume2, VolumeX, X,
 } from 'lucide-react';
+import { Portal } from './Portal';
+import { Emblem, FoxMark } from './Emblem';
+import { FeatureModel, Nightfall } from './Nightfall';
 import { CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import {
   BrainProfile,
@@ -14,6 +16,7 @@ import {
 } from '../types/game';
 import { RadarChart } from './RadarChart';
 
+const activeCategories = CATEGORIES.filter(cat => cat.phase === 'active');
 const firstGames = [
   'polar-drift', 'stray-dispatch', 'marsh-hop', 'train-of-thought',
   'plot-line', 'low-tide', 'pack-and-fold', 'constellations',
@@ -24,14 +27,11 @@ const library = [
   ...GAMES.filter((game) => !firstGames.includes(game.id)),
 ];
 const spotlights = [
-  { id: 'pirates-journey', copy: 'Chart a course through dangerous waters, dodge pirate ships, and find the hidden treasure.' },
+  { id: 'pirates-journey', copy: 'Chart a course past pirate ships and rocky islands to reach the hidden treasure.' },
   { id: 'pond-watch', copy: 'Keep track of the koi as they swim past. Feed each one just once.' },
   { id: 'constellations', copy: 'Draw new patterns in the night sky. How many different constellations can you make?' },
 ];
-const categoryIcons = {
-  reasoning: Puzzle, speed: Zap, memory: Brain, attention: Target, flexibility: Shuffle,
-  math: Lock, language: Lock,
-};
+
 
 function getFavorites(key: string): string[] {
   try {
@@ -172,7 +172,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return catGames[Math.floor(records.length % catGames.length)] ?? GAMES[0];
   }, [bestByGame, profile, records.length]);
 
-  const activeCategoryCount = CATEGORIES.filter((c) => c.phase === 'active').length;
 
   const submitUsername = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -182,7 +181,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       await onSignInUsername(usernameInput);
       setAccountOpen(false);
     } catch (err) {
-      setAccountErr(err instanceof Error ? err.message : 'Could not load profile');
+      setAccountErr(err instanceof SyntaxError ? "Profile sync is unavailable. Your local progress is safe." : err instanceof Error ? err.message : "Could not load profile");
     } finally {
       setAccountBusy(false);
     }
@@ -198,7 +197,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       const rows = await onLoadLeaderboard();
       setLeaderboard(rows);
     } catch (err) {
-      setLeaderboardErr(err instanceof Error ? err.message : 'Leaderboard unavailable');
+      setLeaderboardErr(err instanceof SyntaxError ? "Leaderboard unavailable. Try again when the server is connected." : err instanceof Error ? err.message : "Leaderboard unavailable");
     } finally {
       setLeaderboardLoading(false);
     }
@@ -206,31 +205,40 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const gamesOpen = !progressOpen && !leaderboardOpen;
   return (
-    <div className="dashboard">
+    <div className="dashboard" data-view={gamesOpen ? "games" : progressOpen ? "progress" : "leaderboard"}>
+      <Nightfall/>
       <header className="nav-band">
         <div className="nav-inner">
-          <div className="brand">
+          <button className="brand" onClick={() => {
+            setLeaderboardOpen(false);
+            setProgressOpen(false);
+            setAccountOpen(false);
+            setSearchQuery('');
+            setSelectedCategories([]);
+            setFavoritesOnly(false);
+            setSlide(0);
+          }}>
             <img src="/icon.svg" width="41" height="41" alt="" />
-            <span>Mind<span>Mayhem</span></span>
-          </div>
+            <span>Forethought</span>
+          </button>
           <nav aria-label="Main">
             <button aria-current={gamesOpen ? 'page' : undefined} onClick={() => {
               setLeaderboardOpen(false);
               setProgressOpen(false);
               setAccountOpen(false);
-            }}><Gamepad2 /> Games</button>
+            }}><Emblem name="games"/> Games</button>
             <button aria-current={progressOpen ? 'page' : undefined} onClick={() => {
               setLeaderboardOpen(false);
               setProgressOpen(true);
               setAccountOpen(false);
-            }}><ChartNoAxesColumn /> Progress</button>
+            }}><Emblem name="progress"/> Progress</button>
             <button aria-current={leaderboardOpen ? 'page' : undefined} onClick={openLeaderboard}>
-              <Trophy /> Leaderboard
+              <Emblem name="leaderboard"/> Leaderboard
             </button>
           </nav>
           <div className="topbar-actions">
             <span className="streak" title={`${profile.streakDays} day streak`}>
-              <Flame size={21} fill="#ff9748" color="#ff9748" /> {profile.streakDays}
+              <Flame size={21} fill="var(--gold)" color="var(--gold)" /> {profile.streakDays}
             </span>
             <button className="sound" onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
               {soundEnabled ? <Volume2 size={21} /> : <VolumeX size={21} />}
@@ -240,7 +248,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               setAccountErr(null);
               setAccountOpen(!accountOpen);
             }}>
-              <img src="/art/dispatch/fox.webp" alt="" />
+              <FoxMark />
               <span>{displayName || username || 'Guest'}</span>
               {username && syncStatus === 'synced' && <Cloud size={15} />}
               {username && syncStatus === 'offline' && <CloudOff size={15} />}
@@ -253,19 +261,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
       <main className="app-container">
         {/* Username Sign-In / Switcher Panel */}
         {accountOpen && (
-          <div
-            className="card"
-            style={{
-              marginBottom: 18,
-              padding: '14px 18px',
-              borderLeft: '4px solid var(--primary)',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              gap: 14,
-              flexWrap: 'wrap',
-            }}
-          >
+          <div className="card account-panel">
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#ffffff' }}>
                 {username ? `Signed in as @${username}` : 'Save your progress across devices'}
@@ -288,7 +284,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <input
                 type="text"
-                aria-label="Username" placeholder="Username"
+                aria-label="Username" placeholder="Username" maxLength={24}
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 style={{
@@ -326,7 +322,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {/* Friends Leaderboard Panel */}
         {leaderboardOpen && (
-          <div className="card" style={{ marginBottom: 20, borderTop: '3px solid var(--primary)' }}>
+          <div className="card ranking-panel">
             <div
               style={{
                 display: 'flex',
@@ -336,8 +332,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Trophy size={18} color="#ffbf59" />
-                <strong style={{ color: '#ffffff' }}>Friends Leaderboard</strong>
+                <Emblem name="leaderboard" color="var(--gold)"/>
+                <h1>Leaderboard</h1>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
                 <X size={14} /> Close
@@ -355,117 +351,47 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 No cloud profiles yet—set a username and complete a game to claim #1!
               </div>
             ) : (
-              <div style={{ overflowX: 'auto' }}>
-                <table style={{ width: '100%', borderCollapse: 'collapse', fontSize: '0.84rem' }}>
-                  <thead>
-                    <tr
-                      style={{
-                        borderBottom: '1px solid var(--border-strong)',
-                        color: 'var(--text-muted)',
-                        textAlign: 'left',
-                      }}
-                    >
-                      <th style={{ padding: '8px 6px' }}>#</th>
-                      <th style={{ padding: '8px 6px' }}>Player</th>
-                      <th style={{ padding: '8px 6px' }}>BQ</th>
-                      <th style={{ padding: '8px 6px' }}>CPI</th>
-                      <th style={{ padding: '8px 6px' }}>Reason</th>
-                      <th style={{ padding: '8px 6px' }}>Speed</th>
-                      <th style={{ padding: '8px 6px' }}>Memory</th>
-                      <th style={{ padding: '8px 6px' }}>Attn</th>
-                      <th style={{ padding: '8px 6px' }}>Flex</th>
-                      <th style={{ padding: '8px 6px' }}>Plays</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {leaderboard.map((row, idx) => {
-                      const isMe = username === row.username;
-                      return (
-                        <tr
-                          key={row.username}
-                          style={{
-                            borderBottom: '1px solid var(--border)',
-                            background: isMe ? 'rgba(245, 108, 23, 0.12)' : 'transparent',
-                          }}
-                        >
-                          <td
-                            style={{
-                              padding: '8px 6px',
-                              fontFamily: 'var(--font-mono)',
-                              fontWeight: 800,
-                            }}
-                          >
-                            {idx + 1}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontWeight: 700, color: '#ffffff' }}>
-                            @{row.displayName || row.username}
-                            {isMe && (
-                              <span
-                                style={{
-                                  marginLeft: 6,
-                                  fontSize: '0.72rem',
-                                  color: 'var(--primary)',
-                                }}
-                              >
-                                (You)
-                              </span>
-                            )}
-                          </td>
-                          <td
-                            style={{
-                              padding: '8px 6px',
-                              fontFamily: 'var(--font-mono)',
-                              fontWeight: 800,
-                            }}
-                          >
-                            {row.brainQuotient ?? '—'}
-                          </td>
-                          <td
-                            style={{
-                              padding: '8px 6px',
-                              fontFamily: 'var(--font-mono)',
-                              color: 'var(--teal)',
-                              fontWeight: 700,
-                            }}
-                          >
-                            {row.overallCpi ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.categoryCpis?.reasoning ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.categoryCpis?.speed ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.categoryCpis?.memory ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.categoryCpis?.attention ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.categoryCpis?.flexibility ?? '—'}
-                          </td>
-                          <td style={{ padding: '8px 6px', fontFamily: 'var(--font-mono)' }}>
-                            {row.totalPlays}
-                          </td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
-              </div>
+              <table className="rankings">
+                <thead>
+                  <tr>
+                    <th scope="col">#</th>
+                    <th scope="col">Player</th>
+                    <th scope="col">BQ</th>
+                    <th scope="col">CPI</th>
+                    <th scope="col">Plays</th>
+                    {activeCategories.map(cat => <th scope="col" key={cat.id}>{cat.name}</th>)}
+                  </tr>
+                </thead>
+                <tbody>
+                  {leaderboard.map((row, idx) => {
+                    const isMe = username === row.username;
+                    return (
+                      <tr key={row.username} data-current={isMe}>
+                        <td>{idx + 1}</td>
+                        <td>@{row.displayName || row.username}{isMe && <span> (You)</span>}</td>
+                        <td data-heading="BQ">{row.brainQuotient ?? '—'}</td>
+                        <td data-heading="CPI">{row.overallCpi ?? '—'}</td>
+                        <td data-heading="Plays">{row.totalPlays}</td>
+                        {activeCategories.map(cat => (
+                          <td key={cat.id} data-heading={cat.shortName}>{row.categoryCpis?.[cat.id] ?? '—'}</td>
+                        ))}
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
             )}
           </div>
         )}
 
         {progressOpen && (<>
-        {/* Hero Summary + Radar */}
+        <h1 className="page-title">Your progress</h1>
         <section className="hero-grid">
           <div className="card iq-panel">
             <div>
               <div className="iq-header">
                 <div>
-                  <div className="eyebrow-label">Brain Quotient (BQ) • Overall Score</div>
+                  <div className="eyebrow-label">Brain quotient</div>
                   <div className="iq-score-row">
                     <div className="iq-big">
                       {profile.brainQuotient !== null ? profile.brainQuotient : '—'}
@@ -475,13 +401,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     </div>
                   </div>
                   <div style={{ marginTop: 6, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                    Standing: <strong style={{ color: '#ffffff' }}>{profile.tierLabel}</strong> •{' '}
-                    {profile.ratedCategories}/{activeCategoryCount} active categories calibrated
+                    <strong style={{ color: '#ffffff' }}>{profile.tierLabel}</strong> •{' '}
+                    {profile.ratedCategories}/{activeCategories.length} active categories calibrated
                   </div>
                 </div>
 
-                <button className="btn btn-primary" onClick={() => onSelectGame(recommendedGame)}>
-                  <Sparkles size={15} /> Play {recommendedGame.title}
+                <button className="recommendation" onClick={() => onSelectGame(recommendedGame)}>
+                  <Portal game={recommendedGame.id} />
+                  <span><Play size={14} fill="currentColor" /> Play {recommendedGame.title}</span>
                 </button>
               </div>
             </div>
@@ -501,7 +428,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   className="stat-box-val"
                   style={{ display: 'flex', alignItems: 'center', gap: 5 }}
                 >
-                  <Flame size={16} color="#f56c17" /> {profile.streakDays}d
+                  <Flame size={16} color="var(--gold)" /> {profile.streakDays}d
                 </div>
               </div>
             </div>
@@ -538,12 +465,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <button
                 key={cat.id}
                 className={`cat-score-chip ${isSelected ? 'active' : ''}`}
-                style={{ borderTop: `3px solid ${cat.color}` }}
+                style={{color: cat.color}}
                 onClick={() => { setSelectedCategories([cat.id]); setFavoritesOnly(false); setSearchQuery(''); setProgressOpen(false); }}
                 disabled={cat.phase !== 'active'} title="Browse category"
               >
                 <div className="cat-chip-top">
-                  <span style={{ color: cat.color }}>{cat.name}</span>
+                  <span><Emblem name={cat.id} /> {cat.name}</span>
                   {cat.phase === 'upcoming' ? (
                     <Lock size={13} color="#66738a" />
                   ) : (
@@ -584,9 +511,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {gamesOpen && (<>
           <section className="spotlight" aria-label="Featured games" aria-roledescription="carousel">
-            <img className="hero-art" src={`/art/covers/${featured.id}.webp`} alt="" fetchPriority="high" />
+            <FeatureModel game={featured.id} />
             <div className="feature-copy" aria-live="polite">
-              <div className="feature-label"><Star size={16} fill="currentColor" /> Featured game</div>
+              <div className="feature-label"><i/> Featured game</div>
               <h1>{featured.title}</h1>
               <p>{spotlights[slide].copy}</p>
               <div className="feature-actions">
@@ -613,20 +540,19 @@ export const Dashboard: React.FC<DashboardProps> = ({
             <h2>Game library <span aria-live="polite">{filteredGames.length}</span></h2>
             <label className="game-search">
               <Search size={18} />
-              <input type="search" aria-label="Search games" placeholder="Search games..." value={searchQuery}
+              <input type="search" aria-label="Search games" placeholder="Search games" value={searchQuery}
                 onChange={(event) => setSearchQuery(event.target.value)} />
             </label>
           </div>
           <div className="filters" role="group" aria-label="Filter games">
             <button aria-pressed={!selectedCategories.length && !favoritesOnly}
               onClick={() => { setSelectedCategories([]); setFavoritesOnly(false); }}>
-              <LayoutGrid /> All games
+              <Emblem name="all" /> All games
             </button>
-            {CATEGORIES.filter((cat) => cat.phase === 'active').map((cat) => {
-              const Icon = categoryIcons[cat.id];
+            {activeCategories.map((cat) => {
               return (
                 <button key={cat.id} aria-pressed={selectedCategories.includes(cat.id)} onClick={() => toggleCategory(cat.id)}>
-                  <Icon color={cat.color} /> {cat.name}
+                  <Emblem name={cat.id} color={cat.color} /> {cat.name}
                 </button>
               );
             })}
@@ -635,19 +561,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
             </button>
           </div>
           <section className="games-grid" aria-label="Games">
-            {filteredGames.map((game, i) => {
+            {filteredGames.map((game) => {
               const cat = CATEGORY_MAP[game.category];
-              const Icon = categoryIcons[game.category];
               const stats = bestByGame.get(game.id);
               return (
                 <article className="game-card" key={game.id}>
                   <button className="launch" onClick={() => onSelectGame(game)} aria-label={`Play ${game.title}`}>
-                    <img src={`/art/covers/${game.id}.webp`} loading={i < 8 ? 'eager' : 'lazy'} alt="" />
+                    <Portal game={game.id} />
                     <span className="card-copy">
                       <strong>{game.title}</strong>
                       <span className="game-meta">
-                        <span style={{ color: cat.color }}><Icon size={15} />{cat.name}</span>
-                        <span>{game.durationLabel}</span>
+                        <span style={{ color: cat.color }}>{cat.name}</span>
+                        <span className="length">{game.durationLabel}</span>
                       </span>
                       {stats && <span className="game-history">Tier {gameTiers[game.id] ?? 1} · Best CPI {stats.bestCpi} · {stats.plays} played</span>}
                     </span>

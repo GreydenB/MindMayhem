@@ -80,7 +80,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
               dominantBaseline="middle"
               fontSize="10"
               fontWeight={700}
-              fill={cat.phase === 'upcoming' ? '#66738a' : '#e2e8f0'}
+              fill={cat.phase === 'upcoming' ? '#8b9bb1' : '#e2e8f0'}
             >
               {cat.shortName}
             </text>
@@ -103,8 +103,8 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
 
       <polygon
         points={polygonStr}
-        fill="rgba(245, 108, 23, 0.22)"
-        stroke="#f56c17"
+        fill="rgba(130, 240, 210, 0.2)"
+        stroke="#90eed7"
         strokeWidth={2}
       />
 
@@ -114,7 +114,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
           cx={p.x}
           cy={p.y}
           r={p.hasData ? 4 : 2.5}
-          fill={p.hasData ? p.color : '#66738a'}
+          fill={p.hasData ? p.color : '#8b9bb1'}
           stroke="#151d2e"
           strokeWidth={1.5}
         />
