@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { Waves } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -7,21 +8,20 @@ import { shuffle } from '../../utils/gameHelpers';
 interface BeachItem {
   id: string;
   label: string;
-  emoji: string;
 }
 
 const BEACH_POOL: BeachItem[] = [
-  { id: 'shell', label: 'Scallop', emoji: '🐚' },
-  { id: 'crab', label: 'Crab', emoji: '🦀' },
-  { id: 'star', label: 'Starfish', emoji: '⭐' },
-  { id: 'pearl', label: 'Pearl', emoji: '🦪' },
-  { id: 'bottle', label: 'Bottle', emoji: '🍾' },
-  { id: 'ball', label: 'Beach Ball', emoji: '🏐' },
-  { id: 'coral', label: 'Coral', emoji: '🪸' },
-  { id: 'anchor', label: 'Anchor', emoji: '⚓' },
-  { id: 'compass', label: 'Compass', emoji: '🧭' },
-  { id: 'gem', label: 'Sea Glass', emoji: '💎' },
-  { id: 'conch', label: 'Hermit', emoji: '🐌' },
+  { id: 'shell', label: 'Scallop' },
+  { id: 'crab', label: 'Crab' },
+  { id: 'star', label: 'Starfish' },
+  { id: 'pearl', label: 'Pearl' },
+  { id: 'bottle', label: 'Bottle' },
+  { id: 'ball', label: 'Beach Ball' },
+  { id: 'coral', label: 'Coral' },
+  { id: 'anchor', label: 'Anchor' },
+  { id: 'compass', label: 'Compass' },
+  { id: 'gem', label: 'Sea Glass' },
+  { id: 'conch', label: 'Hermit' },
 ];
 
 export const TidalTreasures: React.FC<GameProps> = ({ initialTier, onFinish }) => {
@@ -149,7 +149,7 @@ export const TidalTreasures: React.FC<GameProps> = ({ initialTier, onFinish }) =
             gap: 12,
             justifyContent: 'center',
             maxWidth: 560,
-            padding: 20,
+            padding: 12,
             borderRadius: 6,
             background: 'linear-gradient(180deg, rgba(14,116,144,0.22), rgba(180,130,70,0.16))',
             border: '2px solid rgba(56,189,248,0.25)',
@@ -160,7 +160,7 @@ export const TidalTreasures: React.FC<GameProps> = ({ initialTier, onFinish }) =
               key={item.id}
               onClick={() => handlePick(item)}
               style={{
-                width: 92,
+                width: 'min(92px, 21vw)',
                 height: 92,
                 borderRadius: 6,
                 background: '#0f1c36',
@@ -172,7 +172,7 @@ export const TidalTreasures: React.FC<GameProps> = ({ initialTier, onFinish }) =
                 gap: 4,
               }}
             >
-              <span style={{ fontSize: '2.2rem' }}>{item.emoji}</span>
+              <Sprite name={'shore/' + item.id} size={52} />
               <span style={{ fontSize: '0.72rem', fontWeight: 700, color: 'var(--text-muted)' }}>
                 {item.label}
               </span>

@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useCallback, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -6,19 +7,19 @@ import { randInt, useGameTimer } from '../../utils/gameHelpers';
 interface SuitcasePuzzle {
   rows: number;
   halfCols: number; // each half has halfCols columns; total cols = halfCols * 2
-  leftItems: Array<{ r: number; c: number; emoji: string }>;
-  rightItems: Array<{ r: number; c: number; emoji: string }>;
+  leftItems: Array<{ r: number; c: number; itemId: string }>;
+  rightItems: Array<{ r: number; c: number; itemId: string }>;
   blockedRight: Set<string>;
 }
 
-const ITEMS = ['👟', '👕', '🧴', '🎧', '🕶️', '🧦'];
+const ITEMS = ['sneaker', 'shirt', 'lotion', 'headphones', 'sunglasses', 'socks'];
 
 function generateSuitcase(level: number): SuitcasePuzzle {
   const rows = level <= 3 ? 3 : 4;
   const halfCols = level <= 5 ? 3 : 4;
 
-  const leftItems: Array<{ r: number; c: number; emoji: string }> = [];
-  const rightItems: Array<{ r: number; c: number; emoji: string }> = [];
+  const leftItems: Array<{ r: number; c: number; itemId: string }> = [];
+  const rightItems: Array<{ r: number; c: number; itemId: string }> = [];
   const blockedRight = new Set<string>();
 
   const totalSlots = rows * halfCols;
@@ -32,7 +33,7 @@ function generateSuitcase(level: number): SuitcasePuzzle {
     const k = `${r},${c}`;
     if (!usedLeft.has(k)) {
       usedLeft.add(k);
-      leftItems.push({ r, c, emoji: ITEMS[leftItems.length % ITEMS.length] });
+      leftItems.push({ r, c, itemId: ITEMS[leftItems.length % ITEMS.length] });
       // When folded across center seam, left column c lands on right column (halfCols - 1 - c)
       const mirrorC = halfCols - 1 - c;
       blockedRight.add(`${r},${mirrorC}`);
@@ -48,7 +49,7 @@ function generateSuitcase(level: number): SuitcasePuzzle {
     const k = `${r},${c}`;
     if (!usedRight.has(k) && blockedRight.size < totalSlots - 1) {
       usedRight.add(k);
-      rightItems.push({ r, c, emoji: ITEMS[(rightItems.length + 3) % ITEMS.length] });
+      rightItems.push({ r, c, itemId: ITEMS[(rightItems.length + 3) % ITEMS.length] });
       blockedRight.add(k);
     }
   }
@@ -131,6 +132,8 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
     }
   };
 
+  const cell = `min(56px, (100vw - 120px) / ${2 * puzzle.halfCols})`;
+
   return (
     <div>
       <div className="game-hud">
@@ -153,7 +156,7 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       <div className="game-stage" style={{ gap: 18 }}>
         <div style={{ textAlign: 'center', fontSize: '0.92rem' }}>
           Click an open slot on the <strong>RIGHT</strong> half to pack the{' '}
-          <strong style={{ color: '#38bdf8' }}>📷 Camera</strong> so nothing overlaps when the
+          <strong style={{ color: '#38bdf8' }}><Sprite name="pack/camera" size={28} /> camera</strong> so nothing overlaps when the
           suitcase folds shut!
         </div>
 
@@ -161,8 +164,8 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           style={{
             display: 'flex',
             alignItems: 'stretch',
-            gap: 12,
-            padding: 16,
+            gap: 6,
+            padding: 8,
             background: '#0b1428',
             borderRadius: 6,
             border: '2px solid rgba(56,189,248,0.28)',
@@ -172,8 +175,8 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: `repeat(${puzzle.halfCols}, 52px)`,
-              gridTemplateRows: `repeat(${puzzle.rows}, 52px)`,
+              gridTemplateColumns: `repeat(${puzzle.halfCols}, ${cell})`,
+              gridTemplateRows: `repeat(${puzzle.rows}, ${cell})`,
               gap: 5,
             }}
           >
@@ -184,8 +187,10 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                   <div
                     key={`L-${r}-${c}`}
                     style={{
-                      width: 52,
-                      height: 52,
+                      width: cell,
+                      height: cell,
+                      padding: 0,
+                      opacity: 1,
                       borderRadius: 8,
                       background: item ? 'rgba(99,102,241,0.22)' : 'rgba(255,255,255,0.04)',
                       border: item
@@ -196,7 +201,7 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                       fontSize: '1.45rem',
                     }}
                   >
-                    {item ? item.emoji : ''}
+                    {item ? <Sprite name={'pack/' + item.itemId} size="85%" alt={item.itemId} /> : ''}
                   </div>
                 );
               })
@@ -217,8 +222,8 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: `repeat(${puzzle.halfCols}, 52px)`,
-              gridTemplateRows: `repeat(${puzzle.rows}, 52px)`,
+              gridTemplateColumns: `repeat(${puzzle.halfCols}, ${cell})`,
+              gridTemplateRows: `repeat(${puzzle.rows}, ${cell})`,
               gap: 5,
             }}
           >
@@ -231,8 +236,10 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                     onClick={() => handleRightClick(r, c)}
                     disabled={!!item}
                     style={{
-                      width: 52,
-                      height: 52,
+                      width: cell,
+                      height: cell,
+                      padding: 0,
+                      opacity: 1,
                       borderRadius: 8,
                       background: item ? 'rgba(99,102,241,0.22)' : 'rgba(6,182,212,0.1)',
                       border: item
@@ -243,7 +250,7 @@ export const SpeedPack: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                       fontSize: '1.45rem',
                     }}
                   >
-                    {item ? item.emoji : '·'}
+                    {item ? <Sprite name={'pack/' + item.itemId} size="85%" alt={item.itemId} /> : '·'}
                   </button>
                 );
               })

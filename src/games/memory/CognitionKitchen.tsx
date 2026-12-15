@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { ChefHat, Eye, Utensils } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -7,19 +8,18 @@ import { pickRandom, shuffle } from '../../utils/gameHelpers';
 interface RecipeStep {
   action: string;
   ingredient: string;
-  emoji: string;
 }
 
 const ACTIONS = ['Chop', 'Grill', 'Simmer', 'Whisk', 'Season', 'Plate'];
 const INGREDIENTS = [
-  { name: 'Tomato', emoji: '🍅' },
-  { name: 'Cheese', emoji: '🧀' },
-  { name: 'Mushroom', emoji: '🍄' },
-  { name: 'Pepper', emoji: '🫑' },
-  { name: 'Egg', emoji: '🥚' },
-  { name: 'Herb', emoji: '🌿' },
-  { name: 'Onion', emoji: '🧅' },
-  { name: 'Garlic', emoji: '🧄' },
+  { name: 'Tomato' },
+  { name: 'Cheese' },
+  { name: 'Mushroom' },
+  { name: 'Pepper' },
+  { name: 'Egg' },
+  { name: 'Herb' },
+  { name: 'Onion' },
+  { name: 'Garlic' },
 ];
 
 function generateRecipe(orderNum: number, tier: number): RecipeStep[] {
@@ -30,7 +30,6 @@ function generateRecipe(orderNum: number, tier: number): RecipeStep[] {
     return {
       action: pickRandom(ACTIONS),
       ingredient: ing.name,
-      emoji: ing.emoji,
     };
   });
 }
@@ -185,7 +184,7 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
                   }}
                 >
                   <span style={{ fontWeight: 800, color: '#60a5fa', minWidth: 24 }}>{i + 1}.</span>
-                  <span style={{ fontSize: '1.35rem' }}>{st.emoji}</span>
+                  <Sprite name={'kitchen/' + st.ingredient.toLowerCase()} size={32} />
                   <span style={{ fontWeight: 700 }}>
                     {st.action} {st.ingredient}
                   </span>
@@ -243,7 +242,7 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
                   key={ing.name}
                   onClick={() => handleIngredientClick(ing.name)}
                   style={{
-                    width: 96,
+                    width: 'min(96px, 24vw)',
                     height: 82,
                     borderRadius: 4,
                     background: '#0f1b33',
@@ -255,7 +254,7 @@ export const CognitionKitchen: React.FC<GameProps> = ({ initialTier, onFinish })
                     gap: 4,
                   }}
                 >
-                  <span style={{ fontSize: '1.75rem' }}>{ing.emoji}</span>
+                  <Sprite name={'kitchen/' + ing.name.toLowerCase()} size={44} />
                   <span style={{ fontSize: '0.78rem', fontWeight: 700 }}>{ing.name}</span>
                 </button>
               ))}

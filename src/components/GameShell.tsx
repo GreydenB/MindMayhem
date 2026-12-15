@@ -1,10 +1,21 @@
 import React, { useState } from 'react';
+import { preload } from 'react-dom';
 import { ArrowLeft, ArrowUpRight, Play, RotateCcw, Trophy, Volume2, VolumeX } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
 import { renderGameIcon } from '../engine/gameIcons';
-import { cpiToBrainQuotient } from '../engine/scoring';
+import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
+
+// Fetch timed visual cues during the briefing, before the first timer starts.
+const timedSprites: Record<string, [string, string[]]> = {
+  'marsh-hop': ['wildlife', ['frog', 'pad']],
+  'polar-drift': ['wildlife', ['penguin', 'chick', 'fish']],
+  'split-even': ['wildlife', ['bluebird', 'seed', 'canary']],
+  'wake-memory': ['creatures', ['otter', 'beaver', 'frog', 'duck', 'turtle', 'swan', 'crab', 'salmon']],
+  'pack-and-fold': ['pack', ['camera', 'sneaker', 'shirt', 'lotion', 'headphones', 'sunglasses', 'socks']],
+  'sous-chef': ['kitchen', ['tomato', 'cheese', 'mushroom', 'pepper', 'egg', 'herb', 'onion', 'garlic']],
+};
 
 interface GameShellProps {
   game: GameMeta;
@@ -39,8 +50,16 @@ export const GameShell: React.FC<GameShellProps> = ({
   const [tierDelta, setTierDelta] = useState<-1 | 0 | 1>(0);
   const [newTier, setNewTier] = useState(currentTier);
 
+  React.useLayoutEffect(() => {
+    window.scrollTo(0, 0);
+  }, [phase]);
+
   const catMeta = CATEGORY_MAP[game.category];
   const displayTier = phase === 'playing' ? activeRunTier : currentTier;
+  if (phase === 'briefing' && timedSprites[game.id]) {
+    const [folder, names] = timedSprites[game.id];
+    for (const name of names) preload(`/art/${folder}/${name}.webp`, { as: 'image' });
+  }
 
   const handleStart = () => {
     sound.click();
@@ -64,7 +83,7 @@ export const GameShell: React.FC<GameShellProps> = ({
       {/* Focused Game Top Bar */}
       <header className="theater-topbar">
         <div className="theater-topbar-inner">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          <div className="theater-heading">
             <button className="nav-btn" onClick={onBack}>
               <ArrowLeft size={15} /> Back to Games
             </button>
@@ -79,7 +98,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     {catMeta.name}
                   </span>
                   <span style={{ fontFamily: 'var(--font-mono)', fontSize: '0.72rem', color: '#cbd5e1' }}>
-                    • Tier {displayTier} • {game.durationLabel}
+                    · Tier {displayTier} • {game.durationLabel}
                   </span>
                 </div>
                 <div style={{ fontSize: '1.08rem', fontWeight: 800, color: '#ffffff' }}>
@@ -115,33 +134,15 @@ export const GameShell: React.FC<GameShellProps> = ({
 
       <div className="shell-wrap">
         {phase === 'briefing' && (
-          <div className="game-stage">
-            <div className="briefing-box">
-              <div style={{ display: 'flex', alignItems: 'center', gap: 14, marginBottom: 10 }}>
-                <div
-                  style={{
-                    width: 50,
-                    height: 50,
-                    borderRadius: 6,
-                    background: '#0c1220',
-                    border: `1px solid ${catMeta.color}`,
-                    display: 'grid',
-                    placeItems: 'center',
-                    flexShrink: 0,
-                  }}
-                >
-                  {renderGameIcon(game.id, catMeta.color, 26)}
-                </div>
-                <div>
-                  <div className="game-cat-text" style={{ color: catMeta.color }}>
-                    {catMeta.name} • {game.cognitiveFocus}
-                  </div>
-                  <h1 style={{ margin: '2px 0 0', fontSize: '1.8rem', letterSpacing: '-0.02em' }}>
-                    {game.title}
-                  </h1>
-                </div>
+          <div className="briefing-box briefing">
+            <div className="briefing-art">
+              <img src={`/art/covers/${game.id}.webp`} alt="" />
+              <h1>{game.title}</h1>
+            </div>
+            <div className="instructions">
+              <div className="game-cat-text" style={{ color: catMeta.color }}>
+                {catMeta.name} · {game.cognitiveFocus}
               </div>
-
               <p style={{ color: '#cbd5e1', margin: '0 0 12px' }}>{game.tagline}</p>
 
               <ol className="briefing-steps">
@@ -162,17 +163,16 @@ export const GameShell: React.FC<GameShellProps> = ({
                 }}
               >
                 <div>
-                  <strong style={{ color: '#ffffff' }}>Controls:</strong> {game.controls}
+                  <strong style={{ color: '#ffffff', marginRight: 8 }}>Controls</strong> {game.controls}
                 </div>
                 <div style={{ marginTop: 4, fontSize: '0.78rem', color: '#98a4b8' }}>
-                  Starting at <strong style={{ color: '#fbbf24' }}>Tier {currentTier}</strong>.
-                  Score ≥78% accuracy to unlock Tier {currentTier + 1} and boost your {catMeta.name} score.
+                  Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to unlock Tier {currentTier + 1}.
                 </div>
               </div>
 
               <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button className="btn btn-primary" onClick={handleStart}>
-                  <Play size={16} /> Start Tier {currentTier}
+                  <Play size={16} fill="currentColor" /> Start Tier {currentTier}
                 </button>
                 <button className="btn btn-secondary" onClick={onBack}>
                   Back to Games

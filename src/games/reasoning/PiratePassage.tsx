@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Anchor, Compass, RotateCcw, Undo2 } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -7,9 +8,11 @@ type Pos = [number, number];
 
 interface EnemyShip {
   id: string;
-  color: string;
+  color: '#ef4444' | '#eab308' | '#ec4899';
   loop: Pos[];
 }
+
+const sails = { '#ef4444': 'red', '#eab308': 'yellow', '#ec4899': 'pink' };
 
 interface PirateLevel {
   title: string;
@@ -361,26 +364,29 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
       <div className="game-stage" style={{ gap: 14 }}>
         <div style={{ fontSize: '0.88rem', color: 'var(--text-muted)', textAlign: 'center' }}>
           <strong style={{ color: '#ffffff' }}>{level.title}</strong> — Each enemy ship traces its
-          colored patrol line. Plot your route from Start to ❌!
+          colored patrol line. Plot your route from Start to the red X!
         </div>
 
         {/* Sea Grid + Continuous SVG Patrol Paths Overlay */}
         <div
           style={{
             position: 'relative',
-            padding: 10,
-            background: '#08182e',
+            padding: 8,
+            width: '100%',
+            maxWidth: boardPx + 20,
+            background: '#082138',
             borderRadius: 6,
             border: '2px solid rgba(56,189,248,0.28)',
           }}
         >
-          <div style={{ position: 'relative', width: boardPx, height: boardPx }}>
+          <div style={{ position: 'relative', width: '100%', aspectRatio: '1' }}>
             <div
               style={{
                 display: 'grid',
-                gridTemplateColumns: `repeat(${level.size}, ${cellPx}px)`,
-                gridTemplateRows: `repeat(${level.size}, ${cellPx}px)`,
-                gap: gapPx,
+                gridTemplateColumns: `repeat(${level.size}, minmax(0, 1fr))`,
+                gridTemplateRows: `repeat(${level.size}, minmax(0, 1fr))`,
+                height: '100%',
+                gap: `${(gapPx / boardPx) * 100}%`,
               }}
             >
               {Array.from({ length: level.size }).map((_, r) =>
@@ -397,10 +403,11 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                     <button
                       key={`${r},${c}`}
                       onClick={() => handleTileClick(r, c)}
+                      aria-label={`Row ${r + 1}, column ${c + 1}${isRock ? ', rocks' : isTreasure ? ', treasure' : ''}`}
                       disabled={isRock || sailingTurn !== null}
                       style={{
-                        width: cellPx,
-                        height: cellPx,
+                        opacity: 1,
+                        padding: 0,
                         borderRadius: 4,
                         background: isRock
                           ? '#293548'
@@ -419,7 +426,9 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                         fontSize: '1.15rem',
                       }}
                     >
-                      {isRock ? '🪨' : isTreasure ? '❌' : null}
+                      {isRock || isTreasure ? (
+                        <Sprite name={isRock ? 'voyage/rocks' : 'voyage/island'} size="90%" alt={isRock ? 'Rocks' : 'Treasure'} />
+                      ) : null}
                     </button>
                   );
                 })
@@ -428,8 +437,8 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
 
             {/* Continuous Patrol Paths + Player Course + Ships SVG Layer */}
             <svg
-              width={boardPx}
-              height={boardPx}
+              width="100%"
+              height="100%"
               viewBox={`0 0 ${boardPx} ${boardPx}`}
               style={{ position: 'absolute', inset: 0, pointerEvents: 'none' }}
             >
@@ -526,15 +535,7 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                 const pt = cellCenter(er, ec);
                 return (
                   <g key={`ship-${e.id}`} transform={`translate(${pt.x}, ${pt.y})`}>
-                    <circle r={15} fill="#0b1526" stroke={e.color} strokeWidth={2.5} />
-                    <text
-                      textAnchor="middle"
-                      dominantBaseline="central"
-                      fontSize="16"
-                      y={1}
-                    >
-                      🏴‍☠️
-                    </text>
+                    <image href={`/art/voyage/${sails[e.color]}.webp`} x={-23} y={-23} width={46} height={46} />
                   </g>
                 );
               })}
@@ -545,10 +546,7 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
                 const pt = cellCenter(pr, pc);
                 return (
                   <g transform={`translate(${pt.x}, ${pt.y})`}>
-                    <circle r={16} fill="#16325c" stroke="#38bdf8" strokeWidth={2.5} />
-                    <text textAnchor="middle" dominantBaseline="central" fontSize="17" y={1}>
-                      ⛵
-                    </text>
+                    <image href="/art/voyage/sloop.webp" x={-24} y={-24} width={48} height={48} />
                   </g>
                 );
               })()}
@@ -592,7 +590,7 @@ export const PiratePassage: React.FC<GameProps> = ({ initialTier, onFinish }) =>
             <Compass size={16} /> Set Sail!
           </button>
           <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-            <Anchor size={14} /> {reachedTreasure ? 'Ready to sail' : 'Plot path to ❌'}
+            <Anchor size={14} /> {reachedTreasure ? 'Ready to sail' : 'Plot path to the red X'}
           </div>
         </div>
       </div>

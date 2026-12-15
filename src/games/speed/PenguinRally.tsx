@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useCallback, useEffect, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -211,7 +212,7 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
   }, [moveMazeDir]);
 
   const rivalPos = maze.rivalPath[Math.min(rivalStep, maze.rivalPath.length - 1)] ?? maze.start;
-  const cellPx = maze.size <= 9 ? 34 : 28;
+  const cellPx = `min(${maze.size <= 9 ? 38 : 32}px, (100vw - 126px) / ${maze.size})`;
 
   return (
     <div>
@@ -275,8 +276,8 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           <div
             style={{
               display: 'grid',
-              gridTemplateColumns: `repeat(${maze.size}, ${cellPx}px)`,
-              gridTemplateRows: `repeat(${maze.size}, ${cellPx}px)`,
+              gridTemplateColumns: `repeat(${maze.size}, ${cellPx})`,
+              gridTemplateRows: `repeat(${maze.size}, ${cellPx})`,
               gap: 2,
             }}
           >
@@ -301,14 +302,19 @@ export const PenguinRally: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                       border: isPlayer
                         ? '2px solid #38bdf8'
                         : isRival
-                        ? '2px solid #fb7185'
+                        ? '2px solid #fbbf24'
                         : 'none',
                       display: 'grid',
                       placeItems: 'center',
-                      fontSize: cellPx <= 28 ? '0.95rem' : '1.15rem',
                     }}
                   >
-                    {isPlayer ? '🐧' : isRival ? '🐤' : isFish ? '🐟' : ''}
+                    {(isPlayer || isRival || isFish) && (
+                      <Sprite
+                        name={isPlayer ? 'wildlife/penguin' : isRival ? 'wildlife/chick' : 'wildlife/fish'}
+                        alt={isPlayer ? 'You' : isRival ? 'Rival' : 'Fish'}
+                        size="100%"
+                      />
+                    )}
                   </div>
                 );
               })

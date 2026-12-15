@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -173,8 +174,8 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
           Aim the stick to split the seeds evenly between the two birds, then click!
         </div>
 
-        <div style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
-          <span style={{ fontSize: '2rem' }}>🐦</span>
+        <div className="seed-game">
+          <Sprite name="wildlife/bluebird" size="100%" />
           <svg
             ref={svgRef}
             viewBox="-115 -115 230 230"
@@ -186,8 +187,8 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
             }}
             onClick={lockSplit}
             style={{
-              width: 280,
-              height: 280,
+              width: '100%',
+              height: 'auto',
               cursor: 'crosshair',
               touchAction: 'none',
             }}
@@ -201,16 +202,14 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
               strokeWidth={3}
             />
             {seeds.map((s, idx) => (
-              <ellipse
+              <image
                 key={idx}
-                cx={s.x}
-                cy={s.y}
-                rx={4.6}
-                ry={3.2}
+                href="/art/wildlife/seed.webp"
+                x={s.x - 5}
+                y={s.y - 5}
+                width={10}
+                height={10}
                 transform={`rotate(${(idx * 37) % 180} ${s.x} ${s.y})`}
-                fill="#fbbf24"
-                stroke="#92400e"
-                strokeWidth={0.8}
               />
             ))}
             <line
@@ -224,7 +223,7 @@ export const SplittingSeeds: React.FC<GameProps> = ({ initialTier, onFinish }) =
             />
             <circle cx={0} cy={0} r={5} fill="#f8fafc" />
           </svg>
-          <span style={{ fontSize: '2rem' }}>🐤</span>
+          <Sprite name="wildlife/canary" size="100%" />
         </div>
 
         {feedback && <div className={`feedback-banner feedback-${feedback.kind}`}>{feedback.text}</div>}

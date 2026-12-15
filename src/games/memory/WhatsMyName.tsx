@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { UserCheck } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -7,20 +8,19 @@ import { shuffle } from '../../utils/gameHelpers';
 interface Character {
   id: string;
   name: string;
-  avatar: string;
   bg: string;
   trait: string;
 }
 
 const CHARACTER_POOL: Character[] = [
-  { id: 'maya', name: 'Maya', avatar: '👩🏽‍🎨', bg: '#7c3aed', trait: 'Loves watercolor painting' },
-  { id: 'leo', name: 'Leo', avatar: '🧔🏼‍♂️', bg: '#0284c7', trait: 'Plays jazz saxophone' },
-  { id: 'priya', name: 'Priya', avatar: '👩🏾‍🔬', bg: '#059669', trait: 'Studies astronomy' },
-  { id: 'mateo', name: 'Mateo', avatar: '👨🏽‍🍳', bg: '#d97706', trait: 'Bakes sourdough bread' },
-  { id: 'clara', name: 'Clara', avatar: '👩🏻‍🏫', bg: '#db2777', trait: 'Collects vintage maps' },
-  { id: 'omar', name: 'Omar', avatar: '👨🏿‍🚀', bg: '#4f46e5', trait: 'Builds model rockets' },
-  { id: 'tessa', name: 'Tessa', avatar: '👩🏼‍🌾', bg: '#65a30d', trait: 'Grows heirloom figs' },
-  { id: 'noah', name: 'Noah', avatar: '👨🏻‍💻', bg: '#0f766e', trait: 'Restores analog clocks' },
+  { id: 'maya', name: 'Maya', bg: '#7c3aed', trait: 'Loves watercolor painting' },
+  { id: 'leo', name: 'Leo', bg: '#0284c7', trait: 'Plays jazz saxophone' },
+  { id: 'priya', name: 'Priya', bg: '#059669', trait: 'Studies astronomy' },
+  { id: 'mateo', name: 'Mateo', bg: '#d97706', trait: 'Bakes sourdough bread' },
+  { id: 'clara', name: 'Clara', bg: '#db2777', trait: 'Collects vintage maps' },
+  { id: 'omar', name: 'Omar', bg: '#4f46e5', trait: 'Builds model rockets' },
+  { id: 'tessa', name: 'Tessa', bg: '#65a30d', trait: 'Grows heirloom figs' },
+  { id: 'noah', name: 'Noah', bg: '#0f766e', trait: 'Restores analog clocks' },
 ];
 
 interface Encounter {
@@ -145,8 +145,9 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
       <div className="game-stage" style={{ gap: 18 }}>
         <div
           style={{
-            width: 140,
-            height: 140,
+            width: 164,
+            height: 164,
+            overflow: 'hidden',
             borderRadius: '50%',
             background: cur.character.bg,
             border: '4px solid rgba(255,255,255,0.28)',
@@ -156,7 +157,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
             boxShadow: '0 12px 30px rgba(0,0,0,0.35)',
           }}
         >
-          {cur.character.avatar}
+          <Sprite name={'cast/' + cur.character.id} size={156} alt="Guest portrait" />
         </div>
 
         {cur.isNew ? (
@@ -190,7 +191,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                 e.preventDefault();
                 submitRecall(typedName, true);
               }}
-              style={{ display: 'flex', gap: 8 }}
+              style={{ display: 'flex', gap: 8, maxWidth: '100%' }}
             >
               <input
                 type="text"
@@ -199,7 +200,7 @@ export const WhatsMyName: React.FC<GameProps> = ({ initialTier, onFinish }) => {
                 placeholder="Type name..."
                 disabled={!!feedback}
                 style={{
-                  padding: '10px 14px',
+                  minWidth: 0, padding: '10px 14px',
                   borderRadius: 4,
                   background: '#0b1428',
                   border: '1px solid var(--border-strong)',

@@ -1,22 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import {
-  Brain,
-  Cloud,
-  CloudOff,
-  Flame,
-  Lock,
-  Play,
-  RotateCcw,
-  Search,
-  Sparkles,
-  Trophy,
-  User,
-  Volume2,
-  VolumeX,
-  X,
+  Brain, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff,
+  Flame, Gamepad2, Heart, LayoutGrid, Lock, Play, Puzzle, RotateCcw, Search, Shuffle,
+  Sparkles, Star, Target, Trophy, Volume2, VolumeX, X, Zap,
 } from 'lucide-react';
-import { CATEGORIES, CATEGORY_MAP, GAMES } from '../engine/categories';
-import { renderGameIcon } from '../engine/gameIcons';
+import { CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import {
   BrainProfile,
   CognitiveCategory,
@@ -25,6 +13,34 @@ import {
   PlayRecord,
 } from '../types/game';
 import { RadarChart } from './RadarChart';
+
+const firstGames = [
+  'polar-drift', 'stray-dispatch', 'marsh-hop', 'train-of-thought',
+  'plot-line', 'low-tide', 'pack-and-fold', 'constellations',
+  'sous-chef', 'split-even', 'wake-memory', 'roll-call',
+];
+const library = [
+  ...firstGames.map((id) => GAME_MAP[id]),
+  ...GAMES.filter((game) => !firstGames.includes(game.id)),
+];
+const spotlights = [
+  { id: 'pirates-journey', copy: 'Chart a course through dangerous waters, dodge pirate ships, and find the hidden treasure.' },
+  { id: 'pond-watch', copy: 'Keep track of the koi as they swim past. Feed each one just once.' },
+  { id: 'constellations', copy: 'Draw new patterns in the night sky. How many different constellations can you make?' },
+];
+const categoryIcons = {
+  reasoning: Puzzle, speed: Zap, memory: Brain, attention: Target, flexibility: Shuffle,
+  math: Lock, language: Lock,
+};
+
+function getFavorites(key: string): string[] {
+  try {
+    const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
+    return Array.isArray(saved) ? saved : [];
+  } catch {
+    return [];
+  }
+}
 
 interface DashboardProps {
   profile: BrainProfile;
@@ -92,9 +108,40 @@ export const Dashboard: React.FC<DashboardProps> = ({
     return map;
   }, [records]);
 
+  const [progressOpen, setProgressOpen] = useState(false);
+  const [slide, setSlide] = useState(0);
+  const featured = GAME_MAP[spotlights[slide].id];
+  const [favoritesOnly, setFavoritesOnly] = useState(false);
+  const favoritesKey = 'mindmayhem.favorites.' + (username ? '@' + username : 'guest');
+  const [favorites, setFavorites] = useState(() => getFavorites(favoritesKey));
+  React.useEffect(() => {
+    setFavorites(getFavorites(favoritesKey));
+    setFavoritesOnly(false);
+  }, [favoritesKey]);
+
+  function favoriteButton(game: GameMeta) {
+    const saved = favorites.includes(game.id);
+    return (
+      <button
+        className="favorite"
+        aria-label={`Favorite ${game.title}`}
+        aria-pressed={saved}
+        onClick={() => {
+          const next = saved ? favorites.filter((id) => id !== game.id) : [...favorites, game.id];
+          setFavorites(next);
+          try { localStorage.setItem(favoritesKey, JSON.stringify(next)); }
+          catch { /* Keep session favorites if storage is disabled. */ }
+        }}
+      >
+        <Heart size={19} fill={saved ? 'currentColor' : 'none'} />
+      </button>
+    );
+  }
+
   const filteredGames = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
-    return GAMES.filter((g) => {
+    return library.filter((g) => {
+      if (favoritesOnly && !favorites.includes(g.id)) return false;
       if (selectedCategories.length > 0 && !selectedCategories.includes(g.category)) {
         return false;
       }
@@ -105,7 +152,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
         g.tagline.toLowerCase().includes(q)
       );
     });
-  }, [selectedCategories, searchQuery]);
+  }, [selectedCategories, searchQuery, favoritesOnly, favorites]);
 
   const recommendedGame = useMemo(() => {
     const unplayedReasoning = GAMES.find(
@@ -127,10 +174,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const activeCategoryCount = CATEGORIES.filter((c) => c.phase === 'active').length;
 
-  const onlyUpcomingSelected =
-    selectedCategories.length > 0 &&
-    selectedCategories.every((c) => CATEGORY_MAP[c].phase === 'upcoming');
-
   const submitUsername = async (e: React.FormEvent) => {
     e.preventDefault();
     setAccountErr(null);
@@ -147,6 +190,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
   const openLeaderboard = async () => {
     setLeaderboardOpen(true);
+    setProgressOpen(false);
+    setAccountOpen(false);
     setLeaderboardLoading(true);
     setLeaderboardErr(null);
     try {
@@ -159,91 +204,61 @@ export const Dashboard: React.FC<DashboardProps> = ({
     }
   };
 
+  const gamesOpen = !progressOpen && !leaderboardOpen;
   return (
-    <div>
-      {/* Dark Navy Top Header */}
+    <div className="dashboard">
       <header className="nav-band">
         <div className="nav-inner">
           <div className="brand">
-            <div className="brand-logo">
-              <Brain size={21} />
-            </div>
-            <div>
-              <div className="brand-title">MindMayhem</div>
-              <div className="brand-sub">Cognitive Training • 31 Exercises Across 5 Active Domains</div>
-            </div>
+            <img src="/icon.svg" width="41" height="41" alt="" />
+            <span>Mind<span>Mayhem</span></span>
           </div>
-
+          <nav aria-label="Main">
+            <button aria-current={gamesOpen ? 'page' : undefined} onClick={() => {
+              setLeaderboardOpen(false);
+              setProgressOpen(false);
+              setAccountOpen(false);
+            }}><Gamepad2 /> Games</button>
+            <button aria-current={progressOpen ? 'page' : undefined} onClick={() => {
+              setLeaderboardOpen(false);
+              setProgressOpen(true);
+              setAccountOpen(false);
+            }}><ChartNoAxesColumn /> Progress</button>
+            <button aria-current={leaderboardOpen ? 'page' : undefined} onClick={openLeaderboard}>
+              <Trophy /> Leaderboard
+            </button>
+          </nav>
           <div className="topbar-actions">
-            <button
-              className="nav-btn"
-              onClick={() => {
-                setUsernameInput(username ?? '');
-                setAccountErr(null);
-                setAccountOpen((o) => !o);
-                setLeaderboardOpen(false);
-              }}
-            >
-              <User size={14} />
-              {username ? `@${displayName ?? username}` : 'Set Username'}
-              {username &&
-                (syncStatus === 'synced' ? (
-                  <Cloud size={13} color="#4ade80" />
-                ) : syncStatus === 'offline' ? (
-                  <CloudOff size={13} color="#fca5a5" />
-                ) : null)}
+            <span className="streak" title={`${profile.streakDays} day streak`}>
+              <Flame size={21} fill="#ff9748" color="#ff9748" /> {profile.streakDays}
+            </span>
+            <button className="sound" onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
+              {soundEnabled ? <Volume2 size={21} /> : <VolumeX size={21} />}
             </button>
-
-            <button className="nav-btn" onClick={openLeaderboard}>
-              <Trophy size={14} color="#fbbf24" /> Leaderboard
+            <button className="account" aria-label={`Profile for ${displayName || username || 'Guest'}`} aria-expanded={accountOpen} onClick={() => {
+              setUsernameInput(username ?? '');
+              setAccountErr(null);
+              setAccountOpen(!accountOpen);
+            }}>
+              <img src="/art/dispatch/fox.webp" alt="" />
+              <span>{displayName || username || 'Guest'}</span>
+              {username && syncStatus === 'synced' && <Cloud size={15} />}
+              {username && syncStatus === 'offline' && <CloudOff size={15} />}
+              <ChevronDown size={16} />
             </button>
-
-            <button
-              className="nav-btn"
-              onClick={onToggleSound}
-              title={soundEnabled ? 'Sound On' : 'Sound Muted'}
-            >
-              {soundEnabled ? <Volume2 size={14} /> : <VolumeX size={14} />}
-              {soundEnabled ? 'Audio' : 'Muted'}
-            </button>
-
-            {!confirmReset ? (
-              <button
-                className="nav-btn"
-                onClick={() => setConfirmReset(true)}
-                disabled={records.length === 0}
-              >
-                <RotateCcw size={13} /> Reset
-              </button>
-            ) : (
-              <div style={{ display: 'flex', gap: 6 }}>
-                <button
-                  className="btn btn-danger btn-sm"
-                  onClick={() => {
-                    onResetProgress();
-                    setConfirmReset(false);
-                  }}
-                >
-                  Confirm
-                </button>
-                <button className="nav-btn" onClick={() => setConfirmReset(false)}>
-                  Cancel
-                </button>
-              </div>
-            )}
           </div>
         </div>
       </header>
 
-      <div className="app-container">
+      <main className="app-container">
         {/* Username Sign-In / Switcher Panel */}
-        {(accountOpen || !username) && (
+        {accountOpen && (
           <div
             className="card"
             style={{
               marginBottom: 18,
               padding: '14px 18px',
-              borderLeft: '4px solid var(--orange)',
+              borderLeft: '4px solid var(--primary)',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
@@ -253,12 +268,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
           >
             <div>
               <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#ffffff' }}>
-                {username ? `Signed in as @${username}` : 'Enter a Username to Save & Sync Your Stats'}
+                {username ? `Signed in as @${username}` : 'Save your progress across devices'}
               </div>
               <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
                 {username
-                  ? 'Type any username to switch profiles or create a new friend account (no password needed).'
-                  : 'Pick a handle (2-24 chars) to save your Brain Quotient, game tiers, and join the Friends Leaderboard.'}
+                  ? 'Enter a different username to switch profiles. Favorites stay on this device.'
+                  : 'Choose a username with 2–24 characters to sync your scores and join the leaderboard. Profiles have no password.'}
               </div>
               {(accountErr || syncError) && (
                 <div style={{ fontSize: '0.78rem', color: '#fca5a5', marginTop: 4 }}>
@@ -273,7 +288,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <input
                 type="text"
-                placeholder="e.g. greyden"
+                aria-label="Username" placeholder="Username"
                 value={usernameInput}
                 onChange={(e) => setUsernameInput(e.target.value)}
                 style={{
@@ -302,22 +317,16 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   Use Guest
                 </button>
               )}
-              {accountOpen && username && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => setAccountOpen(false)}
-                >
-                  <X size={14} />
-                </button>
-              )}
+              <button type="button" className="btn btn-secondary btn-sm" onClick={() => setAccountOpen(false)}>
+                <X size={14} /> Close
+              </button>
             </form>
           </div>
         )}
 
         {/* Friends Leaderboard Panel */}
         {leaderboardOpen && (
-          <div className="card" style={{ marginBottom: 20, borderTop: '3px solid var(--orange)' }}>
+          <div className="card" style={{ marginBottom: 20, borderTop: '3px solid var(--primary)' }}>
             <div
               style={{
                 display: 'flex',
@@ -327,7 +336,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               }}
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                <Trophy size={18} color="#f56c17" />
+                <Trophy size={18} color="#ffbf59" />
                 <strong style={{ color: '#ffffff' }}>Friends Leaderboard</strong>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
@@ -395,7 +404,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                                 style={{
                                   marginLeft: 6,
                                   fontSize: '0.72rem',
-                                  color: 'var(--orange)',
+                                  color: 'var(--primary)',
                                 }}
                               >
                                 (You)
@@ -449,6 +458,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
         )}
 
+        {progressOpen && (<>
         {/* Hero Summary + Radar */}
         <section className="hero-grid">
           <div className="card iq-panel">
@@ -471,7 +481,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 </div>
 
                 <button className="btn btn-primary" onClick={() => onSelectGame(recommendedGame)}>
-                  <Sparkles size={15} /> Train Next: {recommendedGame.title}
+                  <Sparkles size={15} /> Play {recommendedGame.title}
                 </button>
               </div>
             </div>
@@ -512,7 +522,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 marginBottom: 4,
               }}
             >
-              7-Category Cognitive Profile
+              Cognitive profile
             </div>
             <RadarChart categories={profile.categories} />
           </div>
@@ -529,8 +539,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 key={cat.id}
                 className={`cat-score-chip ${isSelected ? 'active' : ''}`}
                 style={{ borderTop: `3px solid ${cat.color}` }}
-                onClick={() => toggleCategory(cat.id)}
-                title="Click to toggle category filter"
+                onClick={() => { setSelectedCategories([cat.id]); setFavoritesOnly(false); setSearchQuery(''); setProgressOpen(false); }}
+                disabled={cat.phase !== 'active'} title="Browse category"
               >
                 <div className="cat-chip-top">
                   <span style={{ color: cat.color }}>{cat.name}</span>
@@ -559,137 +569,104 @@ export const Dashboard: React.FC<DashboardProps> = ({
           })}
         </section>
 
-        {/* Filter Status + Search Toolbar (Single Selector) */}
-        <div className="filter-row">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: '0.84rem' }}>
-            <span style={{ color: 'var(--text-muted)' }}>
-              {selectedCategories.length === 0 ? (
-                <>
-                  Showing <strong style={{ color: '#ffffff' }}>All ({filteredGames.length})</strong> — click
-                  category cards above to filter any mix
-                </>
-              ) : (
-                <>
-                  Filtering:{' '}
-                  {selectedCategories.map((c, i) => (
-                    <React.Fragment key={c}>
-                      {i > 0 && <span style={{ color: 'var(--text-dim)' }}>, </span>}
-                      <strong style={{ color: CATEGORY_MAP[c].color }}>
-                        {CATEGORY_MAP[c].name}
-                      </strong>
-                    </React.Fragment>
-                  ))}{' '}
-                  <span style={{ color: 'var(--text-muted)' }}>({filteredGames.length})</span>
-                </>
-              )}
-            </span>
+          {!confirmReset ? (
+            <button className="nav-btn" disabled={!records.length} onClick={() => setConfirmReset(true)}>
+              <RotateCcw size={15} /> Reset progress
+            </button>
+          ) : (
+            <div className="reset">
+              Clear your scores and tiers?
+              <button className="btn btn-danger" onClick={() => { onResetProgress(); setConfirmReset(false); }}>Confirm reset</button>
+              <button className="btn btn-secondary" onClick={() => setConfirmReset(false)}>Cancel</button>
+            </div>
+          )}
+        </>)}
 
-            {selectedCategories.length > 0 && (
-              <button
-                className="btn btn-secondary btn-sm"
-                onClick={() => setSelectedCategories([])}
-              >
-                Clear Filter
+        {gamesOpen && (<>
+          <section className="spotlight" aria-label="Featured games" aria-roledescription="carousel">
+            <img className="hero-art" src={`/art/covers/${featured.id}.webp`} alt="" fetchPriority="high" />
+            <div className="feature-copy" aria-live="polite">
+              <div className="feature-label"><Star size={16} fill="currentColor" /> Featured game</div>
+              <h1>{featured.title}</h1>
+              <p>{spotlights[slide].copy}</p>
+              <div className="feature-actions">
+                <button className="btn btn-primary" onClick={() => onSelectGame(featured)}>
+                  <Play size={18} fill="currentColor" /> Play now
+                </button>
+                {favoriteButton(featured)}
+              </div>
+            </div>
+            <div className="slide-controls">
+              <button aria-label="Previous game" onClick={() => setSlide((slide + spotlights.length - 1) % spotlights.length)}>
+                <ChevronLeft />
               </button>
-            )}
+              {spotlights.map(({ id }, i) => (
+                <button className="indicator" key={id} aria-label={`Show ${GAME_MAP[id].title}`}
+                  aria-pressed={slide === i} onClick={() => setSlide(i)} />
+              ))}
+              <button aria-label="Next game" onClick={() => setSlide((slide + 1) % spotlights.length)}>
+                <ChevronRight />
+              </button>
+            </div>
+          </section>
+          <div className="library-heading">
+            <h2>Game library <span aria-live="polite">{filteredGames.length}</span></h2>
+            <label className="game-search">
+              <Search size={18} />
+              <input type="search" aria-label="Search games" placeholder="Search games..." value={searchQuery}
+                onChange={(event) => setSearchQuery(event.target.value)} />
+            </label>
           </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              gap: 8,
-              background: 'var(--surface)',
-              border: '1px solid var(--border-strong)',
-              borderRadius: 4,
-              padding: '6px 11px',
-            }}
-          >
-            <Search size={14} color="#98a4b8" />
-            <input
-              type="text"
-              placeholder="Search games..."
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              style={{
-                background: 'transparent',
-                border: 'none',
-                outline: 'none',
-                color: 'var(--text)',
-                fontSize: '0.84rem',
-                width: 170,
-              }}
-            />
-          </div>
-        </div>
-
-        {onlyUpcomingSelected ? (
-          <div className="card" style={{ textAlign: 'center', padding: 36 }}>
-            <Lock size={26} color="#98a4b8" style={{ marginBottom: 8 }} />
-            <h3 style={{ margin: '0 0 6px', color: '#ffffff' }}>Phase 2 Categories — Coming Next</h3>
-            <p style={{ color: 'var(--text-muted)', maxWidth: 520, margin: '0 auto' }}>
-              Math and Language games are scheduled for Phase 2 and already wired into the
-              7-category radar and scoring system.
-            </p>
-          </div>
-        ) : (
-          <section className="games-grid">
-            {filteredGames.map((game) => {
-              const cat = CATEGORY_MAP[game.category];
-              const stats = bestByGame.get(game.id);
-              const tier = gameTiers[game.id] ?? 1;
+          <div className="filters" role="group" aria-label="Filter games">
+            <button aria-pressed={!selectedCategories.length && !favoritesOnly}
+              onClick={() => { setSelectedCategories([]); setFavoritesOnly(false); }}>
+              <LayoutGrid /> All games
+            </button>
+            {CATEGORIES.filter((cat) => cat.phase === 'active').map((cat) => {
+              const Icon = categoryIcons[cat.id];
               return (
-                <div
-                  key={game.id}
-                  className="game-card"
-                  style={{ borderLeft: `4px solid ${cat.color}` }}
-                >
-                  <div>
-                    <div className="game-card-top">
-                      <span className="game-cat-text" style={{ color: cat.color }}>
-                        {cat.name}
+                <button key={cat.id} aria-pressed={selectedCategories.includes(cat.id)} onClick={() => toggleCategory(cat.id)}>
+                  <Icon color={cat.color} /> {cat.name}
+                </button>
+              );
+            })}
+            <button className="saved-filter" aria-pressed={favoritesOnly} onClick={() => setFavoritesOnly(!favoritesOnly)}>
+              <Heart fill={favoritesOnly ? 'currentColor' : 'none'} /> Favorites
+            </button>
+          </div>
+          <section className="games-grid" aria-label="Games">
+            {filteredGames.map((game, i) => {
+              const cat = CATEGORY_MAP[game.category];
+              const Icon = categoryIcons[game.category];
+              const stats = bestByGame.get(game.id);
+              return (
+                <article className="game-card" key={game.id}>
+                  <button className="launch" onClick={() => onSelectGame(game)} aria-label={`Play ${game.title}`}>
+                    <img src={`/art/covers/${game.id}.webp`} loading={i < 8 ? 'eager' : 'lazy'} alt="" />
+                    <span className="card-copy">
+                      <strong>{game.title}</strong>
+                      <span className="game-meta">
+                        <span style={{ color: cat.color }}><Icon size={15} />{cat.name}</span>
+                        <span>{game.durationLabel}</span>
                       </span>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-                        <span className="game-tier-text">Tier {tier}</span>
-                        <span style={{ fontSize: '0.74rem', color: 'var(--text-dim)' }}>
-                          {game.durationLabel}
-                        </span>
-                      </div>
-                    </div>
-
-                    <div className="game-title-row">
-                      <div className="game-icon-frame" style={{ borderColor: `${cat.color}44` }}>
-                        {renderGameIcon(game.id, cat.color, 21)}
-                      </div>
-                      <div>
-                        <div className="game-title">{game.title}</div>
-                        <div className="game-focus">{game.cognitiveFocus}</div>
-                      </div>
-                    </div>
-
-                    <p className="game-desc">{game.tagline}</p>
-                  </div>
-
-                  <div className="game-card-footer">
-                    <div>
-                      {stats ? (
-                        <span>
-                          Best: <strong style={{ color: cat.color }}>{stats.bestCpi}</strong> ({stats.plays}x)
-                        </span>
-                      ) : (
-                        <span>Not played yet</span>
-                      )}
-                    </div>
-                    <button className="btn btn-primary btn-sm" onClick={() => onSelectGame(game)}>
-                      <Play size={13} /> Play
-                    </button>
-                  </div>
-                </div>
+                      {stats && <span className="game-history">Tier {gameTiers[game.id] ?? 1} · Best CPI {stats.bestCpi} · {stats.plays} played</span>}
+                    </span>
+                  </button>
+                  {favoriteButton(game)}
+                </article>
               );
             })}
           </section>
-        )}
-      </div>
+          {!filteredGames.length && (
+            <div className="card empty">
+              {favoritesOnly && !favorites.length ? 'Tap the heart on a game to save it here.' : 'No games match your filters.'}
+              <button className="btn btn-secondary" onClick={() => {
+                setSelectedCategories([]); setFavoritesOnly(false); setSearchQuery('');
+              }}>Show all games</button>
+            </div>
+          )}
+        </>)}
+      </main>
     </div>
   );
 };

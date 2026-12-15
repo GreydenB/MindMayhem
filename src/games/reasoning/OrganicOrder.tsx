@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { Ban, CheckCircle2, Sprout } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -7,17 +8,16 @@ import { pickRandom, shuffle } from '../../utils/gameHelpers';
 interface SeedType {
   id: string;
   label: string;
-  emoji: string;
   color: string;
 }
 
 const SEEDS: SeedType[] = [
-  { id: 'carrot', label: 'Carrot', emoji: '🥕', color: '#fb923c' },
-  { id: 'tomato', label: 'Tomato', emoji: '🍅', color: '#ef4444' },
-  { id: 'corn', label: 'Corn', emoji: '🌽', color: '#facc15' },
-  { id: 'lettuce', label: 'Lettuce', emoji: '🥬', color: '#4ade80' },
-  { id: 'eggplant', label: 'Eggplant', emoji: '🍆', color: '#a855f7' },
-  { id: 'radish', label: 'Radish', emoji: '🌱', color: '#5eb1bf' },
+  { id: 'carrot', label: 'Carrot', color: '#fb923c' },
+  { id: 'tomato', label: 'Tomato', color: '#ef4444' },
+  { id: 'corn', label: 'Corn', color: '#facc15' },
+  { id: 'lettuce', label: 'Lettuce', color: '#4ade80' },
+  { id: 'eggplant', label: 'Eggplant', color: '#a855f7' },
+  { id: 'radish', label: 'Radish', color: '#5eb1bf' },
 ];
 
 interface Constraint {
@@ -315,7 +315,7 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                 <span style={{ fontSize: '0.7rem', color: 'var(--text-muted)' }}>Bed {idx + 1}</span>
                 {seed ? (
                   <>
-                    <span style={{ fontSize: '1.75rem' }}>{seed.emoji}</span>
+                    <Sprite name={'garden/' + seed.id} size={44} />
                     <span style={{ fontSize: '0.76rem', fontWeight: 700 }}>{seed.label}</span>
                   </>
                 ) : (
@@ -351,7 +351,7 @@ export const OrganicOrder: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   fontWeight: 700,
                 }}
               >
-                <span>{s.emoji}</span>
+                <Sprite name={'garden/' + s.id} size={32} />
                 <span>{s.label}</span>
               </button>
             );

@@ -8,17 +8,16 @@ import {
   PlayRecord,
 } from '../types/game';
 
-/**
- * Computes the next persistent difficulty tier (1..10) after completing a run.
- * Strong performance advances the tier; poor accuracy steps down gently.
- */
+export function tierScoreTarget(game: GameMeta, tier: number) {
+  return game.benchmarkScore * (1 + (tier - 1) * 0.08) * 0.8;
+}
+
 export function evaluateNextTier(
   currentTier: number,
   output: GameSessionOutput,
   game: GameMeta
 ): { nextTier: number; delta: -1 | 0 | 1 } {
-  const scaledBenchmark = game.benchmarkScore * (1 + (currentTier - 1) * 0.08);
-  if (output.accuracy >= 0.78 && output.score >= scaledBenchmark * 0.8) {
+  if (output.accuracy >= 0.78 && output.score >= tierScoreTarget(game, currentTier)) {
     return { nextTier: currentTier + 1, delta: 1 };
   }
   if (output.accuracy < 0.45 && currentTier > 1) {

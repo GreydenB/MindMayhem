@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useMemo, useState } from 'react';
 import { Car, Fuel, RotateCcw, Undo2 } from 'lucide-react';
 import { sound } from '../../engine/sound';
@@ -5,7 +6,6 @@ import { GameProps } from '../../types/game';
 
 interface PetSpec {
   id: string;
-  emoji: string;
   color: string;
   label: string;
   pickupNode: string;
@@ -57,8 +57,8 @@ const LEVELS: PetLevel[] = [
       { a: 'C', b: 'F', cost: 3 },
     ],
     pets: [
-      { id: 'dog', emoji: '🐶', color: '#f59e0b', label: 'Pup', pickupNode: 'B', homeNode: 'F' },
-      { id: 'cat', emoji: '🐱', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'E' },
+      { id: 'dog', color: '#f59e0b', label: 'Pup', pickupNode: 'B', homeNode: 'F' },
+      { id: 'cat', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'E' },
     ],
   },
   {
@@ -87,9 +87,9 @@ const LEVELS: PetLevel[] = [
       { a: 'G', b: 'F', cost: 2 },
     ],
     pets: [
-      { id: 'dog', emoji: '🐶', color: '#f59e0b', label: 'Pup', pickupNode: 'D', homeNode: 'C' },
-      { id: 'cat', emoji: '🐱', color: '#38bdf8', label: 'Kitty', pickupNode: 'B', homeNode: 'G' },
-      { id: 'bun', emoji: '🐰', color: '#ec4899', label: 'Bun', pickupNode: 'F', homeNode: 'A' },
+      { id: 'dog', color: '#f59e0b', label: 'Pup', pickupNode: 'D', homeNode: 'C' },
+      { id: 'cat', color: '#38bdf8', label: 'Kitty', pickupNode: 'B', homeNode: 'G' },
+      { id: 'bun', color: '#ec4899', label: 'Bun', pickupNode: 'F', homeNode: 'A' },
     ],
   },
   {
@@ -121,10 +121,10 @@ const LEVELS: PetLevel[] = [
       { a: 'G', b: 'H', cost: 3 },
     ],
     pets: [
-      { id: 'dog', emoji: '🐶', color: '#f59e0b', label: 'Pup', pickupNode: 'A', homeNode: 'H' },
-      { id: 'cat', emoji: '🐱', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'G' },
-      { id: 'bun', emoji: '🐰', color: '#ec4899', label: 'Bun', pickupNode: 'G', homeNode: 'B' },
-      { id: 'bird', emoji: '🦜', color: '#10b981', label: 'Parrot', pickupNode: 'F', homeNode: 'D' },
+      { id: 'dog', color: '#f59e0b', label: 'Pup', pickupNode: 'A', homeNode: 'H' },
+      { id: 'cat', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'G' },
+      { id: 'bun', color: '#ec4899', label: 'Bun', pickupNode: 'G', homeNode: 'B' },
+      { id: 'bird', color: '#10b981', label: 'Parrot', pickupNode: 'F', homeNode: 'D' },
     ],
   },
   {
@@ -157,11 +157,11 @@ const LEVELS: PetLevel[] = [
       { a: 'H', b: 'I', cost: 2 },
     ],
     pets: [
-      { id: 'dog', emoji: '🐶', color: '#f59e0b', label: 'Pup', pickupNode: 'A', homeNode: 'I' },
-      { id: 'cat', emoji: '🐱', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'G' },
-      { id: 'bun', emoji: '🐰', color: '#ec4899', label: 'Bun', pickupNode: 'G', homeNode: 'C' },
-      { id: 'bird', emoji: '🦜', color: '#10b981', label: 'Parrot', pickupNode: 'I', homeNode: 'A' },
-      { id: 'fox', emoji: '🦊', color: '#a855f7', label: 'Fox', pickupNode: 'B', homeNode: 'H' },
+      { id: 'dog', color: '#f59e0b', label: 'Pup', pickupNode: 'A', homeNode: 'I' },
+      { id: 'cat', color: '#38bdf8', label: 'Kitty', pickupNode: 'C', homeNode: 'G' },
+      { id: 'bun', color: '#ec4899', label: 'Bun', pickupNode: 'G', homeNode: 'C' },
+      { id: 'bird', color: '#10b981', label: 'Parrot', pickupNode: 'I', homeNode: 'A' },
+      { id: 'fox', color: '#a855f7', label: 'Fox', pickupNode: 'B', homeNode: 'H' },
     ],
   },
 ];
@@ -431,7 +431,7 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           <span className="hud-val">
             {inCar.length === 0
               ? 'Empty'
-              : inCar.map((id) => level.pets.find((p) => p.id === id)?.emoji).join(' ')}
+              : inCar.map((id) => <Sprite key={id} name={'dispatch/' + id} size={27} alt={id} />)}
           </span>
         </div>
         <div className="hud-item">
@@ -452,8 +452,9 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           viewBox="0 0 100 100"
           style={{
             width: '100%',
-            maxWidth: 500,
-            height: 310,
+            maxWidth: 424,
+            height: 'auto',
+            aspectRatio: '1',
             background: '#091124',
             borderRadius: 6,
             border: '1px solid var(--border)',
@@ -499,6 +500,15 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
             return (
               <g
                 key={node.id}
+                role="button"
+                tabIndex={0}
+                aria-label={`Intersection ${node.id}${isCar ? ', current position' : ', fuel cost ' + driveCost}${waitingPet ? ', pick up ' + waitingPet.label : ''}${homePet ? ', home for ' + homePet.label : ''}`}
+                onKeyDown={(event) => {
+                  if (event.key === 'Enter' || event.key === ' ') {
+                    event.preventDefault();
+                    handleNodeClick(node.id);
+                  }
+                }}
                 onClick={() => handleNodeClick(node.id)}
                 style={{ cursor: isCar ? 'default' : 'pointer' }}
               >
@@ -525,31 +535,25 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                 />
 
                 {waitingPet && (
-                  <text
-                    x={node.x}
-                    y={node.y - 7.5}
-                    textAnchor="middle"
-                    fontSize="6.5"
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    {waitingPet.emoji}
-                  </text>
+                  <image href={`/art/dispatch/${waitingPet.id}.webp`}
+                    x={node.x - 6} y={node.y - 16} width={12} height={12} />
                 )}
 
                 {homePet && (
-                  <text
-                    x={node.x}
-                    y={node.y + 9.5}
-                    textAnchor="middle"
-                    fontSize="4.2"
-                    fontWeight={700}
-                    fill={homeDelivered ? '#4ade80' : homePet.color}
-                    style={{ pointerEvents: 'none' }}
-                  >
-                    {homeDelivered ? `✓ ${homePet.emoji}` : `🏠 ${homePet.emoji}`}
-                  </text>
+                  <g transform={`translate(${node.x},${node.y + 10})`}>
+                    <image href={`/art/homes/${homePet.id}.webp`}
+                      x={-9} y={-6} width={12} height={12} />
+                    {homeDelivered ? (
+                      <text x={3} y={2} fill="#4ade80" fontSize="6">✓</text>
+                    ) : (
+                      <image href={`/art/dispatch/${homePet.id}.webp`}
+                        x={2} y={-3} width={7} height={7} />
+                    )}
+                  </g>
                 )}
 
+                {isCar && <image href="/art/dispatch/car.webp"
+                  x={node.x - 7} y={node.y - 7} width={14} height={14} />}
                 <text
                   x={node.x}
                   y={node.y + 1.4}
@@ -559,7 +563,7 @@ export const PetDetective: React.FC<GameProps> = ({ initialTier, onFinish }) => 
                   fill="#f8fafc"
                   style={{ pointerEvents: 'none' }}
                 >
-                  {isCar ? '🚗' : driveCost > 0 && driveCost < Infinity ? `-${driveCost}` : node.id}
+                  {isCar ? '' : driveCost > 0 && driveCost < Infinity ? `-${driveCost}` : node.id}
                 </text>
               </g>
             );

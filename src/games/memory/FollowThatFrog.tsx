@@ -1,3 +1,4 @@
+import { Sprite } from '../../components/Sprite';
 import React, { useEffect, useState } from 'react';
 import { sound } from '../../engine/sound';
 import { GameProps } from '../../types/game';
@@ -166,10 +167,11 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
         <div
           style={{
             display: 'grid',
-            gridTemplateColumns: `repeat(${gridSize}, 72px)`,
-            gridTemplateRows: `repeat(${gridSize}, 72px)`,
+            width: '100%',
+            maxWidth: gridSize * 82 + 26,
+            gridTemplateColumns: `repeat(${gridSize}, minmax(0, 1fr))`,
             gap: 10,
-            padding: 18,
+            padding: 12,
             borderRadius: 6,
             background: 'radial-gradient(circle, #0e3a5c, #082036)',
             border: '2px solid rgba(59,130,246,0.35)',
@@ -183,22 +185,17 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
             return (
               <button
                 key={idx}
+                aria-label={'Lily pad ' + (idx + 1)}
                 onClick={() => handlePadClick(idx)}
                 disabled={phase !== 'recall'}
                 style={{
-                  width: 72,
-                  height: 72,
+                  aspectRatio: '1',
+                  padding: 0,
+                  opacity: 1,
+                  background: 'url(/art/wildlife/pad.webp) center / contain no-repeat',
                   borderRadius: '50%',
-                  background: isFrogHere
-                    ? '#f97316'
-                    : isClicked
-                    ? '#10b981'
-                    : '#15803d',
-                  border: isFrogHere
-                    ? '3px solid #fed7aa'
-                    : isClicked
-                    ? '3px solid #a7f3d0'
-                    : '2px solid #22c55e',
+                  boxShadow: isClicked ? 'inset 0 0 0 3px #acffde' : undefined,
+                  textShadow: '0 1px 4px #021a14',
                   display: 'grid',
                   placeItems: 'center',
                   fontSize: isFrogHere ? '2rem' : '1rem',
@@ -208,7 +205,7 @@ export const FollowThatFrog: React.FC<GameProps> = ({ initialTier, onFinish }) =
                   transition: 'transform 0.15s ease, background 0.15s ease',
                 }}
               >
-                {isFrogHere ? '🐸' : isClicked ? clickedStep + 1 : ''}
+                {isFrogHere ? <Sprite name="wildlife/frog" size="90%" alt="Frog" /> : isClicked ? clickedStep + 1 : ''}
               </button>
             );
           })}
