@@ -1,3 +1,4 @@
+import { GoldenPavilion } from '../games/speed/KingdomArt';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 
 // Each miniature sits at (0, 0) on the upper landing, facing the viewer.
@@ -140,18 +141,6 @@ function Bloom() {
   </>;
 }
 
-function Case() {
-  return <g transform="translate(0 -6)">
-    <path d="M-9 -58V-72L10 -77V-62" strokeWidth="5" fill="none"/>
-    <path d="M-43 -52L25 -71 43 -62 -24 -43Z" fill="#ffe69b"/>
-    <path d="M-43 -52V-3L-24 6V-43Z" fill="#df6752"/>
-    <path d="M-24 -43L43 -62V-13L-24 6Z" fill="#ffb457"/>
-    <path d="M-9 -48V2M29 -57V-9" stroke="#743955" strokeWidth="6"/>
-    <path d="M-14 -30H-5V-22H-14ZM24 -40H34V-32H24Z" fill="#ffedbc"/>
-    <Jewel x={10} y={-26} color={mint} r={10}/>
-  </g>;
-}
-
 export function Koi() {
   return <g transform="rotate(-25 0 -43)">
     <path d="M-24 -45Q-52 -30 -54 -58L-44 -49 -45 -68Q-28 -67 -24 -45" fill={coral}/>
@@ -179,7 +168,7 @@ const symbols: Record<string, ReactNode> = {
   'marsh-hop': <Frog/>,
   'train-of-thought': <Engine/>,
   'plot-line': <Bloom/>,
-  'pack-and-fold': <Case/>,
+  'pack-and-fold': <g transform="scale(1.12)"><GoldenPavilion/></g>,
   constellations: <Constellation/>,
   'pirates-journey': <Sloop/>,
   'pond-watch': <Koi/>,
@@ -256,19 +245,6 @@ const symbols: Record<string, ReactNode> = {
     <path d="M0 -70Q38 -68 37 -23L8 -17Q26 -42 0 -70Z" fill="#fc9757"/>
     <circle cy="-77" r="8" fill={ivory}/>
   </>,
-  ricochet: <>
-    {[-1,1].map(n=><g key={n} transform={`translate(${n*27} -21) rotate(${-n*38})`}>
-      <rect x="-28" y="-10" width="56" height="19" rx="9" fill={coral}/>
-      <circle cx={n*17} r="5" fill={gold}/>
-    </g>)}
-    <circle cy="-59" r="24" fill="#a6d9ff"/>
-    <path d="M-22 -51Q6 -38 19 -73A24 24 0 0 1 -22 -51Z" fill="#676ab7"/>
-    <circle cx="-7" cy="-67" r="8" fill="#fff" stroke="none"/>
-  </>,
-  pulseline: <>
-    {[-2,-1,0,1,2].map((i,n)=><Block key={i} x={i*19} y={-[32,65,85,53,25][n]} w={10}
-      h={[32,65,85,53,25][n]} left={[coral,gold,mint,sky,lilac][n]} right={blue}/>)}
-  </>,
   vanguard: <>
     <path d="M-6 -17L-52 -74 -10 -53 0 -86 10 -53 52 -74 6 -17 0 1Z" fill={ivory}/>
     <path d="M-6 -17L-10 -53 -52 -74ZM6 -17L10 -53 52 -74Z" fill="#b9c7ef"/>
@@ -321,7 +297,7 @@ const palette: Record<string,number> = {
   'low-tide':1, 'pack-and-fold':4, constellations:0, 'sous-chef':5, 'split-even':2,
   'wake-memory':2, 'roll-call':3, 'breaker-box':4, shapesmith:1, 'pirates-journey':0,
   reasonable:4, 'snap-twin':2, 'shadow-trail':5, 'tricks-recall':0, 'bellhop-tally':3,
-  ricochet:5, pulseline:4, vanguard:0, 'pond-watch':2, monolith:1,
+  vanguard:0, 'pond-watch':2, monolith:1,
   oddity:3, 'steam-and-pour':1, janus:4, crosswire:2, 'split-axis':0, windward:2,
 };
 

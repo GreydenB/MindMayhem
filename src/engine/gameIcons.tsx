@@ -1,10 +1,9 @@
 import React from 'react';
 import {
-  Activity,
   Anchor,
   ArrowLeftRight,
   Bell,
-  Briefcase,
+  Castle,
   Building2,
   Car,
   ChefHat,
@@ -18,7 +17,6 @@ import {
   Grid3x3,
   Layers,
   Palette,
-  Route,
   ScanSearch,
   Scissors,
   Send,
@@ -59,7 +57,7 @@ export function renderGameIcon(gameId: string, color: string, size = 22): React.
     case 'snap-twin':
       return <CopyCheck {...props} />;
     case 'pack-and-fold':
-      return <Briefcase {...props} />;
+      return <Castle {...props} />;
     case 'split-even':
       return <Scissors {...props} />;
 
@@ -74,16 +72,12 @@ export function renderGameIcon(gameId: string, color: string, size = 22): React.
       return <Grid3x3 {...props} />;
     case 'bellhop-tally':
       return <Bell {...props} />;
-    case 'ricochet':
-      return <Route {...props} />;
     case 'low-tide':
       return <Shell {...props} />;
     case 'roll-call':
       return <UserCheck {...props} />;
 
     // Attention
-    case 'pulseline':
-      return <Activity {...props} />;
     case 'vanguard':
       return <Send {...props} />;
     case 'pond-watch':

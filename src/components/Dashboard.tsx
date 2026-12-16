@@ -36,7 +36,7 @@ const spotlights = [
 function getFavorites(key: string): string[] {
   try {
     const saved = JSON.parse(localStorage.getItem(key) ?? '[]');
-    return Array.isArray(saved) ? saved : [];
+    return Array.isArray(saved) ? saved.filter(id => Object.hasOwn(GAME_MAP, id)) : [];
   } catch {
     return [];
   }

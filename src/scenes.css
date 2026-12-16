@@ -52,13 +52,12 @@
 .land-river .sun-disc { top:25%; }
 .land-moon .sun-disc { background:#fff7d429; box-shadow:inset 15px -5px #fff4c8; }
 .land-arcade .bank { opacity:.55; }
-.land-arcade .east,.land-moon .east,.land-travel .east {display:none;}
+.land-arcade .east,.land-moon .east {display:none;}
 .land-arcade .west {bottom:-3%;width:min(25%,36vh);}
 .land-arcade .sun-disc {left:auto;right:14%;top:37%;width:clamp(60px,7vw,120px);}
 .land-moon .sun-disc {left:auto;right:12%;top:25%;}
 .land-arcade .sky-wisp,.land-moon .sky-wisp {display:none;}
-.prism,.balloon {animation:float 5s ease-in-out infinite alternate;}
-.balloon {position:absolute;right:10%;top:35%;width:min(10vw,15vh);}
+.prism {animation:float 5s ease-in-out infinite alternate;}
 @keyframes float {to{translate:0 -16px}}
 .land-river .lake::before {
   background:linear-gradient(160deg,#d9ffd92b,transparent 50%);
@@ -115,7 +114,7 @@
 .game-stage > * { max-width:100%; }
 .game-stage button { touch-action:manipulation; }
 /* Reserve space before feedback appears so moving targets stay put. */
-.theater-page .game-stage:not(.river-stage,.pinball-stage,.flight-stage,.packing-stage) { padding-bottom:48px; }
+.theater-page .game-stage:not(.river-stage,.flight-stage) { padding-bottom:48px; }
 .game-hud .cat-bar-track { width:87%; border-radius:4px; background:#1516435e; }
 .game-stage .sprite { filter:drop-shadow(0 4px 3px #24235329); }
 .cue, .game-stage > .caption, .feedback-banner {
@@ -205,7 +204,6 @@
   .theater-page .btn {font-size:.85rem; padding:9px 13px;}
   .theater-page .btn-sm {font-size:.78rem; padding:8px 10px;}
   .land-arcade .west {width:40%;}
-  .balloon {top:25%;width:12%;}
   .sun-disc {width:65px; left:6%; }
 }
 @media(prefers-reduced-motion:reduce) {

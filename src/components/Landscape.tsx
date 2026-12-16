@@ -1,4 +1,5 @@
 import { memo } from 'react';
+import { KingdomSky } from '../games/speed/KingdomSky';
 
 type Palette = [string, string, string, string, string, string];
 const palettes: Record<string, Palette> = {
@@ -13,8 +14,8 @@ const palettes: Record<string, Palette> = {
 };
 
 const worlds: Record<string, [string, string]> = {
-  'wake-memory': ['mint','river'], vanguard: ['fjord','sky'], 'pack-and-fold': ['dawn','travel'],
-  ricochet: ['night','arcade'], 'train-of-thought': ['orchard','rail'],
+  'wake-memory': ['mint','river'], vanguard: ['fjord','sky'],
+  'train-of-thought': ['orchard','rail'],
   'pond-watch': ['mint','river'], 'marsh-hop': ['orchard','river'],
   'pirates-journey': ['fjord','harbor'], 'low-tide': ['fjord','shore'],
   'polar-drift': ['polar','ice'], 'plot-line': ['orchard','garden'],
@@ -24,7 +25,7 @@ const worlds: Record<string, [string, string]> = {
   'shadow-trail': ['dusk','moon'], 'snap-twin': ['polar','city'],
   'tricks-recall': ['dusk','city'], 'split-axis': ['mint','temple'],
   'breaker-box': ['night','arcade'], 'shapesmith': ['dawn','temple'],
-  reasonable: ['mint','temple'], pulseline: ['night','arcade'],
+  reasonable: ['mint','temple'],
   monolith: ['honey','temple'], oddity: ['polar','temple'],
   janus: ['dawn','city'], crosswire: ['dusk','town'],
   windward: ['honey','garden'], constellations: ['night','moon'],
@@ -114,16 +115,6 @@ function Observatory() {
   </g>;
 }
 
-function Balloon() {
-  return <svg className="balloon" viewBox="0 0 110 162">
-    <path d="M27 94L43 138M83 94L67 138" stroke="#71406a" strokeWidth="2" fill="none"/>
-    <path d="M40 120L8 76Q-12 16 55 5Q122 16 102 76L70 120Z" fill="#ffe6b1"/>
-    <path d="M40 120L8 76Q-12 16 55 5Q-2 28 45 120ZM70 120L102 76Q122 16 55 5Q112 28 65 120ZM55 5Q28 27 50 120H60Q82 27 55 5" fill="#fa7967"/>
-    <path d="M55 5Q122 16 102 76L70 120H55Z" fill="#583672" opacity=".22"/>
-    <Block x={55} y={135} w={16} h={15} light="#b8655b" shade="#91495b"/>
-  </svg>;
-}
-
 function Bank({ right, kind }: {right: boolean; kind: string}) {
   const wild = ['river', 'garden', 'ice', 'rail'].includes(kind);
   const beacon = (kind === 'harbor' || kind === 'shore') && !right;
@@ -174,6 +165,7 @@ function Mountains({snow}: {snow:boolean}) {
 }
 
 export const Landscape = memo(function Landscape({ game }: {game:string}) {
+  if (game === 'pack-and-fold') return <KingdomSky/>;
   const [theme,kind] = worlds[game] ?? ['dusk','city'];
   const [top,mid,glow,surface,ridge,deep] = palettes[theme];
   const sky = kind === 'sky';
@@ -188,7 +180,6 @@ export const Landscape = memo(function Landscape({ game }: {game:string}) {
       }} />)}
     </div>}
     {[0,1,2,3,4].map(i=><div className="sky-wisp" key={i} style={{left: [4,18,72,84,63][i]+'%', top:[35,23,39,15,32][i]+'%',animationDelay:-i*6+'s'}}/>)}
-    {kind === 'travel' && <Balloon/>}
     {!sky && <><Bank kind={kind} right={false}/><Bank kind={kind} right/></>}
     <div className="motes">
       {Array.from({length:30},(_,i) => <i key={i} style={{left:(i*47%100)+'%',top:(i*19%100)+'%',animationDelay:-i*.82+'s'}}/>)}

@@ -17,7 +17,6 @@ const timedSprites: Record<string, [string, string[]]> = {
   'polar-drift': ['wildlife', ['penguin', 'chick', 'fish']],
   'split-even': ['wildlife', ['bluebird', 'seed', 'canary']],
   'wake-memory': ['creatures', ['otter', 'beaver', 'frog', 'duck', 'turtle', 'swan', 'crab', 'salmon']],
-  'pack-and-fold': ['pack', ['camera', 'sneaker', 'shirt', 'lotion', 'headphones', 'sunglasses', 'socks']],
   'sous-chef': ['kitchen', ['tomato', 'cheese', 'mushroom', 'pepper', 'egg', 'herb', 'onion', 'garlic']],
 };
 

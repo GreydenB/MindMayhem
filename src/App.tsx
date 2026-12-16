@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
-import { GAME_MAP } from './engine/categories';
+import { GAMES, GAME_MAP } from './engine/categories';
 import { computeBrainProfile, computeGameCpi, evaluateNextTier } from './engine/scoring';
 import { sound } from './engine/sound';
 import {
@@ -31,21 +31,19 @@ import { RuledOut } from './games/reasoning/RuledOut';
 import { PenguinRally } from './games/speed/PenguinRally';
 import { RiverRanger } from './games/speed/RiverRanger';
 import { SpeedMatch } from './games/speed/SpeedMatch';
-import { SpeedPack } from './games/speed/SpeedPack';
+import { FoldedKingdom } from './games/speed/FoldedKingdom';
 import { SplittingSeeds } from './games/speed/SplittingSeeds';
 
-// Memory (8)
+// Memory (7)
 import { CognitionKitchen } from './games/memory/CognitionKitchen';
 import { FollowThatFrog } from './games/memory/FollowThatFrog';
 import { MemoryMatch } from './games/memory/MemoryMatch';
 import { MemoryMatrix } from './games/memory/MemoryMatrix';
 import { MemoryServes } from './games/memory/MemoryServes';
-import { PinballRecall } from './games/memory/PinballRecall';
 import { TidalTreasures } from './games/memory/TidalTreasures';
 import { WhatsMyName } from './games/memory/WhatsMyName';
 
-// Attention (7)
-import { FeelingTheBeat } from './games/attention/FeelingTheBeat';
+// Attention (6)
 import { LostInMigration } from './games/attention/LostInMigration';
 import { PlayingKoi } from './games/attention/PlayingKoi';
 import { Skyrise } from './games/attention/Skyrise';
@@ -71,7 +69,7 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'polar-drift': PenguinRally,
   'wake-memory': RiverRanger,
   'snap-twin': SpeedMatch,
-  'pack-and-fold': SpeedPack,
+  'pack-and-fold': FoldedKingdom,
   'split-even': SplittingSeeds,
 
   'sous-chef': CognitionKitchen,
@@ -79,11 +77,9 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'shadow-trail': MemoryMatch,
   'tricks-recall': MemoryMatrix,
   'bellhop-tally': MemoryServes,
-  ricochet: PinballRecall,
   'low-tide': TidalTreasures,
   'roll-call': WhatsMyName,
 
-  pulseline: FeelingTheBeat,
   vanguard: LostInMigration,
   'pond-watch': PlayingKoi,
   monolith: Skyrise,
@@ -119,7 +115,11 @@ export default function App() {
     sound.enabled = loaded.soundEnabled;
     return loaded;
   });
-  const [activeGameId, setActiveGameId] = useState<string | null>(null);
+  // A link can open the briefing by title without changing a game's saved progress ID.
+  const [activeGameId, setActiveGameId] = useState<string | null>(() => {
+    const title = new URLSearchParams(window.location.search).get('play');
+    return GAMES.find(g => g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === title)?.id ?? null;
+  });
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(() =>
     getActiveUsername() ? 'syncing' : 'local'
   );
@@ -286,7 +286,14 @@ export default function App() {
         soundEnabled={progress.soundEnabled}
         onToggleSound={toggleSound}
         onRecordResult={handleRecordResult}
-        onBack={() => setActiveGameId(null)}
+        onBack={() => {
+          const url = new URL(window.location.href);
+          if (url.searchParams.has('play')) {
+            url.searchParams.delete('play');
+            window.history.replaceState(window.history.state, '', url);
+          }
+          setActiveGameId(null);
+        }}
       />
     );
   }

@@ -34,7 +34,7 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Attention',
     color: '#ff9b9f',
     accentBg: 'transparent',
-    description: 'Selective focus, divided attention, rhythmic synchronization, and visual search.',
+    description: 'Selective focus, divided attention, object tracking, and visual search.',
     phase: 'active',
   },
   {
@@ -224,16 +224,16 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'pack-and-fold',
-    title: 'Pack and Fold',
+    title: 'Folded Kingdom',
     category: 'speed',
     cognitiveFocus: 'Rapid Spatial Visualization',
-    tagline: 'Mentally fold the case across the seam and place the camera where it fits.',
+    tagline: 'Read the fold and find room for a golden pavilion in a floating town.',
     howToPlay: [
-      'Picture the left side of the suitcase folding onto the right.',
-      'Click an open slot on the right half that avoids both existing and mirrored items.',
-      'Higher tiers expand grid size and packing density.',
+      'Picture the glass folding over the town. If you see 90° or 180°, turn it in the direction shown first.',
+      'Bridges span 2×1 tiles and palaces span 2×2. Pick a diamond that will stay clear.',
+      'Inspect the folded town or replay the move. The clock pauses until you continue.',
     ],
-    controls: 'Click / Tap an open slot',
+    controls: 'Click or tap a diamond to place the pavilion.',
     durationLabel: '45 seconds',
     benchmarkScore: 1000,
     implemented: true,
@@ -255,7 +255,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
 
-  // ===================== MEMORY (8) =====================
+  // ===================== MEMORY (7) =====================
   {
     id: 'sous-chef',
     title: 'Sous Chef',
@@ -337,22 +337,6 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
   {
-    id: 'ricochet',
-    title: 'Ricochet',
-    category: 'memory',
-    cognitiveFocus: 'Spatial Visualization & Working Memory',
-    tagline: 'Study the bumpers and predict where the ball will exit.',
-    howToPlay: [
-      'Remember each bumper and the direction it tilts.',
-      'Start at the glowing ball. Each bumper turns it 90 degrees.',
-      'Higher tiers enlarge the chamber and shorten preview time.',
-    ],
-    controls: 'Click / Tap perimeter exit slot',
-    durationLabel: '6 shots',
-    benchmarkScore: 950,
-    implemented: true,
-  },
-  {
     id: 'low-tide',
     title: 'Low Tide',
     category: 'memory',
@@ -385,23 +369,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
 
-  // ===================== ATTENTION (7) =====================
-  {
-    id: 'pulseline',
-    title: 'Pulseline',
-    category: 'attention',
-    cognitiveFocus: 'Auditory-Visual Rhythm & Timing',
-    tagline: 'Lock onto the synthesized drum pulse across 4 lanes using D, F, J, K.',
-    howToPlay: [
-      'Enable sound and watch note bars descend toward the strike line.',
-      'Hit D, F (left) and J, K (right) or tap the lane pads on the beat.',
-      'Higher tiers raise tempo (BPM) and syncopated patterns.',
-    ],
-    controls: 'Keys D, F, J, K or lane pads',
-    durationLabel: '45 seconds',
-    benchmarkScore: 1000,
-    implemented: true,
-  },
+  // ===================== ATTENTION (6) =====================
   {
     id: 'vanguard',
     title: 'Vanguard',

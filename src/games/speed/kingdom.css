@@ -1,0 +1,354 @@
+/* The two terraces float between the mountain ridges and the cloud layer. */
+.kingdom-sky {
+  position:absolute; inset:0; z-index:-1; overflow:hidden; pointer-events:none;
+  background:radial-gradient(ellipse at 50% 18%,#251e5c80,transparent 54%),
+    linear-gradient(#262454,#5855a1 27%,#b581c2 42%,#ffb3ad 58%,#ffdab2 75%,#cba9da);
+}
+.kingdom-sky > * { position:absolute; }
+.kingdom-peaks,.kingdom-stars,.kingdom-glints { inset:0; width:100%; height:100%; }
+.kingdom-stars i,.kingdom-glints i {
+  position:absolute; width:3px; height:3px; rotate:45deg; background:#fff6e6;
+  animation:kingdom-shine 4s ease-in-out infinite alternate;
+}
+.kingdom-stars { height:48%; mask-image:linear-gradient(90deg,black 12%,transparent 34% 66%,black 88%); }
+.kingdom-stars i:nth-child(3n) { width:2px; height:2px; }
+.kingdom-stars i:nth-child(5n) { width:5px; height:5px; background:#ffd29c; }
+.kingdom-moon { width:min(13vw,21svh); top:14%; right:8%; filter:drop-shadow(0 0 21px #ffc89a7d); }
+.kingdom-west,.kingdom-east { width:min(25vw,41svh); bottom:-2%; overflow:visible; }
+.kingdom-west { left:-3%; }
+.kingdom-east { width:min(20vw,33svh); right:-3%; bottom:6%; opacity:.72; }
+.kingdom-mist { inset:48% 0 0; background:linear-gradient(transparent 20%, #edacce99 50%, #7665a6 80%, #3a3979); }
+.kingdom-clouds { bottom:-1%; width:122%; left:-11%; height:27%; fill:#fae0ea; opacity:.32; animation:kingdom-wind 32s ease-in-out infinite alternate; }
+.kingdom-clouds.near { bottom:-10%; fill:#383576; opacity:.53; animation-direction:alternate-reverse; }
+.kingdom-glints i { animation:drift 9s ease-in-out infinite; }
+@keyframes kingdom-shine { from{opacity:.18} to{opacity:.98} }
+@keyframes kingdom-wind { from{translate:-8%} to{translate:8%} }
+
+.game-pack-and-fold.briefing .shell-wrap { padding-inline:12px; }
+.game-pack-and-fold.results .shell-wrap { padding-inline:12px; }
+.game-pack-and-fold .briefing-art { background:radial-gradient(ellipse at 50% 27%,#725998,#2b2859 73%); }
+.game-pack-and-fold .game-hud { max-width:640px; }
+.game-pack-and-fold .shell-wrap { padding:0; }
+.kingdom { overflow:clip; outline:none; }
+.kingdom-stage {
+  height:max(390px,calc(100svh - 163px)); padding:12px 0 20px; display:grid;
+  grid-template-rows:auto minmax(0,1fr) 56px; justify-items:center;
+}
+.kingdom-prompt,.kingdom-foot {
+  display:flex; align-items:center; justify-content:center; gap:8px; z-index:1;
+  text-shadow:0 2px 9px #31234e99;
+}
+.kingdom-prompt h2 { margin:0; font-size:clamp(1.14rem,2vw,1.8rem); font-weight:450; line-height:1.25; }
+.kingdom-prompt p { margin:4px 0 0; color:#ffefd9; font-size:clamp(.85rem,1.35vw,1.02rem); font-weight:550; }
+.kingdom-prompt > svg { width:clamp(46px,5.4vw,68px); overflow:visible; filter:drop-shadow(0 0 12px #ffb66370); }
+.kingdom-foot { gap:16px; }
+.kingdom-guide,.kingdom-step,.kingdom-placement,.kingdom-foot button {
+  display:flex; align-items:center; justify-content:center; gap:10px;
+}
+.kingdom-foot button svg { width:19px; height:19px; }
+.kingdom-guide {
+  min-height:clamp(47px,5.4vw,68px); gap:clamp(9px,2vw,26px);
+  font:500 clamp(1.05rem,1.8vw,1.45rem)/1.18 var(--display);
+}
+.kingdom-step { gap:.44em; }
+.kingdom-step strong { font-weight:500; }
+.kingdom-step svg { width:1.4em; height:1.4em; stroke-width:2.15; }
+.kingdom-step[aria-current] { color:#ffe195; }
+.kingdom-step small { display:block; margin-top:2px; font:600 .7em var(--font-sans); letter-spacing:.025em; }
+.kingdom-then { color:#d2cdea; font-size:.72em; }
+.kingdom-placement {
+  background:#312955e3; border-radius:28px; border:1px solid #fff4; padding:3px 19px 3px 9px; gap:6px;
+  font:500 clamp(.86rem,1.25vw,1.04rem) var(--display);
+}
+.kingdom-placement svg { width:36px; flex:none; }
+/* Reset out of sight so the arrow only moves in the advertised direction. */
+@keyframes kingdom-signal {
+  0%,12%,100% { rotate:0deg; opacity:1; }
+  62%,74% { rotate:var(--turn); opacity:1; }
+  85% { rotate:var(--turn); opacity:0; }
+  86% { rotate:0deg; opacity:0; }
+}
+.kingdom-turn-mark {
+  position:absolute; top:0; left:50%; width:clamp(23px,10cqw,45px); aspect-ratio:1;
+  translate:-50% -50% 1cqw; border:.48cqw solid #ffdb78;
+  background:#34305e; color:#ffdf8f; box-shadow:0 0 2cqw #ffcf75b3;
+  display:grid; place-items:center; border-radius:50%; transition:opacity .15s;
+}
+.kingdom-turn-mark svg { width:72%; height:72%; stroke-width:2.6; }
+[data-phase=open] .kingdom-turn-mark svg { animation:kingdom-signal 1.8s ease-in-out infinite; }
+[data-direction=up] .kingdom-turn-mark { top:100%; }
+[data-phase=folding] .kingdom-turn-mark { opacity:0; }
+.kingdom-foot .kingdom-replay {
+  min-height:44px; font-weight:600; font-size:.93rem; background:#2c2b5dce;
+  border:1px solid #fff5; border-radius:9px; padding:8px 16px;
+}
+.kingdom-foot .kingdom-replay:hover { background:#443776; }
+
+/* The two rigid pages share a center hinge. Both angles also drive the
+   counter-rotation that keeps the miniature buildings facing the viewer. */
+@property --kingdom-fold { syntax:"<angle>"; inherits:true; initial-value:0deg; }
+@property --kingdom-turn { syntax:"<angle>"; inherits:true; initial-value:0deg; }
+.kingdom-table {
+  container-type:size; position:relative; width:100%; height:100%;
+  --tilt:34deg; --kingdom-fold:0deg; --kingdom-turn:0deg;
+  --across:calc(var(--dx)*50%); --along:calc(var(--dy)*50%);
+}
+.kingdom-table[data-axis=horizontal] { --tilt:45deg; }
+.kingdom-view {
+  position:absolute; width:min(44cqw,93cqh,475px); aspect-ratio:1;
+  top:47%; left:50%; translate:-50% -50%; container-type:inline-size;
+}
+[data-axis=horizontal] .kingdom-view { width:min(84cqw,57cqh,410px); top:46.5%; }
+.kingdom-board,.kingdom-pan,.kingdom-arm,.kingdom-terrace,.kingdom-floor,.kingdom-tile,.kingdom-stand {
+  transform-style:preserve-3d;
+}
+.kingdom-board,.kingdom-pan,.kingdom-arm,.kingdom-terrace,.kingdom-floor,.kingdom-stand {
+  position:absolute; inset:0;
+}
+.kingdom-board {
+  pointer-events:none; transform:perspective(650cqw) rotateX(var(--tilt));
+}
+.kingdom-terrace.town {
+  transform:translate(var(--across),var(--along));
+  --stone:#fff0d2; --vein:#dfb3a1; --wall:#cd8392; --shade:#81517d; --trim:#ffcfad;
+}
+.kingdom-arm {
+  transform:rotate3d(calc(-1 * var(--dy)),var(--dx),0,var(--kingdom-fold))
+    translate(calc(-1 * var(--across)),calc(-1 * var(--along)));
+}
+.kingdom-terrace.kingdom-glass {
+  transform:rotateZ(var(--kingdom-turn));
+  --stone:#abdce79e; --vein:#e3ffff96;
+}
+.kingdom-floor {
+  display:grid; grid-template:repeat(var(--count),1fr) / repeat(var(--count),1fr);
+  border:1.9cqw solid var(--stone); background:var(--vein);
+  outline:.32cqw solid #fff9e6; outline-offset:-.32cqw;
+}
+.kingdom-floor::after {
+  content:""; position:absolute; inset:-1.38cqw; pointer-events:none;
+  border:.26cqw solid var(--vein); box-shadow:0 0 0 .18cqw #fff9;
+}
+.kingdom-glass .kingdom-floor {
+  background:linear-gradient(125deg,#83eeed82,#7dcaf37a 55%,#57b6ec78);
+  border-color:#a0efecb0; outline-color:#defffa; box-shadow:inset 0 0 5cqw #c8fff866,0 0 2cqw #d1fff952;
+}
+.kingdom-glass .kingdom-floor::after {
+  background:linear-gradient(132deg,transparent 18%,#ffffff25 18% 27%,transparent 27% 30%,#ffffff20 30% 32%,transparent 32% 72%,#ffffff24 72% 77%,transparent 77%);
+}
+.kingdom-tile {
+  position:relative; min-height:0; min-width:0; padding:0; touch-action:manipulation;
+  border:.2cqw solid var(--vein); box-shadow:inset .42cqw .42cqw .12cqw #fff7;
+  background:linear-gradient(127deg,#fff5,transparent 65%,#9b5f9a10),var(--stone);
+}
+.kingdom-glass .kingdom-tile { background:#65e7dd16; box-shadow:inset 0 0 2cqw #ddffff66; }
+.kingdom-stand {
+  pointer-events:none; transform:rotateX(calc(-1 * var(--tilt))) translateZ(calc(32cqw / var(--count)));
+}
+.kingdom-glass .kingdom-stand {
+  transform:rotateZ(calc(-1 * var(--kingdom-turn)))
+    rotate3d(calc(-1 * var(--dy)),var(--dx),0,calc(-1 * var(--kingdom-fold)))
+    rotateX(calc(-1 * var(--tilt))) translateZ(calc(32cqw / var(--count)));
+}
+.kingdom-stand .kingdom-model {
+  position:absolute; left:50%; top:50%; width:84%; translate:-50% -66%; overflow:visible;
+}
+[data-axis=horizontal] .kingdom-stand .kingdom-model { width:72%; }
+.kingdom-tile:has(.kingdom-stand):is(div,.selected)::before {
+  content:""; position:absolute; inset:0; background:#523d8336;
+  clip-path:polygon(22% 59%,52% 41%,98% 61%,97% 76%,48% 79%);
+}
+.kingdom-glass .kingdom-tile:has(.kingdom-stand)::before { background:#3157916e; }
+button.kingdom-tile {
+  pointer-events:auto; display:grid; place-items:center; opacity:1;
+}
+button.kingdom-tile:disabled { pointer-events:none; }
+.kingdom-diamond {
+  pointer-events:none; width:21%; aspect-ratio:1; rotate:45deg; border:.55cqw solid #a56670;
+  display:grid; place-items:center; box-shadow:.3cqw .3cqw #fff9;
+}
+.kingdom-diamond::before { content:""; width:44%; height:44%; background:#a56670; }
+button.kingdom-tile .kingdom-stand { visibility:hidden; }
+button.kingdom-tile.selected,.kingdom-tile:focus-visible { background:#ffde86; }
+button.kingdom-tile.selected .kingdom-stand { visibility:visible; }
+.kingdom-tile.selected .kingdom-diamond { visibility:hidden; }
+.kingdom-tile:focus-visible { outline:.9cqw solid #6d4499; outline-offset:-1cqw; }
+@media (hover:hover) {
+  .kingdom-tile:enabled:hover { background:#ffe195; }
+  .kingdom-tile:enabled:hover .kingdom-stand { visibility:visible; opacity:.88; }
+  .kingdom-tile:enabled:hover .kingdom-diamond { visibility:hidden; }
+}
+.kingdom-arcade {
+  position:absolute; top:calc(100% - .14cqw); width:100%; left:0; pointer-events:none;
+  transform-origin:50% 0; transform:rotateX(-90deg);
+}
+[data-direction=up]:not([data-phase=settled]) .kingdom-arcade { visibility:hidden; }
+.kingdom-hinge {
+  position:absolute; left:48.72%; width:2.56%; top:-1.6%; height:103.2%; pointer-events:none;
+  display:flex; flex-direction:column; align-items:center; justify-content:space-around;
+  transform:translateZ(.7cqw); background:linear-gradient(90deg,#bb7057,#ffce73,#fff4aa,#bd6444);
+  box-shadow:0 0 0 .26cqw #ae654c,0 .48cqw 1.1cqw #853d57aa;
+}
+[data-axis=horizontal] .kingdom-hinge { transform:translateZ(.7cqw) rotateZ(90deg); }
+.kingdom-hinge i {
+  width:205%; height:17%; border-block:.76cqw solid #fff1aa;
+  background:linear-gradient(90deg,#c56e39,#ffd774 25%,#fffbba 45%,#ffb544 66%,#c6643f);
+  box-shadow:0 .7cqw #9d595a,0 0 0 .3cqw #c78040;
+}
+.kingdom-hinge::before,.kingdom-hinge::after {
+  content:""; position:absolute; width:164%; aspect-ratio:1; background:#fff397;
+  border:.5cqw solid #fbb34a; transform:rotate(45deg); box-shadow:.48cqw .48cqw #ae654e;
+}
+.kingdom-hinge::before { top:-1%; }
+.kingdom-hinge::after { bottom:-1%; }
+
+/* The turn happens in the glass plane, before the reflection about the hinge. */
+.kingdom-table[data-phase=turning] { animation:kingdom-turn var(--turn-time) ease-in-out both; }
+.kingdom-table[data-phase=folding] { --kingdom-turn:var(--turn); animation:kingdom-close var(--fold-time) cubic-bezier(.45,0,.28,1) both; }
+[data-phase=turning] .kingdom-arm { animation:kingdom-lift var(--turn-time) ease-in-out both; }
+[data-phase=folding] .kingdom-board { animation:kingdom-retreat var(--fold-time) ease-in-out both; }
+.kingdom-table[data-phase=settled] {
+  --kingdom-turn:var(--turn); --kingdom-fold:180deg; --tilt:32deg;
+}
+[data-phase=settled] .kingdom-view { width:min(80cqw,91cqh,510px); top:46%; }
+[data-phase=settled] .kingdom-pan {
+  transform:translate(calc(-1 * var(--across)),calc(-1 * var(--along)));
+}
+[data-phase=settled] .kingdom-view,[data-phase=settled] .kingdom-pan,
+[data-phase=settled] .kingdom-board,[data-phase=settled] .kingdom-stand {
+  transition:transform .38s ease-out, width .38s ease-out, top .38s ease-out;
+}
+[data-phase=settled] .kingdom-glass { transform:rotateZ(var(--kingdom-turn)) translateZ(-.5cqw); }
+[data-phase=settled] .kingdom-glass .kingdom-floor {
+  background:#9ffff817; border-color:#bafff5c4; box-shadow:inset 0 0 4cqw #d9fff780;
+}
+/* When the glass lands, let the paved paths meet across the old tile seams. */
+[data-phase=settled] .town .kingdom-floor {
+  background:#9dd6b6; border-color:#ffedc0;
+}
+[data-phase=settled] .town .kingdom-tile {
+  border:0; box-shadow:none; background:linear-gradient(130deg,#c8e8ae,#a6dab0);
+}
+[data-phase=settled] .town .kingdom-tile[data-arrival=true] { background:linear-gradient(130deg,#a0dfc6,#76ceb8); }
+[data-phase=settled] .town .kingdom-tile.fit {
+  background:radial-gradient(#fffaba,#ffd062 56%,#fbb44b); box-shadow:inset 0 0 0 .58cqw #ffffc7;
+}
+[data-phase=settled] .town .kingdom-tile.collision {
+  background:#ff7769; box-shadow:inset 0 0 0 .8cqw #ce3c52;
+}
+.kingdom-paths {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+}
+.kingdom-tile:is(.fit,.collision) .kingdom-paths { opacity:.52; }
+[data-phase=settled] .kingdom-stand .kingdom-model { width:88%; }
+[data-phase=settled] .fit .kingdom-model { filter:drop-shadow(0 0 1.8cqw #fff9ac); }
+[data-phase=settled] .collision .kingdom-model { width:62%; left:27%; }
+[data-phase=settled] .collision .kingdom-model + .kingdom-model { left:74%; }
+.kingdom-garden {
+  position:absolute; inset:21%; rotate:45deg; background:#6dc6ce; border:.7cqw solid #fffae6;
+  box-shadow:inset .55cqw .55cqw #2491ad69;
+}
+.kingdom-garden::after { content:""; position:absolute; inset:31%; border:.35cqw solid #edfffe; background:#b0fae7; }
+/* One continuous base shows which grid cells belong to a single building. */
+.kingdom-estate,.bridge-end {
+  position:absolute; inset:0; transform-style:preserve-3d; pointer-events:none;
+}
+.kingdom-estate { transform:translateZ(.45cqw); }
+.kingdom-estate .estate-plan { position:absolute; inset:0; width:100%; height:100%; }
+.kingdom-estate.bridge .kingdom-model { width:76%; }
+.kingdom-estate.palace .kingdom-model { width:89%; translate:-50% -59% calc(10cqw / var(--count)); }
+[data-axis=horizontal] .kingdom-estate.palace .kingdom-model { width:79%; }
+.kingdom-tile.collision[data-estate] .kingdom-stand {
+  background:#d54852cd; border:.8cqw solid #ff9a89; border-radius:12%;
+  /* Clear even the near face of a palace when the back row is blocked. */
+  transform:rotateX(calc(-1 * var(--tilt))) translateZ(calc(80cqw / var(--count)));
+  inset:10%;
+}
+.kingdom-tile.collision[data-estate] .kingdom-model { left:50%; top:62%; width:76%; }
+.kingdom-burst { position:absolute; inset:50% auto auto 50%; pointer-events:none; }
+.kingdom-burst i {
+  position:absolute; width:1.5cqw; aspect-ratio:1; background:#fffaaa; opacity:0;
+  box-shadow:0 0 1.5cqw #ffb42b; animation:kingdom-sparks .78s .25s ease-out;
+}
+@keyframes kingdom-turn { from { --kingdom-turn:0deg; } to { --kingdom-turn:var(--turn); } }
+@keyframes kingdom-close { from { --kingdom-fold:0deg; } to { --kingdom-fold:180deg; } }
+@keyframes kingdom-lift { 25%,75% { translate:0 0 4cqw; scale:.84; } 50% { translate:0 0 6cqw; scale:.73; } }
+@keyframes kingdom-retreat {
+  0%,100% { transform:perspective(650cqw) rotateX(var(--tilt)) scale3d(1,1,1); }
+  33%,67% { transform:perspective(820cqw) rotateX(12deg) scale3d(.66,.66,.66); }
+}
+@keyframes kingdom-sparks {
+  from { opacity:1; transform:rotate(var(--angle)) translateX(15cqw) rotate(45deg); }
+  to { opacity:0; transform:rotate(var(--angle)) translateX(var(--reach)) rotate(185deg) scale(.45); }
+}
+@media(max-width:760px) {
+  .game-pack-and-fold .game-hud { width:92%; }
+  .kingdom-stage { height:calc(100svh - 130px); padding:16px 0 22px; }
+  .kingdom-table { --tilt:26deg; }
+  .kingdom-table[data-axis=horizontal] { --tilt:34deg; }
+  [data-axis=horizontal]:not([data-phase=settled]) .kingdom-view { width:min(81cqw,51cqh); }
+  .kingdom-stand .kingdom-model { width:91%; }
+  .kingdom-moon { top:138px; right:4%; width:min(15vw,105px); }
+  .kingdom-stars { mask-image:linear-gradient(transparent 210px,black 270px,transparent 90%); }
+  .kingdom-peaks { top:17%; height:83%; }
+  .kingdom-sky { background:linear-gradient(#262454,#554f93 38%,#ae7bbb 53%,#ffc8ac 70%,#cba9da); }
+  .kingdom-west { width:40vw; bottom:1%; }
+  .kingdom-east { width:32vw; bottom:5%; }
+  .kingdom-diamond { width:26%; border-width:.7cqw; }
+  .kingdom-foot,.kingdom-foot button { gap:6px; }
+  .kingdom-guide { font-size:clamp(.96rem,4.1vw,1.15rem); }
+  .kingdom-foot button svg { width:16px; }
+  .kingdom-foot .kingdom-replay,.kingdom-foot .btn { padding-inline:12px; font-size:.84rem; }
+}
+@media (max-width:550px) {
+  .kingdom-stage { padding-top:clamp(12px,10svh - 41px,62px); padding-bottom:clamp(18px,11svh - 44px,65px); }
+  .kingdom-moon { width:9vw; top:130px; right:3%; }
+  .kingdom-prompt p { max-width:230px; text-wrap:balance; }
+  .kingdom-step small { font-size:.79em; }
+}
+@media(max-height:560px) {
+  .game-pack-and-fold.playing .play-header { padding-block:3px; }
+  .game-pack-and-fold.playing .play-title strong { font-size:1rem; }
+  .game-pack-and-fold.playing .play-title span { display:none; }
+  .game-pack-and-fold .game-hud { padding-block:5px; width:64%; }
+  .game-pack-and-fold .hud-item { flex-direction:row; gap:8px; }
+  .game-pack-and-fold .hud-val { font-size:.96rem; margin:0; }
+  .kingdom-stage { height:calc(100svh - 86px); padding:4px 0 8px; grid-template-rows:auto 1fr 42px; }
+  .kingdom-prompt > svg { width:38px; }
+  .kingdom-prompt h2 { font-size:1rem; }
+  .kingdom-prompt p { font-size:.76rem; margin:0; }
+  .kingdom-moon { top:21%; width:10vw; }
+  .kingdom-peaks { top:7%; height:93%; }
+  .kingdom-foot .kingdom-replay,.kingdom-foot .btn { min-height:34px; padding-block:4px; font-size:.8rem; }
+  .kingdom-guide { min-height:38px; font-size:1rem; }
+  .kingdom-placement svg { width:29px; }
+}
+@media(min-width:520px) and (max-height:560px) {
+  .game-pack-and-fold.playing .kingdom {
+    display:grid; grid-template-columns:40% 60%; grid-template-rows:auto auto auto;
+    align-content:center; align-items:center; height:calc(100svh - 49px);
+  }
+  .kingdom-stage { display:contents; }
+  .game-pack-and-fold .game-hud {
+    grid-area:1/1; width:94%; padding-block:7px; gap:0; margin:0 auto 14px;
+  }
+  .game-pack-and-fold .hud-item { flex-direction:column; gap:2px; padding:0; }
+  .game-pack-and-fold .hud-label { font-size:.55rem; }
+  .kingdom-prompt { grid-area:2/1; flex-direction:column; gap:4px; text-align:center; }
+  .kingdom-prompt > svg { width:44px; }
+  .kingdom-foot { grid-area:3/1; margin-top:14px; flex-wrap:wrap; gap:6px; min-height:44px; }
+  .kingdom-foot .btn,.kingdom-foot .kingdom-replay { font-size:.77rem; padding:4px 9px; }
+  .kingdom-guide { flex-direction:column; gap:4px; }
+  .kingdom-placement { text-align:left; padding-right:9px; width:94%; }
+  .kingdom-table { grid-area:1/2/4/3; height:calc(100svh - 55px); --tilt:26deg; }
+  .kingdom-table[data-axis=horizontal] { --tilt:32deg; }
+  .kingdom-table[data-axis=horizontal]:not([data-phase=settled]) .kingdom-view {
+    width:min(78cqw,51cqh); top:46%;
+  }
+  .kingdom-west,.kingdom-east { width:19vw; bottom:0; opacity:.35; }
+  .kingdom-sky { background:linear-gradient(#292754,#58559e 60%,#f3aeb3); }
+  .kingdom-sky::after {
+    content:""; position:absolute; inset:0; background:linear-gradient(90deg,#292054c4 23%,transparent 52%);
+  }
+  .kingdom-moon { top:18%; right:4%; }
+}

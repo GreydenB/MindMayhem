@@ -1,3 +1,4 @@
+import { GAME_MAP } from './categories';
 import { BrainProfile, LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
 
 const ACTIVE_USER_KEY = 'mindmayhem_active_user_v2';
@@ -31,10 +32,8 @@ const LEGACY_GAME_ID_MAP: Record<string, string> = {
   'memory-match': 'shadow-trail',
   'memory-matrix': 'tricks-recall',
   'memory-serves': 'bellhop-tally',
-  'pinball-recall': 'ricochet',
   'tidal-treasures': 'low-tide',
   'whats-my-name': 'roll-call',
-  'feeling-the-beat': 'pulseline',
   'lost-in-migration': 'vanguard',
   'playing-koi': 'pond-watch',
   skyrise: 'monolith',
@@ -52,13 +51,16 @@ export function migrateGameId(id: string): string {
 }
 
 function migrateRecords(records: PlayRecord[]): PlayRecord[] {
-  return records.map((r) => ({ ...r, gameId: migrateGameId(r.gameId) }));
+  return records
+    .map((r) => ({ ...r, gameId: migrateGameId(r.gameId) }))
+    .filter((r) => Object.hasOwn(GAME_MAP, r.gameId));
 }
 
 function migrateTiers(tiers: Record<string, number>): Record<string, number> {
   const out: Record<string, number> = {};
   for (const [k, v] of Object.entries(tiers)) {
     const nk = migrateGameId(k);
+    if (!Object.hasOwn(GAME_MAP, nk)) continue;
     out[nk] = Math.max(out[nk] ?? 1, v);
   }
   return out;
