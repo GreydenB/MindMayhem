@@ -9,6 +9,7 @@ import { directions, generateKingdom, type Kingdom, type Terrace } from './kingd
 const DURATION = 45;
 const TURN_MS = 850;
 const FOLD_MS = 840;
+const RESULT_MS = 1050;
 const arrows = { left: ArrowLeft, right: ArrowRight, up: ArrowUp, down: ArrowDown };
 type Fold = { tile: number; safe: boolean; phase: 'turning' | 'folding' | 'settled' };
 
@@ -144,7 +145,6 @@ export function FoldedKingdom({ initialTier, onFinish }: GameProps) {
   const [board, setBoard] = useState(() => generateKingdom(initialTier));
   const [score, setScore] = useState(0);
   const [fold, setFold] = useState<Fold | null>(null);
-  const [replay, setReplay] = useState(0);
   const times = useRef<number[]>([]);
   const shownAt = useRef(performance.now());
   const finished = useRef(false);
@@ -168,35 +168,35 @@ export function FoldedKingdom({ initialTier, onFinish }: GameProps) {
         { label: 'Collisions', value: String(total - correct) },
       ],
     });
-  }, !fold);
+  });
 
-  const nextButton = useRef<HTMLButtonElement>(null);
   const game = useRef<HTMLDivElement>(null);
   const settled = fold?.phase === 'settled';
 
   useEffect(() => {
     if (!fold) return;
-    if (fold.phase === 'settled') {
-      nextButton.current?.focus({ preventScroll: true });
-      return;
-    }
-    const turning = fold.phase === 'turning';
+    const delay = { turning: TURN_MS, folding: FOLD_MS, settled: RESULT_MS }[fold.phase];
     const id = window.setTimeout(() => {
-      setFold({ ...fold, phase: turning ? 'folding' : 'settled' });
-    }, turning ? TURN_MS : FOLD_MS);
+      if (finished.current) return;
+      if (fold.phase !== 'settled') {
+        setFold({ ...fold, phase: fold.phase === 'turning' ? 'folding' : 'settled' });
+        return;
+      }
+      setLevel(level + 1);
+      setBoard(generateKingdom(level + 1));
+      setFold(null);
+      shownAt.current = performance.now();
+      if (document.activeElement === document.body) game.current?.focus({ preventScroll: true });
+    }, delay);
     return () => window.clearTimeout(id);
-  }, [fold]);
-
-  const animate = useCallback((tile: number, safe: boolean) => {
-    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    setFold({ tile, safe, phase: reduced ? 'settled' : board.turn ? 'turning' : 'folding' });
-  }, [board.turn]);
+  }, [fold, level]);
 
   const place = useCallback((tile: number) => {
     if (finished.current || fold || board.town[tile]) return;
     times.current.push(performance.now() - shownAt.current);
     const safe = !board.landed[tile];
-    animate(tile, safe);
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    setFold({ tile, safe, phase: reduced ? 'settled' : board.turn ? 'turning' : 'folding' });
     if (safe) {
       sound.correct();
       solved.current++;
@@ -204,23 +204,12 @@ export function FoldedKingdom({ initialTier, onFinish }: GameProps) {
     } else {
       sound.wrong();
     }
-  }, [animate, board, fold, points]);
-
-  const advance = () => {
-    if (!fold || !settled) return;
-    if (fold.safe) {
-      setLevel(level + 1);
-      setBoard(generateKingdom(level + 1));
-    }
-    setFold(null);
-    shownAt.current = performance.now();
-    game.current?.focus({ preventScroll: true });
-  };
+  }, [board, fold, points]);
 
   return <div className="kingdom" ref={game} tabIndex={-1}>
     <div className="game-hud">
       <div className="hud-item">
-        <span className="hud-label">{fold ? 'Paused' : 'Time'}</span>
+        <span className="hud-label">Time</span>
         <span className="hud-val">{timeLeft.toFixed(1)}s</span>
       </div>
       <div className="hud-item">
@@ -243,17 +232,9 @@ export function FoldedKingdom({ initialTier, onFinish }: GameProps) {
           </div>
         </> : <MoveGuide board={board} phase={fold?.phase}/>}
       </div>
-      <KingdomBoard key={replay} board={board} fold={fold} onPlace={place}/>
+      <KingdomBoard board={board} fold={fold} onPlace={place}/>
       <div className="kingdom-foot">
-        {settled ? <>
-          <button className="kingdom-replay" onClick={() => {
-            setReplay(n => n + 1);
-            animate(fold.tile, fold.safe);
-          }}><RotateCcw/>Replay fold</button>
-          <button className="btn btn-primary" ref={nextButton} onClick={advance}>
-            {fold.safe ? 'Next kingdom' : 'Try again'}<ArrowRight/>
-          </button>
-        </> : <div className="kingdom-placement">
+        {settled ? 'Next kingdom…' : <div className="kingdom-placement">
           <Miniature kind="pavilion"/>
           {fold ? (fold.phase === 'turning' ? 'Turning the glass…' : 'Folding the glass…')
             : `Choose a diamond on the ${directions[board.direction].town}.`}

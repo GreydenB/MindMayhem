@@ -41,11 +41,9 @@
 .kingdom-prompt h2 { margin:0; font-size:clamp(1.14rem,2vw,1.8rem); font-weight:450; line-height:1.25; }
 .kingdom-prompt p { margin:4px 0 0; color:#ffefd9; font-size:clamp(.85rem,1.35vw,1.02rem); font-weight:550; }
 .kingdom-prompt > svg { width:clamp(46px,5.4vw,68px); overflow:visible; filter:drop-shadow(0 0 12px #ffb66370); }
-.kingdom-foot { gap:16px; }
-.kingdom-guide,.kingdom-step,.kingdom-placement,.kingdom-foot button {
+.kingdom-guide,.kingdom-step,.kingdom-placement {
   display:flex; align-items:center; justify-content:center; gap:10px;
 }
-.kingdom-foot button svg { width:19px; height:19px; }
 .kingdom-guide {
   min-height:clamp(47px,5.4vw,68px); gap:clamp(9px,2vw,26px);
   font:500 clamp(1.05rem,1.8vw,1.45rem)/1.18 var(--display);
@@ -78,11 +76,6 @@
 [data-phase=open] .kingdom-turn-mark svg { animation:kingdom-signal 1.8s ease-in-out infinite; }
 [data-direction=up] .kingdom-turn-mark { top:100%; }
 [data-phase=folding] .kingdom-turn-mark { opacity:0; }
-.kingdom-foot .kingdom-replay {
-  min-height:44px; font-weight:600; font-size:.93rem; background:#2c2b5dce;
-  border:1px solid #fff5; border-radius:9px; padding:8px 16px;
-}
-.kingdom-foot .kingdom-replay:hover { background:#443776; }
 
 /* The two rigid pages share a center hinge. Both angles also drive the
    counter-rotation that keeps the miniature buildings facing the viewer. */
@@ -295,10 +288,7 @@ button.kingdom-tile.selected .kingdom-stand { visibility:visible; }
   .kingdom-west { width:40vw; bottom:1%; }
   .kingdom-east { width:32vw; bottom:5%; }
   .kingdom-diamond { width:26%; border-width:.7cqw; }
-  .kingdom-foot,.kingdom-foot button { gap:6px; }
   .kingdom-guide { font-size:clamp(.96rem,4.1vw,1.15rem); }
-  .kingdom-foot button svg { width:16px; }
-  .kingdom-foot .kingdom-replay,.kingdom-foot .btn { padding-inline:12px; font-size:.84rem; }
 }
 @media (max-width:550px) {
   .kingdom-stage { padding-top:clamp(12px,10svh - 41px,62px); padding-bottom:clamp(18px,11svh - 44px,65px); }
@@ -319,7 +309,6 @@ button.kingdom-tile.selected .kingdom-stand { visibility:visible; }
   .kingdom-prompt p { font-size:.76rem; margin:0; }
   .kingdom-moon { top:21%; width:10vw; }
   .kingdom-peaks { top:7%; height:93%; }
-  .kingdom-foot .kingdom-replay,.kingdom-foot .btn { min-height:34px; padding-block:4px; font-size:.8rem; }
   .kingdom-guide { min-height:38px; font-size:1rem; }
   .kingdom-placement svg { width:29px; }
 }
@@ -336,8 +325,7 @@ button.kingdom-tile.selected .kingdom-stand { visibility:visible; }
   .game-pack-and-fold .hud-label { font-size:.55rem; }
   .kingdom-prompt { grid-area:2/1; flex-direction:column; gap:4px; text-align:center; }
   .kingdom-prompt > svg { width:44px; }
-  .kingdom-foot { grid-area:3/1; margin-top:14px; flex-wrap:wrap; gap:6px; min-height:44px; }
-  .kingdom-foot .btn,.kingdom-foot .kingdom-replay { font-size:.77rem; padding:4px 9px; }
+  .kingdom-foot { grid-area:3/1; margin-top:14px; min-height:44px; }
   .kingdom-guide { flex-direction:column; gap:4px; }
   .kingdom-placement { text-align:left; padding-right:9px; width:94%; }
   .kingdom-table { grid-area:1/2/4/3; height:calc(100svh - 55px); --tilt:26deg; }

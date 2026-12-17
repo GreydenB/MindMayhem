@@ -231,7 +231,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Picture the glass folding over the town. If you see 90° or 180°, turn it in the direction shown first.',
       'Bridges span 2×1 tiles and palaces span 2×2. Pick a diamond that will stay clear.',
-      'Inspect the folded town or replay the move. The clock pauses until you continue.',
+      'You get one choice per kingdom. The next kingdom opens automatically while the clock keeps running.',
     ],
     controls: 'Click or tap a diamond to place the pavilion.',
     durationLabel: '45 seconds',
