@@ -3,9 +3,32 @@
   width: min(99%, 54svh, 495px);
   aspect-ratio: 1;
   grid-template: repeat(3, 1fr) / repeat(3, 1fr);
-  border-radius: 30%;
+  border-radius: 27%;
   background: #19243e;
-  border: 6px solid #394563;
+  border: 5px double #f2d4989e;
+  box-shadow:
+    0 0 0 5px #394563,
+    0 10px #242744,
+    0 12px 35px #111a4259;
+}
+.light-panel::before {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  rotate: 45deg;
+  border: 2px solid #92bde035;
+  box-shadow:
+    inset 0 0 0 8px #19243e,
+    inset 0 0 0 9px #92bde029;
+}
+.light-panel::after {
+  content: '';
+  position: absolute;
+  inset: 46%;
+  rotate: 45deg;
+  background: conic-gradient(#ac9a82 25%, #6d6772 0 50%, #998179 0 75%, #ffecbc 0);
+  outline: 1px solid #efc8a37a;
+  outline-offset: 5px;
 }
 .light-panel button {
   display: grid;
@@ -26,6 +49,8 @@
   grid-area: 2/1;
 }
 .light-panel i {
+  position: relative;
+  overflow: hidden;
   border-radius: 50%;
   aspect-ratio: 1;
   box-shadow:
@@ -33,6 +58,23 @@
     inset 0 2px #ffffff42,
     0 6px 9px #061631;
   animation: signal-pop 0.1s;
+}
+/* Keep the same relative facet area on every size and both color modes. */
+.light-panel i::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: conic-gradient(
+    from 22deg at 53% 58%,
+    #fff1 0 10%,
+    transparent 10% 20%,
+    #1e17371c 20% 36%,
+    #28214424 36% 50%,
+    transparent 50% 72%,
+    #fff2 72% 84%,
+    #fff1 84%
+  );
+  mask: radial-gradient(transparent 47%, black 48%);
 }
 .arena .light-panel button:hover {
   filter: none;

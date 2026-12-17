@@ -18,6 +18,25 @@
   content:""; position:absolute; inset:0;
   background:linear-gradient(#14254963, transparent 33%, transparent 80%,#1928572b);
 }
+.daybreak {
+  position:absolute;inset:0;opacity:.36;
+  background:linear-gradient(126deg,transparent 24%,#fff3 24.1%,transparent 44%),
+    linear-gradient(126deg,transparent 26%,#fff1 26.1%,transparent 31%);
+}
+.land-moon .daybreak,.game-bellhop-tally .daybreak{display:none}
+.far-spires {
+  position:absolute;right:-1%;top:52%;transform:scaleX(-1) translateY(-100%);
+  opacity:.44;width:min(29%,45svh);
+}
+.land-river .far-spires{top:43%}
+.land-temple .far-spires {left:-2%;transform:translateY(-100%);}
+.land-moon .sky-wisp,.land-moon .far-spires{display:none}
+.land-moon .motes i,.land-arcade .motes i {box-shadow:0 0 7px #ffe598;}
+.land-temple .sun-disc,.land-town .sun-disc {left:auto;right:18%;top:26%;}
+.land-temple .sun-disc {outline:1px solid #fff9ca87;outline-offset:12px;}
+.land-garden .bank,.land-town .bank {bottom:-3%;}
+.land-temple .east,.land-river .east,.land-garden .east,.land-harbor .east {bottom:1%;width:min(30%,48vh);}
+.land-ice .bank {filter:saturate(.78) brightness(1.16)}
 .horizon { position:absolute; top:18%; width:100%; height:38%; }
 .lake {
   position:absolute; inset:52% 0 0;
@@ -37,7 +56,7 @@
 .east { right:-1%; bottom:14%; width:min(24%,40vh); }
 .pennant { transform-origin:left; transform-box:fill-box; animation:flag 4s ease-in-out infinite alternate; }
 .sky-wisp {
-  position:absolute; width:min(13vw,220px); height:6px; border-radius:50%;
+  position:absolute; width:min(11vw,220px); height:4px; border-radius:50%;opacity:.62;
   background:#fff8ee6b; box-shadow:30px -6px 1px -1px #fff5, -42px 7px 0 -2px #fff5;
   animation:clouds 34s linear infinite alternate;
 }
@@ -69,7 +88,7 @@
 }
 .land-river .sky-wisp:nth-last-child(4) {display:none;}
 .land-ice .bank { bottom:8%; }
-.land-garden .lake i,.land-rail .lake i { height:4px; max-width:4px; transform:rotate(45deg); }
+.land-garden .lake i { height:4px; max-width:4px; transform:rotate(45deg); }
 @keyframes clouds { to { translate:10vw; } }
 @keyframes current { 0%,100% {opacity:.08;translate:-20px} 50% {opacity:.84;translate:20px} }
 @keyframes drift { from {opacity:0; transform:translateY(40px) rotate(45deg)} 45%{opacity:.7} to{opacity:0;transform:translateY(-65px) rotate(135deg)} }
@@ -204,6 +223,9 @@
   .theater-page .btn {font-size:.85rem; padding:9px 13px;}
   .theater-page .btn-sm {font-size:.78rem; padding:8px 10px;}
   .land-arcade .west {width:40%;}
+  .landscape .bank {opacity:.74}
+  .landscape .bank.east {width:34%;bottom:-1%;}
+  .landscape .sky-wisp {opacity:.38;}
   .sun-disc {width:65px; left:6%; }
 }
 @media(prefers-reduced-motion:reduce) {

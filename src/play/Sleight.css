@@ -1,79 +1,160 @@
-.sleight .host {
-  height: min(25svh, 205px);
-  margin-bottom: -4svh;
+.theater-page.game-bellhop-tally .landscape {
+  background: radial-gradient(ellipse at 50% 48%, #443880 0%, #231944 55%, #100e26 96%);
 }
-.sleight .host g {
-  animation: signal-pop 0.2s;
+.game-bellhop-tally .sun-disc {
+  background: transparent;
+  box-shadow: inset 13px -4px #fff0be;
+  top: 18%;
+  left: 12%;
+  rotate: 24deg;
+}
+.game-bellhop-tally .horizon,
+.game-bellhop-tally .sky-wisp {
+  display: none;
+}
+.game-bellhop-tally .lake {
+  background: linear-gradient(180deg, #6a54a61f, #160f34);
+  top: 66%;
+}
+.game-bellhop-tally .bank {
+  filter: hue-rotate(256deg) saturate(0.65);
+  opacity: 0.47;
+}
+.game-bellhop-tally .motes i {
+  background: #ffd992;
+  box-shadow: 0 0 6px #ffcf6f;
 }
 .magic-table {
-  width: min(100%, 62svh, 480px);
+  width: min(100%, 63svh, 590px);
+  aspect-ratio: 600/480;
   position: relative;
-  aspect-ratio: 2.4;
-  background: linear-gradient(158deg, #753d73, #39224f);
-  border: 4px solid #f6bf83;
-  border-radius: 30%;
-  box-shadow: 0 10px #3e2555;
+  margin-top: min(5svh, 38px);
+  isolation: isolate;
+}
+.illusion-set,
+.magic-transfer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.magic-table .host {
+  width: 47%;
+  position: absolute;
+  top: -4%;
+  left: 26.5%;
+  z-index: 1;
+  filter: drop-shadow(0 5px 9px #21123d70);
+}
+.host-signal {
+  animation: signal-pop 0.23s ease-out;
 }
 .arena .magic-table button {
   position: absolute;
-  bottom: 7%;
-  width: 25%;
-  opacity: 1;
-  transition: left 0.54s ease-in-out;
-  filter: drop-shadow(0 8px 1px #1c0e3a80);
+  top: 55%;
+  width: 27%;
+  padding: 0;
+  background: none;
+  filter: drop-shadow(0 7px 6px #11082677);
+  transition:
+    left 0.54s ease-in-out,
+    opacity 0.23s,
+    filter 0.14s;
 }
-.magic-table button:first-child {
-  z-index: 1;
+.arena .magic-table button svg {
+  width: 100%;
 }
-.magic-table button span {
-  position: absolute;
-  bottom: 96%;
-  left: -8%;
-  width: 116%;
-  display: flex;
-  justify-content: center;
-  gap: 2%;
-  flex-wrap: wrap;
+.arena .magic-table button[data-lit='true'] {
+  filter: drop-shadow(0 0 10px #e3d5ff8c);
 }
-.magic-table i {
-  width: 18%;
-  aspect-ratio: 1;
-  border-radius: 50%;
-  box-shadow: inset -4px -5px #20104354;
-  background-image: radial-gradient(circle at 32% 24%, #fff9 9%, transparent 18%);
+.arena .magic-table button:enabled:hover {
+  filter: brightness(1.25) drop-shadow(0 0 9px #ffcc8866);
 }
-.adding {
-  animation: drop-batch 1.64s both;
+.magic-answer {
+  height: 50px;
+  width: min(95%, 360px);
 }
-.taking {
-  animation: drop-batch 1.4s reverse both;
+.magic-answer .choices {
+  height: 100%;
 }
-@keyframes drop-batch {
+.magic-transfer {
+  z-index: 4;
+}
+.magic-transfer .illusion-ball {
+  transform: translate(var(--x), var(--y));
+  animation: illusion-arrive 1.44s both;
+}
+.magic-transfer[data-flow='out'] .illusion-ball {
+  animation: illusion-leave 1.38s both;
+}
+.magic-transfer .magic-flare {
+  filter: blur(6px);
+  animation: flare-light 0.72s ease-in-out infinite alternate;
+}
+.magic-flow {
+  filter: drop-shadow(0 2px 4px #c48d46);
+}
+@keyframes illusion-arrive {
   0% {
-    translate: 0 -16px;
+    transform: translate(var(--x), calc(var(--y) - 24px)) scale(0.24);
+    opacity: 0;
   }
-  70% {
-    translate: 0 0;
+  14%,
+  61% {
+    transform: translate(var(--x), var(--y));
+    opacity: 1;
+  }
+  91% {
+    transform: translate(0, 4px) scale(0.76);
+    opacity: 1;
   }
   100% {
-    translate: 0 150%;
+    transform: translate(0, 8px) scale(0.14);
     opacity: 0;
   }
 }
-.magic-answer {
-  width: min(360px, 95%);
-  height: 52px;
+@keyframes illusion-leave {
+  0% {
+    transform: translate(0, 4px) scale(0.2);
+    opacity: 0;
+  }
+  9% {
+    opacity: 1;
+  }
+  36%,
+  88% {
+    transform: translate(var(--x), var(--y));
+    opacity: 1;
+  }
+  100% {
+    transform: translate(var(--x), calc(var(--y) - 22px)) scale(0.6);
+    opacity: 0;
+  }
 }
-.sleight .arena-scene {
-  background: linear-gradient(100deg, #2a174896 8%, transparent 8% 88%, #2a174896 88%);
-  border-radius: 22px;
+@keyframes flare-light {
+  from {
+    opacity: 0.4;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .magic-table {
+    width: min(100%, calc((100svh - 147px) * 1.25));
+    margin-top: 14px;
+  }
+  .sleight .arena-scene {
+    gap: 6px;
+  }
 }
 @media (prefers-reduced-motion: reduce) {
   .sleight .magic-table button {
     transition: left 0.48s linear !important;
   }
-  .magic-table .adding,
-  .magic-table .taking {
+  .magic-transfer .illusion-ball,
+  .magic-transfer .magic-flare {
     animation: none !important;
   }
 }

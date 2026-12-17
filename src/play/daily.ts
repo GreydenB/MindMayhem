@@ -1,7 +1,9 @@
 import { CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
-export const version = '1.1';
+const rulesVersion = 3,
+  scoringVersion = 1;
+export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
@@ -48,7 +50,7 @@ export function manifest(date: string): Manifest {
     const level = lo + random(key + id + '|difficulty').int(hi - lo + 1);
     return { category, id, level, seed: key + id + '|puzzle', target };
   });
-  return { date, rulesVersion: 1, scoringVersion: 1, slots };
+  return { date, rulesVersion, scoringVersion, slots };
 }
 export function normalize(slot: Slot, result: GameSessionOutput) {
   const factor = Math.min(1, Math.max(0, result.accuracy));

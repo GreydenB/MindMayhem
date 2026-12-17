@@ -2,7 +2,15 @@
 
 Each UTC calendar day has one edition for all players. Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
 
-## Edition 1.1
+## Edition 3.1
+
+Race Line draws each formation from the slot seed and trial index. Arrow keys and swipes share direction codes 0 through 3 in clockwise order from up. Jester’s Gambit records those same directions, `wait`, `undo`, and `clear` as edits. Only `execute` starts the patrol clock. A checkpoint restores the draft or advances playback to the server’s elapsed time.
+
+## Edition 2.1
+
+Rune Forge uses the existing `reasonable` slot and score target. Each of three levels raises the rule tier by one up to Expert. Expert draws use a seeded shuffle without replacement. The opening evidence and subsequent pairs use separate per-level streams. An answer records `yes` or `no`, and every rule reveal waits for a `continue` event, including the last reveal. The server reconstructs the experiment log from the seed and input stream.
+
+Schedule the cutover at UTC midnight, before the next manifest is created. Existing results stay visible. If deployments overlap, unchanged games can finish against their frozen manifest. Jester’s Gambit and Race Line require edition 3.1. Rune Forge, Tea Cups and Order Up require at least 2.1. These checks prevent replaying old inputs against a different puzzle or control scheme.
 
 The server inserts the first manifest for the UTC date in `mm_daily`. Concurrent requests read back the winner. The manifest stores the ordered categories, IDs, levels, puzzle seeds, score targets and both version numbers. The API sends the puzzle seed only on start. A new edition of the rules or scoring needs a new version and an overlapping compatibility window for the existing daily manifest. Switch versions at UTC rollover or retain both handlers.
 

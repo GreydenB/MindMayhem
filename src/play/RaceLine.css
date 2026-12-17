@@ -1,50 +1,128 @@
-.raceway {
+.race-gesture {
   width: 100%;
-  padding: clamp(24px, 8svh, 70px) 0;
-  background:
-    repeating-linear-gradient(90deg, #fff6cd 0 22px, #ff7766 22px 44px) top / 100% 10px no-repeat,
-    repeating-linear-gradient(90deg, #fff6cd 0 22px, #ff7766 22px 44px) bottom / 100% 10px no-repeat,
-    linear-gradient(125deg, #343857 20%, #424962 20% 78%, #343857 78%);
-  border-block: 6px solid #a6dfbc;
-  box-shadow:
-    0 12px #206775,
-    0 19px 26px #15143245;
-  touch-action: none;
-  position: relative;
-}
-.raceway:before,
-.raceway:after {
-  content: '';
-  position: absolute;
-  inset: 12% 0 auto;
-  height: 3px;
-  background: repeating-linear-gradient(90deg, #fff7 0 30px, transparent 30px 50px);
-}
-.raceway:after {
-  top: 87%;
-}
-.raceway > div {
+  flex: 1;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
-  align-items: center;
-  animation: signal-pop 0.1s;
+  place-items: center;
+  align-content: center;
+  gap: clamp(18px, 3svh, 32px);
+  touch-action: none;
 }
-.raceway svg {
-  filter: drop-shadow(0 4px #12173570);
+.raceway {
+  pointer-events: none;
+  display: grid;
+  grid-template-columns: 8% 84% 8%;
+  grid-template-rows: minmax(0, 1fr);
+  position: relative;
+  isolation: isolate;
+  width: min(98%, 86svh, 820px);
+  aspect-ratio: 1.42;
+  background: #343853;
+  border: 3px solid #fff1c2;
+  border-radius: 12px;
+  box-shadow:
+    0 5px #cb856e,
+    0 11px #744f72,
+    0 22px 28px #30285355;
+  overflow: hidden;
 }
-.raceway > div:before,
-.raceway > div:after {
+.race-stands {
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+}
+.race-stands:last-child {
+  transform: scaleX(-1);
+}
+.race-field {
+  position: relative;
+  container-type: size;
+  background:
+    repeating-linear-gradient(150deg, #fff2cb 0 13px, #ff8066 13px 26px) left / 5px 100% no-repeat,
+    repeating-linear-gradient(30deg, #fff2cb 0 13px, #ff8066 13px 26px) right / 5px 100% no-repeat,
+    linear-gradient(142deg, #454b6c 0 19%, #3b4062 19% 68%, #353954 68%);
+}
+.race-field::before {
   content: '';
   position: absolute;
-  left: 48%;
-  width: 4%;
-  height: 10px;
-  background: #ffe789;
-  clip-path: polygon(0 0, 100% 0, 50% 100%);
-  top: 20%;
+  inset: 3% 4%;
+  border: 2px solid #fffbdb4d;
+  border-radius: 12%;
+  background:
+    repeating-linear-gradient(0deg, #fffcde36 0 14px, transparent 14px 31px) 33.33% top/2px 100% no-repeat,
+    repeating-linear-gradient(0deg, #fffcde36 0 14px, transparent 14px 31px) 66.66% top/2px 100% no-repeat;
 }
-.raceway > div:after {
-  top: auto;
-  bottom: 20%;
-  rotate: 180deg;
+.race-field::after {
+  content: '';
+  position: absolute;
+  inset: 0 6%;
+  pointer-events: none;
+  background: repeating-conic-gradient(#fff3 0 25%, transparent 0 50%) top center/16px 16px;
+  mask: linear-gradient(black 0 8px, transparent 8px calc(100% - 8px), black calc(100% - 8px));
+}
+.grid-car {
+  position: absolute;
+  width: 13.8cqmin;
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  animation: signal-pop 0.1s ease-out;
+}
+.grid-car[data-center='true']::before {
+  content: '';
+  position: absolute;
+  inset: -5%;
+  border-radius: 18%;
+  border: clamp(2px, 0.85cqmin, 5px) solid #ffdf84;
+  background: #ffe3871f;
+  mask:
+    linear-gradient(90deg, black 28%, transparent 28% 72%, black 72%),
+    linear-gradient(black 28%, transparent 28% 72%, black 72%);
+  mask-composite: intersect;
+}
+.lane-car {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+}
+.lane-car svg {
+  width: 100%;
+  filter: drop-shadow(0 3px 1px #17162d99);
+}
+.race-instruction {
+  font-weight: 550;
+  text-shadow: 0 2px 4px #141331;
+}
+.race-instruction span + span {
+  display: none;
+}
+@media (pointer: coarse) {
+  .race-instruction span:first-child {
+    display: none;
+  }
+  .race-instruction span + span {
+    display: inline;
+  }
+}
+@media (max-width: 539px) {
+  .raceway {
+    width: min(100%, 54svh);
+    aspect-ratio: 0.94;
+  }
+}
+@media (min-height: 541px) and (max-height: 790px) and (min-width: 540px) {
+  .raceway {
+    width: min(98%, 86svh, calc((100svh - 286px) * 1.42));
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .race-gesture {
+    align-self: stretch;
+    gap: 14px;
+  }
+  .raceway {
+    width: min(98%, 104svh);
+    aspect-ratio: 1.5;
+  }
+  .race-instruction {
+    font-size: 0.82rem;
+  }
 }

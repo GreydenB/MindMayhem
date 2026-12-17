@@ -27,6 +27,18 @@ type Table = {
   served: boolean;
   errors: number;
 };
+
+function place(s: Table, meal: number, target: number | 'kitchen') {
+  const source = s.plates.indexOf(meal);
+  if (target === 'kitchen') {
+    if (source >= 0) s.plates[source] = -1;
+  } else {
+    if (source >= 0) s.plates[source] = s.plates[target];
+    s.plates[target] = meal;
+  }
+  s.selected = -1;
+}
+
 export const rules: Rules<Table> = {
   chime: 784,
   init(r) {
@@ -78,20 +90,31 @@ export const rules: Rules<Table> = {
   act(r, input) {
     const s = r.state;
     if (s.served) return;
+    if (input === 'cancel') {
+      s.selected = -1;
+      return;
+    }
+    // Record each drag as a single move for saved and replayed games.
+    if (input.startsWith('drop:')) {
+      const [, id, to, extra] = input.split(':');
+      const meal = choice(id, meals.length);
+      const target = to === 'kitchen' ? to : choice(to, s.plates.length);
+      if (extra === undefined && s.tray.includes(meal) && target !== -1) place(s, meal, target);
+      return;
+    }
     if (input.startsWith('m')) {
-      const i = choice(input.slice(1), 6);
+      const i = choice(input.slice(1), meals.length);
       if (s.tray.includes(i)) s.selected = s.selected === i ? -1 : i;
       return;
     }
     const i = choice(input, s.tray.length);
     if (i >= 0) {
-      const j = s.plates.indexOf(s.selected);
-      if (j >= 0) s.plates[j] = -1;
-      s.plates[i] = s.selected;
-      s.selected = -1;
+      if (s.selected < 0) s.selected = s.plates[i];
+      else place(s, s.selected, s.plates[i] === s.selected ? 'kitchen' : i);
       return;
     }
     if (input !== 'serve' && !(input === 'none' && s.advanced)) return;
+    s.selected = -1;
     const ok =
       input === 'none' ? s.conflict : !s.plates.includes(-1) && s.clues.every((c) => fits(s.plates, c));
     r.judge(ok, Math.max(80, 210 + r.round * 25 - s.errors * 35), ok ? 'Table cleared' : 'Check the clues');

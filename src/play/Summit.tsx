@@ -17,7 +17,9 @@ export function Alpine({ alt = 300 }: { alt?: number }) {
       <g style={{ translate: alt / 20 + 'px ' + -alt * 0.4 + 'px', transition: 'translate .42s ease-out' }}>
         <path stroke="#241f47" strokeWidth="5" d="M18 289L13 307M18 289L27 303M18 286L31 276" />
         <path fill="#fd6553" d="M12 280H25L26 295H9Z" />
-        <circle cx="19" cy="274" r="9" fill="#ffce71" />
+        <path fill="#ffce71" d="M9 274L11 267 19 263 27 268 30 275 23 282 12 281Z" />
+        <path fill="#fff8d8" d="M9 274L11 267 19 263 22 269Z" />
+        <path fill="#b63a55" d="M18 283L26 294H14ZM10 283L2 286V294L9 296Z" />
         <path fill="#302351" d="M16 274H29L25 281H18Z" />
       </g>
     </svg>

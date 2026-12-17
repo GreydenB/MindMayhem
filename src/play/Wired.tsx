@@ -134,15 +134,16 @@ export function Wired(props: GameProps) {
             >
               <circle r="34" fill="transparent" stroke={held === i ? '#fff' : 'none'} strokeWidth="3" />
               <path fill="#aa673b" d="M-27 3L-15 -18H15L27 3V13L15 29H-15L-27 13Z" />
-              <ellipse cy="9" rx="24" ry="18" fill="#b0ccc7" />
-              <ellipse cy="1" rx="24" ry="20" fill="#fff6da" />
-              <ellipse cy="-3" rx="21" ry="18" fill="#ac6538" stroke="#ffca82" strokeWidth="4" />
-              <circle
-                cy="-7"
-                r="15"
+              <path fill="#bbabaf" d="M-24 2L-13 -14H13L24 2V10L13 23H-13L-24 10Z" />
+              <path fill="#fff6da" d="M-24 -3L-13 -20H13L24 -3 13 15H-13Z" />
+              <path fill="#ac6538" stroke="#ffca82" strokeWidth="3" d="M-20 -5L-10 -22H10L20 -5 10 12H-10Z" />
+              <path
                 fill={c}
+                d="M-16 -7L-9 -21H9L16 -7 9 8H-9Z"
                 style={{ filter: i < 2 ? 'drop-shadow(0 0 8px ' + c + ')' : '' }}
               />
+              <path d="M-16 -7L-9 -21H9L-9 -10 -9 8Z" fill="#fff5" />
+              <path d="M9 -21L16 -7 9 8H-9L9 1Z" fill="#49286125" />
               <text textAnchor="middle" fontWeight="900" fontSize="23" fill="#29334a">
                 {i === 0 ? '+' : i === 1 ? '−' : label === 'Blocked' ? '×' : label === 'Relay' ? '◆' : '·'}
               </text>

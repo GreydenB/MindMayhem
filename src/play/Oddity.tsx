@@ -2,11 +2,20 @@ import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
 import { rules, type SearchGlyph } from './rules/Oddity';
 import './Oddity.css';
-import type React from 'react';
-const GlyphSvg: React.FC<{ g: SearchGlyph }> = ({ g }) => {
-  const fill = g.hollow ? 'transparent' : g.color;
+import { useId, memo } from 'react';
+const GlyphSvg = memo(function GlyphSvg({ g }: { g: SearchGlyph }) {
+  const id = useId();
+  const fill = g.hollow ? 'transparent' : 'url(#' + id + ')';
   return (
     <svg width="42" height="42" viewBox="0 0 48 48">
+      <defs>
+        <linearGradient id={id} x2=".62" y2="1">
+          <stop offset=".23" stopColor={'color-mix(in srgb,' + g.color + ',white 32%)'} />
+          <stop offset=".24" stopColor={g.color} />
+          <stop offset=".68" stopColor={g.color} />
+          <stop offset=".69" stopColor={'color-mix(in srgb,' + g.color + ',#161637 24%)'} />
+        </linearGradient>
+      </defs>
       {g.shape === 'circle' && (
         <circle cx="24" cy="24" r="16" fill={fill} stroke={g.color} strokeWidth="3.5" />
       )}
@@ -28,7 +37,7 @@ const GlyphSvg: React.FC<{ g: SearchGlyph }> = ({ g }) => {
       {g.innerDot && <circle cx="24" cy="24" r="4.5" fill={g.hollow ? g.color : '#0b1020'} />}
     </svg>
   );
-};
+});
 
 export function Oddity(props: GameProps) {
   const { s, run, send } = usePlay(props, rules);

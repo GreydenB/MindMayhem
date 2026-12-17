@@ -3,14 +3,18 @@ type Tray = {
   n: number;
   open: boolean[];
   cups: number[];
+  delivery?: { tile: number; time: number };
   at: number;
   board: number;
-  pad: number;
-  times: number[];
   changes: number;
   bumps: number;
   total: number;
 };
+
+function turnDelay(level: number) {
+  return 4800 - 230 * (level - 1);
+}
+
 export const rules: Rules<Tray> = {
   chime: 880,
   init(r) {
@@ -33,9 +37,8 @@ export const rules: Rules<Tray> = {
     const cups = a
       .shuffle(range(n * n).filter((i) => open[i] && i !== at && (i % n) % 2 && Math.floor(i / n) % 2))
       .slice(0, count);
-    const times = [4800 - 230 * (r.level - 1), 7100 - r.level * 290];
-    r.wait(times[0]);
-    return { n, open, cups, at, board: 0, pad: 0, times, changes: 0, bumps: 0, total: count };
+    r.wait(turnDelay(r.level));
+    return { n, open, cups, at, board: 0, changes: 0, bumps: 0, total: count };
   },
   alarm(r) {
     const s = r.state;
@@ -44,18 +47,16 @@ export const rules: Rules<Tray> = {
       else r.next();
       return;
     }
-    const i = s.times[0] <= s.times[1] ? 0 : 1,
-      a = r.rng('turn', s.changes++);
-    if (!i) s.board += a.chance(0.7) ? 1 : 2;
-    else s.pad += a.pick([-1, 1, 2]);
-    s.times[i] += (i ? 7100 - r.level * 290 : 4800 - 230 * (r.level - 1)) + a.int(550);
-    r.wait(Math.max(1, Math.min(...s.times) - r.elapsed));
+    const a = r.rng('turn', s.changes++);
+    s.board += a.chance(0.7) ? 1 : 2;
+    r.wait(turnDelay(r.level) + a.int(550));
   },
   act(r, input) {
     const s = r.state,
       d = choice(input, 4);
     if (d < 0 || !s.cups.length) return;
-    const j = s.at + [-s.n, 1, s.n, -1][(((s.pad + d) % 4) + 4) % 4];
+    // Keys always use garden coordinates. The view rotates the entire garden.
+    const j = s.at + [-s.n, 1, s.n, -1][d];
     if (!s.open[j]) {
       s.bumps++;
       r.judge(false, 0, 'Hedge');
@@ -67,6 +68,7 @@ export const rules: Rules<Tray> = {
       r.correct++;
       return;
     }
+    s.delivery = { tile: j, time: r.now };
     s.cups = s.cups.filter((i) => i !== j);
     r.judge(true, Math.max(50, 390 - 8 * s.bumps) / s.total, 'Delivered');
     if (!s.cups.length) r.wait(800);

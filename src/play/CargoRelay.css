@@ -1,7 +1,7 @@
 .depot .floor.plinth {
   width: min(99%, 54svh, 510px);
-  background: linear-gradient(128deg, #495478, #243957);
-  border: 5px solid #887b87;
+  background: linear-gradient(135deg, #465a81 12%, #324565 12% 88%, #273556 88%);
+  border: 6px double #f6c389;
 }
 .floor g:focus-visible {
   outline: 3px solid #fff;

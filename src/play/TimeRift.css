@@ -13,7 +13,9 @@
   content: '';
   position: absolute;
   inset: -8%;
-  border: 2px dashed #fff3bf;
+  border: 1px solid #fff3bf;
+  background: repeating-conic-gradient(#ffefb5 0 5deg, transparent 5deg 30deg);
+  mask: radial-gradient(transparent 65%, black 65%);
   border-radius: 50%;
   animation: ripple-time 21s linear infinite;
 }
@@ -37,5 +39,5 @@
 .arena .relics button {
   aspect-ratio: 1;
   padding: 2%;
-  background: linear-gradient(135deg, #554878, #241949);
+  background: linear-gradient(135deg, #6d659d 18%, #554878 18%, #241949 80%, #181741 80%);
 }

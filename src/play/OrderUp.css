@@ -1,5 +1,6 @@
 .order-slip {
-  padding: 12px 24px;
+  line-height: 1.33;
+  padding: 10px 16px;
   background: #fff4dc;
   color: #4e3550;
   border-radius: 5px;
@@ -20,34 +21,29 @@
   gap: 3px;
 }
 .plates {
-  background: linear-gradient(transparent 40%, #b9644c 40%);
-  border-radius: 14px;
+  background: linear-gradient(
+    transparent 48%,
+    #ffd39a 48% 51%,
+    #ce7856 51% 91%,
+    #985065 91% 95%,
+    #71374f 95%
+  );
+  border-radius: 8px;
   padding-bottom: 9px;
   border-bottom: 7px solid #713952;
 }
 .plates button,
 .kitchen button {
   flex: 1;
-  max-width: 96px;
+  max-width: clamp(50px, 10svh, 85px);
+  min-width: 0;
   display: grid;
   justify-items: center;
   align-content: end;
 }
-.plates i {
-  width: 76%;
-  aspect-ratio: 1;
-  border-radius: 45% 45% 50% 50%;
-  border-top: 10px solid;
-  display: grid;
-  place-items: center;
-  box-shadow: inset -6px -4px #6d374533;
-}
-.plates i:after {
-  content: '';
-  width: 45%;
-  height: 23%;
-  border-inline: 4px solid #342534;
-  border-radius: 3px;
+.plates .guest {
+  width: min(97%, 8.7svh);
+  pointer-events: none;
 }
 .plates span {
   display: grid;
@@ -60,15 +56,65 @@
   box-shadow:
     inset 0 0 0 5px #eedcd2,
     0 4px #763c46;
-  margin-top: -5px;
+  margin-top: -9px;
+  position: relative;
   font-weight: 600;
 }
-.plates svg {
+.plates span svg {
   width: 64%;
+}
+.diner .plates button[aria-pressed='true'] {
+  background: transparent;
+  box-shadow: none;
+}
+.diner .plates button[data-filled='true'],
+.diner .kitchen button:enabled {
+  touch-action: none;
+  cursor: grab;
+}
+.plates button[aria-pressed='true'] span,
+.plates button[data-target='true'] span {
+  outline: 3px solid #ffdd7e;
+  outline-offset: 1px;
+  background: #fff5cc;
+}
+.plates button[aria-pressed='true'] span svg {
+  translate: 0 -15%;
+  scale: 1.12;
+  filter: drop-shadow(0 4px 2px #78443b50);
+}
+.plates button[data-target='true'] span,
+.kitchen[data-target='true'] {
+  outline: 3px solid #8df5df;
+  outline-offset: 2px;
+}
+.kitchen[data-target='true'] {
+  border-radius: 12px;
+}
+.diner [data-dragging='true'] svg:not(.guest) {
+  opacity: 0.3;
+}
+.meal-in-hand {
+  position: fixed;
+  z-index: 5;
+  pointer-events: none;
+  translate: -50% -70%;
+  width: clamp(44px, 8svh, 68px);
+  filter: drop-shadow(0 6px 4px #49273c66);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .plates span svg {
+    transition:
+      translate 0.14s ease-out,
+      scale 0.14s ease-out;
+  }
 }
 .kitchen button {
   border-radius: 10px;
-  background: #452b49;
+  background: linear-gradient(143deg, #553653 55%, #422745 55%);
+  box-shadow:
+    inset 0 1px #ffd69566,
+    0 4px #321d3c;
   padding: 4px 0 9px;
   font-size: clamp(0.71rem, 3vw, 1rem);
 }
@@ -78,19 +124,11 @@
 .diner .arena-scene {
   gap: clamp(10px, 2svh, 16px);
 }
-.plates button,
-.kitchen button {
-  max-width: clamp(50px, 10svh, 85px);
-  min-width: 0;
-}
-.plates i {
-  aspect-ratio: 1.22;
-}
-.order-slip {
-  line-height: 1.33;
-  padding: 10px 16px;
-}
+
 @media (min-width: 540px) and (max-height: 540px) {
+  .plates .guest {
+    width: min(96%, 11svh);
+  }
   .diner .arena-scene {
     gap: 7px;
   }
@@ -113,9 +151,7 @@
     padding: 2px;
     font-size: 0.72rem;
   }
-  .plates i {
-    border-top-width: 5px;
-  }
+
   .kitchen svg {
     width: 60%;
   }

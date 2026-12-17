@@ -26,19 +26,25 @@
   width: 100%;
   height: 44px;
   font-size: clamp(1rem, 4vw, 1.45rem);
-  background: #246587;
+  background: linear-gradient(125deg, #317597 23%, #204567 23%);
+  box-shadow: inset 0 4px #1b4056;
   border: 2px solid #ffc578;
   border-radius: 50% 50% 8% 8%;
   font-weight: 600;
 }
 .arena .viaduct button:disabled {
-  background: #ffe4ae;
+  background: linear-gradient(125deg, #fff1cc 28%, #ffe4ae 28% 79%, #ffc08c 79%);
+  box-shadow: inset 0 3px #fffaeb;
   color: #663650;
   opacity: 1;
 }
 .arena .valves button {
-  border-radius: 50%;
-  border: 3px dashed #ffce81;
+  border: 3px solid #ffce81;
+  box-shadow:
+    inset 0 0 0 2px #d38156,
+    0 4px #502951,
+    0 6px #392445;
+  border-radius: 30%;
   padding: 0;
   width: 50px;
   height: 50px;

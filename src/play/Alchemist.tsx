@@ -28,11 +28,14 @@ export function Flask({ b = [2, 0, 2, 0] }: { b?: number[] }) {
           height="66"
           fill={['#fc657d', '#ffac47', '#9cee78', '#4ce2d9', '#4f9fff', '#c77afe'][color]}
         />
+        <path d={'M10 ' + (69 - fill * 9) + 'h61'} stroke="#fff9" strokeWidth="2" />
+        <path fill="#edfbff48" d="M16 82L35 93 22 41 10 57Z" />
         <path fill="#15296155" d="M44 21L51 65 35 98H80V21Z" />
         <path stroke="#fff9" strokeWidth="4" d="M18 73L29 46" />
       </g>
       <path stroke="#fbe1a1" strokeWidth="7" d="M25 20H55" />
-      <path fill="#283054" d="M40 49L55 63 40 77 25 63Z" />
+      <path fill="#d99456" d="M40 16H55V24H40ZM43 5H52L49 16H43Z" />
+      <path fill="#283054" stroke="#ffdfa6" strokeWidth="1.5" d="M40 49L55 63 40 77 25 63Z" />
       <path
         fill="#fff1c2"
         d={['M40 54L47 63 40 72 33 63Z', 'M31 61H49V65H31Z', 'M38 54H42V72H38ZM31 61H49V65H31Z'][mark]}

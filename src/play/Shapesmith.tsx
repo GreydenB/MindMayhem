@@ -2,7 +2,7 @@ import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
 import { rules, forms } from './rules/Shapesmith';
 import './Shapesmith.css';
-import { useState } from 'react';
+import { useState, useId } from 'react';
 const colors = [
   '#ffb375',
   '#88efdd',
@@ -23,17 +23,34 @@ export function Shapesmith(props: GameProps) {
     r: 'right',
   });
   const [drag, setDrag] = useState<{ x: number; y: number; id: number; scale: number } | null>(null);
+  const id = useId();
+  const glaze = (i: number) => 'url(#' + id + '-' + i + ')';
   const stone = (i: number) => {
     const p = s.pieces[i];
     return (
       <g transform={'translate(' + -p.cx + ' ' + -p.cy + ')'}>
-        <path d={p.d} fill={colors[i]} stroke="#ffeac2" strokeWidth="1" />
+        <path d={p.d} fill={glaze(i)} stroke="#ffeac2" strokeWidth="1" />
       </g>
     );
   };
   return (
     <Arena run={run} theme="mosaics" status={'Frame ' + (run.round + 1) + '/4'} prompt={forms[s.id][0]}>
       <svg className="frame" viewBox="0 0 100 100">
+        <defs>
+          <linearGradient id={id + '-well'} x2=".68" y2="1">
+            <stop stopColor="#1d193c" />
+            <stop offset=".6" stopColor="#312b58" />
+            <stop offset=".61" stopColor="#393067" />
+          </linearGradient>
+          {colors.map((c, i) => (
+            <linearGradient id={id + '-' + i} key={c} x2=".6" y2="1">
+              <stop offset=".25" stopColor={'color-mix(in srgb,' + c + ',white 34%)'} />
+              <stop offset=".26" stopColor={c} />
+              <stop offset=".76" stopColor={c} />
+              <stop offset=".77" stopColor={'color-mix(in srgb,' + c + ',#261447 24%)'} />
+            </linearGradient>
+          ))}
+        </defs>
         {s.pieces.map((p, i) => (
           <path
             key={i}
@@ -41,7 +58,7 @@ export function Shapesmith(props: GameProps) {
             tabIndex={s.locked[i] ? -1 : 0}
             aria-label={'Space ' + (i + 1)}
             data-slot={i}
-            fill={s.locked[i] ? colors[i] : '#292449'}
+            fill={s.locked[i] ? glaze(i) : 'url(#' + id + '-well)'}
             stroke="#f9d6ac"
             strokeWidth=".9"
             d={p.d}

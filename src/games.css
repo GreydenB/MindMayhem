@@ -2,7 +2,7 @@
   display: grid;
   place-items: center;
   position: relative;
-  border: 3px solid #676698;
+  border: 4px double #f9cb98;
   border-radius: 22px;
   background: linear-gradient(135deg, #393c67, #202340);
   box-shadow:
@@ -26,7 +26,25 @@
   box-shadow:
     inset 0 2px #ffffff21,
     0 5px #181937;
+  position: relative;
   transition: transform 0.12s;
+}
+.slab button::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background: linear-gradient(135deg, #fff2 24%, transparent 24% 77%, #19103229 77%);
+  pointer-events: none;
+}
+.matrix [data-lit='true']::after {
+  content: '';
+  width: 33%;
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: conic-gradient(#ffef9a 25%, #d97b50 0 50%, #ffdc80 0 75%, #fffada 0);
+  outline: 1px solid #ffffdc;
+  outline-offset: 3px;
 }
 .slab button:disabled {
   cursor: default;

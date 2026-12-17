@@ -3,16 +3,45 @@ import { Arena, usePlay } from './Arena';
 import { range } from './engine';
 import { rules } from './rules/GhostTrail';
 import './GhostTrail.css';
-export function Ghost() {
+import { memo } from 'react';
+import { carve, midnight, brass } from './art/carve';
+
+export const Ghost = memo(function Ghost() {
+  const { gem, sweep, line } = carve(-0.15, 0.1, 43);
+  const ice = ['#ffffff', '#d9ffff', '#a1fbf8', '#60c6d9', '#5471bc'] as const;
   return (
-    <svg viewBox="0 0 80 90">
-      <path d="M9 79V38C9-4 71-4 71 38V79L56 70 41 84 26 70Z" fill="#f4fff7" />
-      <path fill="#98e6ec" d="M52 10Q81 28 39 65L9 56V79L26 70 41 84 56 70 71 79V38Q68 16 52 10" />
-      <path fill="#393055" d="M20 29H28V42H20ZM43 29H51V42H43Z" />
-      <path fill="none" stroke="#624372" strokeWidth="3" d="M29 45Q35 55 42 45" />
+    <svg viewBox="-42 0 84 98">
+      <path d="M-26 42L-32 68 -39 77 -19 74 -13 87 3 78 29 87 23 63 21 41Z" fill="#dffffa" />
+      <path d="M-26 42L-19 74 -13 87 -8 53 3 78 29 87 21 41Z" fill="#8cdef2" />
+      <path d="M-7 45L3 78 15 70 29 87 16 42Z" fill="#66b7d9" />
+      {sweep(
+        [
+          [4, 5, 5],
+          [13, 20, 21],
+          [29, 29, 30],
+          [47, 26, 26],
+          [56, 13, 15],
+        ],
+        ice,
+      )}
+      {sweep(
+        [
+          [21, 9, 10, 0, 18],
+          [30, 21, 17, 0, 15],
+          [44, 18, 17, 0, 16],
+          [50, 8, 7, 0, 18],
+        ],
+        midnight,
+      )}
+      {[-1, 1].map((k) => (
+        <g key={k}>{line('#c9fffd', 4, [k * 9, 31, 32], [k * 9, 36, 32])}</g>
+      ))}
+      {gem([0, 56, 19], 5, 6, brass, 6)}
+      <path d="M-26 50L-41 63 -30 65 -18 58M22 50L39 60 29 65 18 58" fill="#faffff" />
+      <path d="M-9 87L-5 92 -9 97 -13 92ZM18 89L20 92 18 95 16 92Z" fill="#9dfff4" />
     </svg>
   );
-}
+});
 export function GhostTrail(props: GameProps) {
   const { s, run, send } = usePlay(props, rules);
   return (

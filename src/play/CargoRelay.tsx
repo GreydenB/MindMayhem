@@ -12,9 +12,15 @@ export function Bot() {
       <path fill="#788eb5" d="M-24 -15L-13 -26H14L24 -15V12L14 18H-15L-24 12Z" />
       <path fill="#ffedbc" d="M-24 -15L-13 -26H14L24 -15Z" />
       <path fill="#96dad6" d="M-24 -15H24V10H-24Z" />
-      <rect x="-19" y="-11" width="38" height="16" rx="7" fill="#202e49" />
+      <path fill="#659ba9" d="M24 -15V12L13 18 16 -14Z" />
+      <path fill="#e2fff0" d="M-24 -15H16L8 10H-24Z" />
+      <path fill="#202e49" d="M-20 -6L-16 -11H13L18 -6V2L13 6H-16L-20 2Z" />
+      <path fill="#446085" d="M-20 -6L-16 -11H6L-16 1Z" />
+      <path fill="#91506c" d="M-14 -18L-11 -26H12L15 -18Z" />
+      <path fill="#ff8462" d="M-11 -26L-7 -31H7L12 -26Z" />
+      <path fill="#ffec9b" d="M-9 -27L-6 -30H5L0 -27ZM-14 16H14V20H-14Z" />
       {[-9, 9].map((x) => (
-        <circle key={x} cx={x} cy="-4" r="4" fill="#92fff5" />
+        <path key={x} transform={'translate(' + x + ' -3)'} d="M0 -5L4 0 0 5 -4 0Z" fill="#92fff5" />
       ))}
     </svg>
   );
@@ -25,6 +31,8 @@ function Crate({ x, y }: { x: number; y: number }) {
       <path fill="#ec8224" stroke="#fff59c" strokeWidth="3" d="M-17 -9L0 -18 17 -9V9L0 18 -17 9Z" />
       <path fill="#ffdf57" d="M-17 -9L0 -18 17 -9 0 0Z" />
       <path fill="#ae5527" d="M0 0L17 -9V9L0 18Z" />
+      <path fill="#fff6b2" d="M-12 -12L-7 -15 11 -6V11L6 14V-3Z" />
+      <path fill="#ffe28d" d="M-14 -5L-4 0V11L-14 6Z" />
     </g>
   );
 }

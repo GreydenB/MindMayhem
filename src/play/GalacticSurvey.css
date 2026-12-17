@@ -23,9 +23,22 @@
   background: radial-gradient(#344778, #171835 80%);
   border: 2px solid #9acfee94;
   box-shadow:
-    0 0 0 5px #96eeff14,
+    0 0 0 3px #423975,
+    0 0 0 4px #e9c39f90,
     0 9px #11102d73;
   padding: 8% 1% 5%;
+}
+.solar button::before {
+  position: absolute;
+  content: '';
+  width: 9%;
+  aspect-ratio: 1;
+  left: 45.5%;
+  top: 0;
+  rotate: 45deg;
+  translate: 0 -50%;
+  border: 2px solid #ffe5c3;
+  background: conic-gradient(#72e6f3 25%, #407ec9 0 50%, #8dc5f7 0 75%, #fff 0);
 }
 .solar button:enabled {
   border-color: #85ffe5;

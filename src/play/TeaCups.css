@@ -1,11 +1,30 @@
-.tea .arena-prompt b {
-  font-size: 1.6rem;
-  background: #462c48;
-  border-radius: 50%;
-  width: 38px;
-  height: 38px;
-  line-height: 36px;
-  transition: rotate 0.3s;
+.tea-guide,
+.tea-guide > span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+}
+.tea-guide {
+  gap: clamp(12px, 4vw, 24px);
+  font-size: clamp(0.95rem, 2.3svh, 1.2rem);
+}
+.tea-guide .tea-stock {
+  gap: 5px;
+  padding: 4px 12px 6px;
+  background: linear-gradient(140deg, #356479 12%, #21435e 12% 85%, #182e52 85%);
+  border-radius: 7px;
+  border: 1px solid #ffe3ab98;
+  box-shadow: 0 4px #112b45;
+}
+.tea-stock > span {
+  width: clamp(23px, 7.4vw, 33px);
+  aspect-ratio: 1;
+  background: #132b47;
+  clip-path: polygon(50% 0, 100% 24%, 100% 77%, 50% 100%, 0 77%, 0 24%);
+}
+.tea-stock .sugar-cube {
+  width: 100%;
 }
 .tea-maze {
   position: relative;
@@ -39,17 +58,55 @@
   transition: rotate 0.44s;
   filter: drop-shadow(0 3px 2px #7c444255);
 }
+.porcelain[data-served='true'] {
+  z-index: 3;
+}
+.porcelain .sugar-cube {
+  width: 46%;
+  left: 21%;
+  top: 4%;
+  position: absolute;
+  animation: tea-drop 0.48s ease-in both;
+}
+@keyframes tea-drop {
+  from {
+    translate: 40% -90%;
+    rotate: -22deg;
+  }
+  70% {
+    opacity: 1;
+    scale: 1;
+  }
+  to {
+    translate: 0 24%;
+    scale: 0.35;
+    opacity: 0;
+  }
+}
 .tea-pad {
   display: grid;
   grid-template-columns: repeat(3, 52px);
   gap: 4px;
 }
 .tea-pad button {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 3px;
   height: 47px;
   background: #203b52;
   box-shadow: 0 3px #152442;
   border-radius: 12px;
   font-size: 1.45rem;
+}
+.tea-pad span {
+  color: #fff;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+.tea-pad .tea-arrow {
+  color: #bfd6e5;
+  width: 16px;
 }
 .tea-pad button:first-child {
   grid-area: 1/2;
@@ -63,7 +120,41 @@
 .tea-pad button:last-child {
   grid-area: 2/1;
 }
+@media (min-height: 541px) and (max-height: 700px) {
+  .tea.arena {
+    gap: 6px;
+  }
+  .tea .arena-scene {
+    gap: 12px;
+  }
+  .tea-maze {
+    width: min(88%, 42svh);
+    margin: 0;
+  }
+  .tea .arena-meter {
+    padding: 5px 0;
+  }
+  .tea-stock > span {
+    width: min(7.4vw, 26px);
+  }
+}
+@media (min-width: 760px) and (min-height: 541px) and (max-height: 700px) {
+  .tea .arena-scene {
+    flex-direction: row;
+    gap: 9%;
+  }
+  .tea-maze {
+    width: min(52%, calc(100svh - 262px));
+  }
+}
 @media (max-height: 540px) and (min-width: 540px) {
+  .tea-guide {
+    flex-direction: column;
+    gap: 10px;
+  }
+  .tea-stock > span {
+    width: min(3.8vw, 23px);
+  }
   .tea .arena-scene {
     flex-direction: row;
   }
@@ -77,9 +168,55 @@
 .tea-maze .sugar-stack {
   position: absolute;
   z-index: 2;
-  filter: drop-shadow(0 3px 2px #45416666);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  filter: drop-shadow(0 2px 1px #73365088);
   transition:
     rotate 0.44s,
     left 0.12s ease-out,
     top 0.12s ease-out;
+}
+.sugar-stack::before,
+.sugar-stack::after {
+  content: '';
+  position: absolute;
+  inset: -7%;
+  clip-path: polygon(50% 0, 100% 25%, 100% 75%, 50% 100%, 0 75%, 0 25%);
+  background: conic-gradient(#ffc875 0 25%, #cd6745 25% 50%, #fd9661 50% 75%, #fff4b6 75%);
+}
+.sugar-stack::after {
+  inset: 1%;
+  background: linear-gradient(138deg, #447384 22%, #203e61 22% 75%, #362e63 75%);
+}
+.sugar-pack {
+  z-index: 1;
+  position: absolute;
+  width: 118%;
+  display: flex;
+  flex-wrap: wrap-reverse;
+  justify-content: center;
+  gap: 0 3%;
+  filter: drop-shadow(0 1px 1px #071834ba);
+}
+.sugar-pack .sugar-cube {
+  width: 48%;
+}
+.sugar-pack .sugar-cube:only-child {
+  width: 78%;
+}
+.sugar-pack[data-wide='true'] {
+  width: 137%;
+  column-gap: 3%;
+}
+.sugar-pack[data-wide='true'] .sugar-cube {
+  width: 31%;
+}
+.sugar-stack[data-serving='true'] .sugar-pack {
+  translate: 0 -68%;
+}
+@media (prefers-reduced-motion: reduce) {
+  .porcelain .sugar-cube {
+    animation: none;
+  }
 }

@@ -20,7 +20,13 @@ export function Waterworks(props: GameProps) {
             <svg viewBox="0 0 50 100">
               <path fill="#bc777d" d="M0 0H51V94H42V52Q25 12 8 52V94H0Z" />
               <path fill="#794b6e" d="M7 94V50Q25 10 43 50V94L38 88V51Q25 26 8 54Z" />
+              <path fill="#ee9e84" d="M0 17H51V23H0ZM0 30H25L7 50V91H0Z" />
+              <path fill="#ffe8ae" d="M0 45H8V51H0ZM42 45H51V51H42ZM19 27H31L28 36H22Z" />
+              <path fill="#a4566c" d="M24 28L28 32 24 36 20 32Z" />
               <path fill="#ffdea4" d="M0 0H51V18H0ZM0 25H51V29H0ZM0 82H8V87H0ZM42 82H51V87H42Z" />
+              <path fill="#b46770" d="M0 5H51V11H0Z" />
+              <path fill="#ffe7b6" d="M0 87H8L11 97H0ZM42 87H51V97H39Z" />
+              <path fill="#854c70" d="M38 88L42 87 39 97 35 94Z" />
             </svg>
           </div>
         ))}

@@ -14,14 +14,21 @@
     0 0 0 11px #173658,
     0 10px 28px #1a183f;
 }
-.flight-scope > div:not(.instrument) {
+.flight-scope:before {
+  content: '';
+  position: absolute;
+  inset: -3%;
+  border-radius: 50%;
+  background: repeating-conic-gradient(#ffdb92b3 0 1deg, transparent 1deg 10deg);
+  mask: radial-gradient(transparent 67%, #000 67%);
+}
+.flight-scope > div {
   width: 46%;
   filter: drop-shadow(4px 8px #17325470);
   animation: signal-pop 0.12s;
 }
 .flight-scope span,
-.flight-scope b,
-.instrument {
+.flight-scope b {
   position: absolute;
   color: #adfff6;
   font-size: clamp(1rem, 2.6svh, 1.35rem);
@@ -33,18 +40,65 @@
   bottom: 7%;
   color: white;
 }
-.instrument {
-  right: -6%;
-  top: 6%;
+.flight-instrument {
   display: flex;
+  text-align: left;
   align-items: center;
-  gap: 0.4em;
-  border-radius: 20px;
-  background: #ffecba;
-  color: #153954;
-  padding: 6px 11px;
-  font-weight: 600;
-  font-size: 1rem;
+  width: min(300px, calc(100vw - 28px));
+  gap: 14px;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #ffffff61 24%, transparent 24%), #ffda98;
+  box-shadow:
+    0 4px #ba7560,
+    0 9px 20px #15183f54;
+  color: #2a2542;
+  padding: 9px 18px;
+  font-weight: 650;
+  font-size: 1.35rem;
+  text-shadow: none;
+}
+.flight-instrument[data-mode='heading'] {
+  background-color: #95f7e6;
+  box-shadow:
+    0 4px #378d98,
+    0 9px 20px #15183f54;
+}
+.flight-instrument svg {
+  flex: none;
+}
+.flight-control .flight-instrument small {
+  font-size: 0.92rem;
+  line-height: 1.3;
+  margin-top: 1px;
+}
+@media (min-height: 541px) {
+  .flight-control .arena-prompt {
+    margin-top: auto;
+  }
+  .flight-control .arena-scene {
+    flex: 0 0 auto;
+    padding-top: 16px;
+  }
+  .flight-control .arena-response {
+    margin-bottom: auto;
+  }
+}
+@media (max-height: 640px) {
+  .flight-control {
+    gap: 8px;
+  }
+  .flight-control .arena-scene {
+    gap: 10px;
+  }
+  .flight-control .arena-meter {
+    padding: 6px 0;
+  }
+  .flight-control .flight-scope {
+    width: min(75%, 36svh);
+  }
+  .flight-instrument {
+    padding: 5px 14px;
+  }
 }
 .flight-control progress {
   width: 54%;
@@ -54,12 +108,21 @@
   margin-top: 6px;
 }
 @media (max-height: 540px) {
-  .flight-scope {
-    width: 45svh;
+  .flight-control .flight-scope {
+    width: clamp(120px, 45svh, 230px);
   }
-  .instrument {
-    right: -35%;
-    font-size: 0.85rem;
+  .flight-instrument {
+    width: 100%;
+    min-height: 74px;
+    gap: 8px;
+    padding: 8px;
+    font-size: 1.12rem;
+  }
+  .flight-instrument svg {
+    width: 34px;
+  }
+  .flight-control .flight-instrument small {
+    font-size: 0.81rem;
   }
   .flight-scope b {
     font-size: 0.8rem;

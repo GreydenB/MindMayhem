@@ -10,13 +10,35 @@
   display: grid;
   gap: 10px;
 }
+.gatehouse::before {
+  position: absolute;
+  content: '';
+  width: min(9%, 5svh);
+  aspect-ratio: 1;
+  left: 50%;
+  top: 0;
+  background: conic-gradient(#eb826b 25%, #a5526b 0 50%, #ffb26d 0 75%, #ffebaf 0);
+  transform: translate(-50%, -50%) rotate(45deg);
+  z-index: 1;
+  border: 3px solid #ffdfa3;
+}
+.gatehouse:after {
+  position: absolute;
+  content: '';
+  left: -3%;
+  width: 106%;
+  height: 12px;
+  bottom: -5px;
+  background: linear-gradient(90deg, #df846e 6%, #ffcf8e 6% 94%, #bd6683 94%);
+  box-shadow: 0 5px #774777;
+}
 .word-gate {
   display: grid;
   align-content: center;
   gap: 4px;
   height: clamp(90px, 22svh, 178px);
-  color: #b9aad7;
-  background: linear-gradient(135deg, #372951, #645088);
+  color: #cfbced;
+  background: linear-gradient(135deg, #372951 26%, #483767 26% 77%, #5b477d 77%);
   font-size: clamp(0.9rem, 3svh, 1.22rem);
   border-radius: 12px;
   box-shadow: inset 0 5px #2c214e55;

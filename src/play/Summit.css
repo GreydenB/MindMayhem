@@ -14,6 +14,10 @@
   grid-template-rows: repeat(4, 1fr);
   gap: 3%;
   background:
+    linear-gradient(165deg, #c6d8fa 13%, transparent 13.2%),
+    linear-gradient(135deg, #f4fbff 16%, transparent 16.3%),
+    linear-gradient(70deg, transparent 72%, #32275b48 72.3%),
+    linear-gradient(35deg, #403264 24%, transparent 24.3%),
     linear-gradient(55deg, #776284 32%, transparent 32%),
     linear-gradient(135deg, #9586ad 40%, #594f78 40% 75%, #6d628a 75%);
   padding: 4%;
@@ -22,6 +26,7 @@
 .arena .crag button {
   clip-path: polygon(20% 0, 88% 7%, 100% 80%, 77% 97%, 8% 100%, 0 33%);
   background: linear-gradient(155deg, #fff4c9 32%, #ffca8b 32% 70%, #dd8a76 70%);
+  box-shadow: inset 0 0 0 4px #56254342;
   color: #482e56;
   font-weight: 650;
   font-size: clamp(1.2rem, 4vw, 2.2rem);

@@ -8,7 +8,9 @@
   place-items: center;
   aspect-ratio: 0.81;
   border-radius: 55% 55% 5% 5% / 44% 44% 5% 5%;
-  background: repeating-linear-gradient(90deg, #49376b 0 22%, #56427d 22% 25%);
+  background:
+    linear-gradient(90deg, transparent 49%, #1d164d 49% 51%, transparent 51%),
+    linear-gradient(128deg, #735d99 29%, #534381 29% 65%, #39316b 65%);
   border: 5px solid #efc2af;
   box-shadow:
     inset 5px 5px #24193970,
@@ -16,11 +18,32 @@
     0 10px #402c68;
   opacity: 1;
 }
+.doorway button::before {
+  content: '';
+  position: absolute;
+  inset: 6% 7% 3%;
+  border-radius: inherit;
+  border: 1px solid #ffebbb6b;
+  pointer-events: none;
+}
+.doorway button::after {
+  content: '';
+  position: absolute;
+  bottom: -6%;
+  left: -8%;
+  width: 116%;
+  height: 5%;
+  background: linear-gradient(90deg, #ffdbad 20%, #ffefd7 20% 80%, #d69caa 80%);
+  box-shadow: 0 3px #865078;
+  pointer-events: none;
+}
 .doorway i {
   width: 11%;
   aspect-ratio: 1;
   rotate: 45deg;
-  background: #ffe68d;
+  background: linear-gradient(45deg, #ff9846 50%, #ffe68d 50%);
+  outline: 1px solid #ffdba5;
+  outline-offset: 4px;
   box-shadow: 1px 2px #e39068;
 }
 .doorway b {
@@ -28,7 +51,7 @@
   font-size: clamp(1.1rem, 5svh, 2.1rem);
 }
 .arena .doorway [data-open='true'] {
-  background: #14557c;
+  background: radial-gradient(ellipse at bottom, #42afc1, #174175 59%, #13143d);
   border-color: #aaffea;
   box-shadow: 0 0 26px #5bdfff;
 }

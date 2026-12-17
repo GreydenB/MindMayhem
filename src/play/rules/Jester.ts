@@ -1,5 +1,6 @@
-import { type Rules, range, choice } from '../engine.js';
+import { type Rules, type Random, range, choice } from '../engine.js';
 export const guards = ['Rook', 'Bishop', 'Knight', 'Queen'];
+export const stepMs = 480;
 type Court = {
   n: number;
   pos: number;
@@ -9,9 +10,13 @@ type Court = {
   loops: number[][];
   walls: number[];
   par: number;
-  done: boolean;
+  phase: 'plan' | 'run' | 'done';
+  route: number[];
 };
-const templates = [
+
+// Waypoints describe full chess moves. A turn traverses only one square.
+// The knight always travels the long axis first, even on reversed patrols.
+const patrols = [
   [
     [0, 0],
     [2, 0],
@@ -25,48 +30,103 @@ const templates = [
     [2, 4],
   ],
   [
-    [0, 1],
-    [2, 0],
-    [3, 2],
-    [1, 3],
+    [1, 4],
+    [3, 3],
+    [5, 2],
+    [4, 0],
+    [2, 1],
+    [0, 2],
   ],
   [
     [0, 1],
     [1, 0],
     [3, 0],
     [4, 1],
-    [4, 4],
-    [0, 4],
+    [4, 3],
+    [3, 4],
+    [1, 4],
+    [0, 3],
   ],
+];
+const longRook = [
+  [0, 0],
+  [4, 0],
+  [4, 2],
+  [0, 2],
 ];
 export function at(loop: number[], turn: number) {
   return loop[turn % loop.length];
 }
-function step(s: Court, pos: number, t: number, key: number, d: number) {
-  const to = pos + [-s.n, 1, s.n, -1, 0][d];
-  if (
-    to < 0 ||
-    to >= s.n * s.n ||
-    Math.abs((to % s.n) - (pos % s.n)) > 1 ||
-    s.walls.includes(to) ||
-    s.loops.some((l) => at(l, t) === to) ||
-    (to === s.exit && key >= 0)
-  )
-    return;
-  return { pos: to, turn: t + 1, key: to === key ? -1 : key, hit: s.loops.some((l) => at(l, t + 1) === to) };
+function gcd(a: number, b: number): number {
+  return b ? gcd(b, a % b) : a;
 }
+
+function patrol(a: Random, n: number, k: number, level: number) {
+  const points = [...(k === 0 && level > 4 ? longRook : patrols[k])];
+  if (a.int(2)) {
+    if (k === 2)
+      points.forEach(([x, y], i) => {
+        points[i] = [5 - x, y];
+      });
+    else points.reverse();
+  }
+  const flip = a.int(2);
+  const offset = a.int(points.length);
+  const [width, height] = [0, 1].map((axis) => Math.max(...points.map((p) => p[axis])));
+  const ox = a.int(n - (flip ? height : width)),
+    oy = a.int(n - (flip ? width : height));
+  const cells: number[] = [];
+  for (let i = 0; i < points.length; i++) {
+    let [x, y] = points[(i + offset) % points.length];
+    const [u, v] = points[(i + offset + 1) % points.length];
+    const horizontal = Math.abs(u - x) > Math.abs(v - y);
+    while (u !== x || v !== y) {
+      cells.push(ox + (flip ? y : x) + n * (oy + (flip ? x : y)));
+      if (k !== 2) {
+        x += Math.sign(u - x);
+        y += Math.sign(v - y);
+      } else if (horizontal ? x !== u : y === v) x += Math.sign(u - x);
+      else y += Math.sign(v - y);
+    }
+  }
+  return cells;
+}
+// Keep crossings readable and pieces separate over the entire joint period.
+function compatible(a: number[], b: number[]) {
+  const period = gcd(a.length, b.length);
+  for (let i = 0; i < a.length; i++) {
+    const j = b.indexOf(a[i]);
+    if (j < 0) continue;
+    if ((i - j) % period === 0) return false;
+    const next = at(a, i + 1);
+    if (at(b, j + 1) === next || at(b, j + b.length - 1) === next) return false;
+  }
+  return true;
+}
+export function destination(s: Court, pos: number, d: number) {
+  const to = pos + [-s.n, 1, s.n, -1, 0][d];
+  if (to < 0 || to >= s.n * s.n || Math.abs((to % s.n) - (pos % s.n)) > 1 || s.walls.includes(to)) return -1;
+  return to;
+}
+function captured(s: Court, to: number, t: number) {
+  return s.loops.some((loop) => at(loop, t) === to || at(loop, t + 1) === to);
+}
+
+// Search the same single-square timeline used during playback. Waiting
+// can lead to a new safe route until every patrol returns to the same phase.
 export function solve(s: Court) {
-  const q = [{ pos: s.pos, turn: 0, key: s.key, path: [] as number[] }],
-    seen = new Set<string>();
-  for (const node of q) {
-    const { pos, turn, key, path } = node;
+  const period = s.loops.reduce((a, l) => (a / gcd(a, l.length)) * l.length, 1);
+  const q = [{ pos: s.pos, turn: s.turn, key: s.key, path: [] as number[] }];
+  const seen = new Set<number>();
+  for (const { pos, turn, key, path } of q) {
     if (pos === s.exit) return path;
-    const id = [pos, turn % 12, key].join();
+    const id = ((turn % period) * 2 + Number(key >= 0)) * s.n * s.n + pos;
     if (seen.has(id)) continue;
     seen.add(id);
     for (let d = 0; d < 5; d++) {
-      const m = step(s, pos, turn, key, d);
-      if (m && !m.hit) q.push({ ...m, path: [...path, d] });
+      const to = destination(s, pos, d);
+      if (to < 0 || (key >= 0 && to === s.exit) || captured(s, to, turn)) continue;
+      q.push({ pos: to, turn: turn + 1, key: to === key ? -1 : key, path: [...path, d] });
     }
   }
   return [];
@@ -80,56 +140,36 @@ export const rules: Rules<Court> = {
       count = Math.min(4, 1 + Math.floor(level / 3));
     const pos = n * (n - 1),
       exit = n - 1;
+    // Place the longest path first on crowded boards.
+    const order = count >= 3 ? [2, 0, 1, 3].slice(0, count) : range(count);
     for (let tries = 0; tries < 500; tries++) {
       const lanes = new Set([pos, exit]),
         loops: number[][] = [];
-      for (let i = 0; i < count; i++) {
-        const points =
-          i === 0 && level > 4
-            ? [
-                [0, 0],
-                [2, 0],
-                [4, 0],
-                [4, 3],
-                [2, 3],
-                [0, 3],
-              ]
-            : templates[i];
-        const x = a.int(n - Math.max(...points.map((p) => p[0]))),
-          y = a.int(n - Math.max(...points.map((p) => p[1])));
-        let steps = points.map(([u, v]) => x + u + n * (y + v));
-        if (a.int(2)) steps.reverse();
-        const offset = a.int(steps.length);
-        steps = steps.slice(offset).concat(steps.slice(0, offset));
-        if (
-          steps.includes(pos) ||
-          steps.includes(exit) ||
-          loops.some((l) => range(12).some((t) => at(l, t) === at(steps, t)))
-        )
+      for (const k of order) {
+        for (let attempt = 0; attempt < 32; attempt++) {
+          const steps = patrol(a, n, k, tries < 70 ? level : 1);
+          if (steps.includes(pos) || steps.includes(exit) || !loops.every((l) => compatible(l, steps)))
+            continue;
+          loops[k] = steps;
+          for (const v of steps) lanes.add(v);
           break;
-        loops.push(steps);
-        steps.forEach((v, k) => {
-          lanes.add(v);
-          if (i === 2) return;
-          const w = at(steps, k + 1),
-            stride = Math.sign((w % n) - (v % n)) + n * Math.sign(Math.floor(w / n) - Math.floor(v / n));
-          for (let z = v + stride; z !== w; z += stride) lanes.add(z);
-        });
+        }
+        if (!loops[k]) break;
       }
-      if (loops.length !== count) continue;
-      const free = a.shuffle(range(n * n).filter((i) => !lanes.has(i)));
+      if (!order.every((k) => loops[k])) continue;
+      const free = a.shuffle(range(n * n).filter((v) => !lanes.has(v)));
       const key =
-        level >= 4
-          ? (free.splice(
+        level < 4
+          ? -1
+          : free.splice(
               Math.max(
                 0,
-                free.findIndex((i) => i % n < n / 2 && i < (n * n) / 2),
+                free.findIndex((v) => v % n < n / 2 && v < (n * n) / 2),
               ),
               1,
-            )[0] ?? -1)
-          : -1;
-      if (level >= 4 && key < 0) continue;
-      const s = {
+            )[0];
+      if (key === undefined) continue;
+      const board: Court = {
         pos,
         turn: 0,
         key,
@@ -138,32 +178,73 @@ export const rules: Rules<Court> = {
         loops,
         walls: free.slice(0, Math.floor(level * 0.65)),
         par: 0,
-        done: false,
+        phase: 'plan',
+        route: [],
       };
-      s.par = solve(s).length;
-      if (s.par) return s;
+      board.par = solve(board).length;
+      if (board.par) return board;
     }
     throw Error('Could not lay out the court');
   },
   act(r, input) {
-    const s = r.state,
-      d = input === 'wait' ? 4 : choice(input, 4);
-    if (d < 0 || s.done) return;
-    const next = step(s, s.pos, s.turn, s.key, d);
-    if (!next) {
+    const s = r.state;
+    if (s.phase !== 'plan') return;
+    if (input === 'undo') {
+      s.route.pop();
+      return;
+    }
+    if (input === 'clear') {
+      s.route.length = 0;
+      return;
+    }
+    if (input === 'execute') {
+      if (!s.route.length) return;
+      s.phase = 'run';
+      r.wait(180);
+      return;
+    }
+    const d = input === 'wait' ? 4 : choice(input, 4);
+    const tip = s.route.at(-1) ?? s.pos;
+    if (d < 0 || tip === s.exit) return;
+    const to = destination(s, tip, d);
+    if (to === -1) {
       r.flash(false, 'Blocked');
       return;
     }
-    if (s.key >= 0 && next.key < 0) r.flash(true, 'Unlocked');
-    Object.assign(s, next);
-    if (next.hit || s.pos === s.exit) {
-      s.done = true;
-      r.judge(!next.hit, Math.max(120, 290 - (s.turn - s.par) * 12), next.hit ? 'Captured' : 'Escaped');
-      r.wait(930);
+    if (to === s.exit && s.key >= 0 && !s.route.includes(s.key)) {
+      r.flash(false, 'Collect the key first');
+      return;
     }
+    // Never consult the patrols here. A planned step must not reveal a capture.
+    s.route.push(to);
   },
   alarm(r) {
-    if (r.round === 3) r.finish(r.correct + ' of 4 courts escaped');
-    else r.next();
+    const s = r.state;
+    if (s.phase === 'done') {
+      if (r.round === 3) r.finish(r.correct + ' of 4 courts escaped');
+      else r.next();
+      return;
+    }
+    if (s.phase !== 'run') return;
+    // Let the final slide settle before enabling another draft.
+    if (!s.route.length) {
+      s.phase = 'plan';
+      r.ready();
+      return;
+    }
+    const to = s.route.shift()!;
+    const hit = captured(s, to, s.turn);
+    s.pos = to;
+    s.turn++;
+    if (to === s.key) {
+      s.key = -1;
+      r.flash(true, 'Unlocked');
+    }
+    if (hit || to === s.exit) {
+      s.phase = 'done';
+      s.route.length = 0;
+      r.judge(!hit, Math.max(120, 290 - (s.turn - s.par) * 12), hit ? 'Captured' : 'Escaped');
+      r.wait(1100);
+    } else r.wait(s.route.length ? stepMs : 320);
   },
 };

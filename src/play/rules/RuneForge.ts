@@ -1,81 +1,56 @@
-import { type Rules, range, choice } from '../engine.js';
-export const properties = [
-  ['Orb', 'Kite', 'Shield', 'Seal'],
-  ['Gold', 'Jade', 'Rose', 'Ice'],
-  ['Star', 'Moon', 'Eye', 'Bar'],
-  ['One', 'Two', 'Three', 'Four'],
-];
-export const glyphs = [
-  'M0 -9L3 -3 9 0 3 3 0 9 -3 3 -9 0 -3 -3Z',
-  'M4 -8A9 9 0 1 0 4 8A10 10 0 0 1 4 -8',
-  'M-10 0Q0 -14 10 0Q0 14 -10 0M-3 0a3 3 0 1 0 6 0a3 3 0 1 0 -6 0',
-  'M-8 -3H8V3H-8Z',
-];
-export type Law = { a: number; b: number; x: number; y: number; op: number };
-export function accept(rule: Law, design: string) {
-  const { a, b, x, y, op } = rule,
-    u = Number(design[a]) === x,
-    v = Number(design[b]) === y;
-  return [u, u || v, u && !v, u !== v][op];
-}
+import { type Rules } from '../engine.js';
+import { laws } from './runeLaws.js';
+import { makeLab, nextComparison, record, type Lab } from './runeEvidence.js';
+
+export const streakTarget = 5;
+export const levelCount = 3;
 type Forge = {
-  rule: Law;
-  design: string;
-  history: { design: string; ok: boolean }[];
-  solved: boolean;
-  stamp: number;
+  lab: Lab;
+  current: ReturnType<typeof nextComparison>;
+  phase: 'question' | 'feedback' | 'reveal';
+  mistakes: number;
 };
+
 export const rules: Rules<Forge> = {
   chime: 440,
   init(r) {
-    const a = r.rng(),
-      [p, q] = a.shuffle(range(4));
+    const tier = Math.min(6, r.level + r.round);
+    // At the expert ceiling draw without replacement from a shared shuffle.
+    const pool = r.rng('laws', tier).shuffle(laws.filter((l) => l.tier === tier));
+    const firstExpertRound = Math.max(0, 6 - r.level);
+    const index = Math.max(0, r.round - firstExpertRound);
+    const lab = makeLab(pool[index].id, r.rng('examples'));
     r.streak = 0;
-    return {
-      design: '0000',
-      rule: {
-        a: p,
-        b: q,
-        x: a.int(4),
-        y: a.int(4),
-        op: r.round === 0 ? 0 : r.round === 1 ? 1 : r.level < 6 ? 2 : 3,
-      },
-      history: [],
-      solved: false,
-      stamp: 0,
-    };
+    return { lab, phase: 'question', current: nextComparison(lab, r.rng('pair.' + r.round, 0)), mistakes: 0 };
   },
   act(r, input) {
     const s = r.state;
-    if (s.solved) return;
-    const n = choice(input, 16);
-    if (n >= 0) {
-      const d = s.design.split('');
-      d[Math.floor(n / 4)] = String(n % 4);
-      s.design = d.join('');
+    if (s.phase === 'reveal') {
+      if (input !== 'continue') return;
+      if (r.round + 1 === levelCount) r.finish('Three rules discovered in ' + r.attempts + ' comparisons.');
+      else r.next();
       return;
     }
-    if (input !== 'forge') return;
-    const design = s.design + s.stamp,
-      ok = accept(s.rule, design);
-    if (ok && s.history.some((h) => h.design === design)) {
-      r.flash(false, 'Already accepted');
-      return;
+    if (s.phase !== 'question' || (input !== 'yes' && input !== 'no')) return;
+    const ok = (input === 'yes') === s.current.compatible;
+    record(s.lab, s.current);
+    r.judge(ok, 0, ok ? 'Correct' : 'Streak reset');
+    if (!ok) s.mistakes++;
+    if (r.streak === streakTarget) {
+      const extra = s.lab.history.length - s.lab.examples - streakTarget;
+      r.points += Math.max(90, 370 - extra * 10 - s.mistakes * 9);
     }
-    s.history.unshift({ design, ok });
-    r.judge(ok, 0, ok ? 'Accepted' : 'Rejected');
-    if (r.streak === 3) {
-      r.points += Math.max(90, 370 - (s.history.length - 3) * 10 - s.history.filter((h) => !h.ok).length * 9);
-      s.solved = true;
-      r.wait(1650);
-    } else if (ok) {
-      // A new die impression is available if persistent errors nearly exhaust all legal designs.
-      const capacity = [64, 112, 48, 96][s.rule.op];
-      if (s.history.filter((h) => h.ok).length % (capacity - 2) === 0) s.stamp++;
-    }
+    s.phase = 'feedback';
+    r.wait(780);
   },
   alarm(r) {
-    if (r.round === 2) r.finish('Three laws discovered in ' + r.attempts + ' experiments.');
-    else r.next();
+    const s = r.state;
+    if (r.streak === streakTarget) {
+      s.phase = 'reveal';
+      return;
+    }
+    s.phase = 'question';
+    s.current = nextComparison(s.lab, r.rng('pair.' + r.round, s.lab.history.length - s.lab.examples));
+    r.ready();
   },
 };

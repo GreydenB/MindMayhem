@@ -1,4 +1,5 @@
 .gem-well {
+  position: relative;
   width: min(72%, 42svh, 340px);
   aspect-ratio: 1;
   display: grid;
@@ -13,7 +14,22 @@
     repeating-conic-gradient(#ffffff08 0 12deg, transparent 12deg 24deg), radial-gradient(#52659e, #121637);
   margin-bottom: 14px;
 }
+.gem-well::before,
+.gem-well::after {
+  position: absolute;
+  content: '';
+  inset: 13%;
+  border: 1px solid #94f6fa59;
+  rotate: 45deg;
+  border-radius: 8%;
+}
+.gem-well::after {
+  rotate: 0deg;
+  inset: 15%;
+  border-color: #f3deff33;
+}
 .gem-well svg {
+  z-index: 1;
   width: 73%;
   animation: gem-in 0.14s ease-out;
   filter: drop-shadow(0 6px 1px #211535);

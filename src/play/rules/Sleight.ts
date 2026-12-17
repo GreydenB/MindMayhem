@@ -1,4 +1,5 @@
 import { type Rules, range, choice } from '../engine.js';
+export const transferMs = { add: 1700, remove: 1650 };
 type Act = {
   phase: 'add' | 'swap' | 'pick' | 'reveal' | 'ask' | 'remove';
   bag: number[];
@@ -30,7 +31,7 @@ export const rules: Rules<Act> = {
       ask = gap >= 2 + Math.floor(r.level / 4) || a.chance(0.64 - 0.042 * r.level);
     const qColor = a.chance(0.6) ? color : a.int(n);
     const qty = Math.max(1, Math.min(10, bag[qColor] + a.int(6) - 2));
-    r.wait(1700);
+    r.wait(transferMs.add);
     return {
       phase: 'add',
       bag,
@@ -93,7 +94,7 @@ export const rules: Rules<Act> = {
       s.gap = 0;
       if (s.removed) s.bag[s.qColor] -= s.qty;
       s.phase = 'remove';
-      r.wait(1650);
+      r.wait(transferMs.remove);
     }
   },
 };

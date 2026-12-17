@@ -12,6 +12,16 @@
   margin: 14px 0 22px;
   border-radius: 4px;
 }
+.work-order::before {
+  content: '';
+  position: absolute;
+  top: -11px;
+  left: 28%;
+  width: 44%;
+  height: 19px;
+  clip-path: polygon(0 0, 100% 0, 93% 80%, 59% 80%, 50% 100%, 41% 80%, 7% 80%);
+  background: linear-gradient(145deg, #ffebae 25%, #eb974c 25% 55%, #be5c46 55%);
+}
 .work-order li::marker {
   color: #a55642;
 }
@@ -26,7 +36,8 @@
   padding: 6px;
 }
 .workbench button {
-  background: #34203999;
+  background: linear-gradient(145deg, #83414c 20%, #502640 20%, #301834 80%);
+  box-shadow: 0 3px #251132;
   border-radius: 10px;
   padding: 6px 0;
   font-size: clamp(0.82rem, 2vw, 1rem);

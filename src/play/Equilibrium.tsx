@@ -11,7 +11,9 @@ const seals = [
 function Seal({ id }: { id: number }) {
   return (
     <svg viewBox="-46 -46 92 92">
-      <path fill="#ffe5af" d={seals[id % 4]} />
+      <path fill="#d9845c" transform="translate(0 5)" d={seals[id % 4]} />
+      <path fill="#ffc36e" d={seals[id % 4]} />
+      <path fill="#ffe5af" transform="scale(.83)" d={seals[id % 4]} />
       {id >= 4 && <circle r="9" fill="#322b54" />}
     </svg>
   );
@@ -37,9 +39,12 @@ export function Equilibrium(props: GameProps) {
           <path fill="#bd728c" d="M0 0L-49 41H49Z" />
           <path fill="#ffc684" d="M0 0V41H49Z" />
           <path fill="#ffebbe" d="M-50 41H50L42 47H-42Z" />
+          <path fill="#874778" d="M-14 41V32A14 14 0 0 1 14 32V41Z" />
+          <path fill="#332453" d="M-8 41V31Q-7 19 1 19Q14 19 14 32V41Z" />
           <g transform={'rotate(' + s.tilt * 0.15 + ')'}>
             <rect x="-157" width="314" height="12" rx="6" fill="#996b92" />
             <rect x="-157" width="314" height="6" rx="3" fill="#ffedba" />
+            <path d="M-156 3L-145 -1 -137 3 -145 7ZM156 3L145 -1 137 3 145 7Z" fill="#f89563" />
             <g
               transform={
                 'translate(' +

@@ -21,7 +21,7 @@
     inset 0 -6px #21174e26,
     0 9px #553775,
     0 20px 34px #251a4740;
-  border-radius: 16%;
+  border-radius: 35% 35% 9% 9%;
   text-shadow: 1px 2px #ffffffa8;
 }
 .count-track span:after {
@@ -29,7 +29,17 @@
   content: '';
   inset: 8%;
   border: 1px solid #fff8;
-  border-radius: 14%;
+  border-radius: inherit;
+}
+.count-track span::before {
+  content: '';
+  position: absolute;
+  top: -2%;
+  width: 14%;
+  aspect-ratio: 1;
+  background: conic-gradient(#ff9d62 25%, #b35470 0 50%, #ffbb65 0 75%, #ffefaf 0);
+  rotate: 45deg;
+  border: 1px solid #fffbdb;
 }
 .counting .choices button {
   font-size: 1.55rem;

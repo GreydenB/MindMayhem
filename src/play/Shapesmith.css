@@ -19,7 +19,8 @@
 }
 .arena .stone-tray button {
   width: clamp(48px, 13vw, 82px);
-  background: #2b2849;
+  background: linear-gradient(135deg, #403d6b 20%, #2b2849 20%);
+  box-shadow: 0 5px #221a42;
   border: 2px solid #ffffff40;
   border-radius: 12px;
   padding: 0;

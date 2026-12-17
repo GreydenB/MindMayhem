@@ -1,7 +1,7 @@
 .arena.wired .switchboard {
   width: min(94%, 51svh, 480px);
-  background: linear-gradient(135deg, #20595d, #102844);
-  border: 7px solid #376775;
+  background: linear-gradient(135deg, #287274 17%, #20595d 17%, #102844 83%, #0f213d 83%);
+  border: 6px double #7bb6b6;
   overflow: hidden;
   touch-action: none;
 }

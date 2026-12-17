@@ -84,12 +84,44 @@ const { Run, random, range } = require('../src/play/engine.ts');
   for (let t = 1; t <= 10; t++) {
     const r = new Run(rules, 'demo' + t, t);
     let conflict = 0;
+    const centers = new Set(),
+      headings = new Set();
+    let upper = false,
+      lower = false;
+    const directions = new Set();
+    const inputs = [];
     for (let i = 0; i < 100; i++) {
-      conflict += r.state.center !== r.state.outside;
-      r.action(300 * i, String(r.state.center));
+      directions.add(r.state.center);
+      const [target, ...traffic] = r.state.cars;
+      assert.equal(target.direction, r.state.center);
+      assert.equal(traffic.length, t < 3 ? 4 : t < 6 ? 6 : t < 9 ? 8 : 10);
+      centers.add(target.x + ',' + target.y);
+      upper ||= r.state.cars.every((c) => c.y < 50);
+      lower ||= r.state.cars.every((c) => c.y > 50);
+      for (const [k, car] of r.state.cars.entries()) {
+        assert(car.x >= 9 && car.x <= 91 && car.y >= 9 && car.y <= 91);
+        headings.add(car.direction);
+        for (const other of r.state.cars.slice(0, k)) {
+          assert(Math.hypot(car.x - other.x, car.y - other.y) > 16);
+        }
+      }
+      for (const axis of ['x', 'y']) {
+        const mean = traffic.reduce((sum, car) => sum + car[axis], 0) / traffic.length;
+        assert(Math.abs(target[axis] - mean) < 1e-6);
+      }
+      conflict += r.state.center !== traffic[0].direction;
+      inputs.push([300 * i, String(r.state.center)]);
+      r.action(...inputs.at(-1));
     }
     assert.equal(r.correct, 100);
     assert(conflict && conflict < 100);
+    assert.equal(directions.size, 4);
+    assert.equal(headings.size, 4);
+    assert(centers.size > 85);
+    if (t === 1) assert(upper && lower);
+    const replay = new Run(rules, r.seed, t, inputs);
+    assert.deepEqual(replay.state, r.state);
+    assert.equal(replay.points, r.points);
   }
   console.log('RaceLine OK');
 }
@@ -249,41 +281,90 @@ const { Run, random, range } = require('../src/play/engine.ts');
     assert.equal(r.result.accuracy, 0);
     assert.equal(r.state.checks, 5);
   }
+  // A ten-ball removal is immediately followed by a new addition in this run.
+  const sequence = new Run(rules, '21-2-3-4', 1);
+  const transfers = [];
+  while (!sequence.result && transfers.length < 20) {
+    const s = sequence.state;
+    if (s.phase === 'ask' || s.phase === 'pick') {
+      sequence.action(sequence.now + 100, s.phase === 'ask' ? '1' : String(s.slots[0]));
+      continue;
+    }
+    const phase = s.phase;
+    if (phase === 'add' || phase === 'remove') {
+      transfers.push(phase === 'add' ? s.count : s.removed ? -s.qty : 0);
+      assert.equal(sequence.due - sequence.now, helpers.transferMs[phase]);
+      sequence.advance(sequence.due - 1);
+      assert.equal(sequence.state.phase, phase);
+    }
+    sequence.advance(sequence.due);
+    if (phase === 'remove' && !sequence.result) assert.equal(sequence.state.phase, 'add');
+  }
+  assert.deepEqual(transfers, [5, -3, 2, 0, 4, 5, -3, 5, -10, 3, 5, 0]);
   console.log('Sleight OK');
 }
-{
-  const { rules, ...helpers } = require('../src/play/rules/TeaCups.ts');
-  for (let t = 1; t <= 10; t++) {
-    const r = new Run(rules, 'demo' + t, t);
-    for (let k = 0; k < 3; k++) {
-      const s = r.state;
-      r.advance(r.now + 15000);
-      assert(s.changes > 1);
-      while (s.cups.length) {
-        const q = [[s.at, []]],
-          seen = new Set();
-        let solution;
-        for (const [j, path] of q) {
-          if (seen.has(j)) continue;
-          seen.add(j);
-          if (s.cups.includes(j)) {
-            solution = path;
-            break;
-          }
-          [-s.n, 1, s.n, -1].forEach((delta, d) => {
-            if (s.open[j + delta]) q.push([j + delta, path.concat(d)]);
-          });
+function solveTeaGardens(r) {
+  for (let k = 0; k < 3; k++) {
+    const s = r.state;
+    r.advance(r.now + 15000);
+    assert(s.changes > 1);
+    while (s.cups.length) {
+      const q = [[s.at, []]],
+        seen = new Set();
+      let solution;
+      for (const [j, path] of q) {
+        if (seen.has(j)) continue;
+        seen.add(j);
+        if (s.cups.includes(j)) {
+          solution = path;
+          break;
         }
-        assert(solution);
-        for (const d of solution) {
-          r.advance(r.now + 90);
-          r.action(r.now, String((((d - s.pad) % 4) + 4) % 4));
-        }
+        [-s.n, 1, s.n, -1].forEach((delta, d) => {
+          if (s.open[j + delta]) q.push([j + delta, path.concat(d)]);
+        });
       }
-      r.advance(r.due);
+      assert(solution);
+      const before = s.cups.length;
+      for (const d of solution) {
+        r.advance(r.now + 90);
+        r.action(r.now, String(d));
+      }
+      assert.equal(s.cups.length, before - 1);
+      assert.deepEqual(s.delivery, { tile: s.at, time: r.now });
     }
-    assert.equal(r.result.accuracy, 1);
+    r.advance(r.due);
   }
+  assert.equal(r.result.accuracy, 1);
+}
+{
+  const { rules } = require('../src/play/rules/TeaCups.ts');
+  // All four keys keep the same axis in garden coordinates, including after full turns.
+  for (let board = 0; board < 8; board++) {
+    const r = new Run(rules, 'turns', 1);
+    const s = r.state;
+    const center = 4 * s.n + 4;
+    s.board = board;
+    s.open.fill(true);
+    s.cups = [0];
+    for (const [key, delta] of [-s.n, 1, s.n, -1].entries()) {
+      s.at = center;
+      r.action(0, String(key));
+      assert.equal(s.at, center + delta);
+    }
+  }
+  const r = new Run(rules, 'serving', 1);
+  const s = r.state;
+  s.open[s.at + 1] = true;
+  s.cups = [s.at + 1, s.at + 2];
+  r.action(0, '0'); // Hedge
+  assert.equal(s.cups.length, 2);
+  r.action(100, '1');
+  assert.equal(s.cups.length, 1);
+  r.action(200, '3');
+  r.action(300, '1'); // Already served
+  assert.equal(s.cups.length, 1);
+  assert.equal(s.delivery.time, 100);
+  for (let t = 1; t <= 10; t++) solveTeaGardens(new Run(rules, 'demo' + t, t));
   console.log('TeaCups OK');
 }
 {
@@ -314,6 +395,30 @@ const { Run, random, range } = require('../src/play/engine.ts');
 }
 {
   const { rules, ...helpers } = require('../src/play/rules/OrderUp.ts');
+  const table = new Run(rules, 'move-meals', 1);
+  const [a, b, c] = table.state.tray;
+  const moves = [];
+  function arrange(inputs, plates, selected = -1) {
+    for (const input of inputs) {
+      const event = [moves.length * 100, input];
+      moves.push(event);
+      table.action(...event);
+    }
+    assert.deepEqual(table.state.plates, plates);
+    assert.equal(table.state.selected, selected);
+    assert.equal(table.attempts, 0);
+  }
+  arrange(['m' + a, '0', '0'], [a, -1, -1], a);
+  arrange(['2'], [-1, -1, a]);
+  arrange(['m' + b, '1', '2', '1'], [-1, a, b]);
+  arrange(['1', 'cancel'], [-1, a, b]);
+  arrange(['1', '1'], [-1, -1, b]);
+  arrange(['drop:' + b + ':0', 'drop:' + c + ':2'], [b, -1, c]);
+  arrange(['drop:' + c + ':0'], [c, -1, b]);
+  arrange(['drop:' + c + ':kitchen'], [-1, -1, b]);
+  arrange(['m' + a, '2'], [-1, -1, a]);
+  arrange(['drop:9:0', 'drop:' + b + ':9', 'drop:', '1'], [-1, -1, a]);
+  assert.deepEqual(new Run(rules, 'move-meals', 1, moves).state, table.state);
   for (let t = 1; t <= 10; t++) {
     const r = new Run(rules, 'demo' + t, t);
     let none = 0;
@@ -395,62 +500,90 @@ const { Run, random, range } = require('../src/play/engine.ts');
   console.log('Shapesmith OK');
 }
 {
-  const { rules, ...helpers } = require('../src/play/rules/Jester.ts');
+  const { rules, solve, at, stepMs } = require('../src/play/rules/Jester.ts');
   for (let t = 1; t <= 10; t++) {
-    const r = new Run(rules, 'demo' + t, t);
-    for (let j = 0; j < 20; j++) {
-      const a = new Run(rules, 'court' + j, t);
+    for (let seed = 0; seed < 20; seed++) {
+      const a = new Run(rules, 'court' + seed, t);
       for (let m = 0; m < 4; m++) {
-        const s = a.state;
-        s.loops.forEach((l, i) =>
-          l.forEach((v, k) => {
-            const w = helpers.at(l, k + 1),
+        const s = a.state,
+          initial = s.pos,
+          key = s.key;
+        s.loops.forEach((loop, i) => {
+          for (const [k, v] of loop.entries()) {
+            const w = at(loop, k + 1),
               dx = Math.abs((w % s.n) - (v % s.n)),
               dy = Math.abs(Math.floor(w / s.n) - Math.floor(v / s.n));
-            assert([dx * dy === 0, dx === dy, dx * dy === 2, dx === dy || !dx || !dy][i]);
-          }),
-        );
-        for (const d of helpers.solve(s)) a.action(a.now, d === 4 ? 'wait' : '' + d);
+            assert.equal(Math.max(dx, dy), 1);
+            assert(!s.walls.includes(v));
+            if (i === 1) assert(dx === dy);
+            if (i === 0 || i === 2) assert(dx * dy === 0);
+            if (i === 2 && k % 3 === 0) {
+              const a = at(loop, k + 2),
+                b = at(loop, k + 3);
+              assert.equal(a - w, w - v);
+              assert.notEqual(Math.abs(b - a), Math.abs(w - v));
+            }
+          }
+        });
+        for (let j = 0; j < 72; j++) assert.equal(new Set(s.loops.map((l) => at(l, j))).size, s.loops.length);
+        a.action(a.now, 'execute');
+        a.action(a.now, 'wait');
+        a.action(a.now, 'undo');
+        assert.deepEqual(s.route, []);
+        a.action(a.now, 'wait');
+        a.action(a.now, 'clear');
+        for (const d of solve(s)) a.action(a.now + 20, d === 4 ? 'wait' : String(d));
+        assert.equal(s.route.at(-1), s.exit);
+        a.advance(a.now + 60000);
+        assert.equal(a.due, Infinity);
+        assert.equal(s.turn, 0);
+        assert.equal(s.key, key);
+        assert.equal(s.pos, initial);
+        assert.equal(a.correct, m);
+        const planned = s.route.slice();
+        a.action(a.now, 'execute');
+        a.action(a.now, 'undo');
+        a.action(a.now, 'wait');
+        assert.deepEqual(s.route, planned);
+        for (const [i, v] of planned.entries()) {
+          a.advance(a.due);
+          assert.equal(s.pos, v);
+          assert.equal(s.turn, i + 1);
+          if (i + 1 < planned.length) assert.equal(a.due - a.now, stepMs);
+        }
         assert.equal(a.correct, m + 1);
         a.advance(a.due);
       }
       assert(a.result);
     }
   }
+  // Drafting a collision must not hint at the guard's future position.
+  const run = new Run(rules, 'trap', 1);
+  run.state.loops = [[10, 15, 16, 11]];
+  run.action(1, '0');
+  assert.equal(run.state.phase, 'plan');
+  assert.equal(run.feedback, '');
+  run.action(10, 'execute');
+  run.advance(run.due);
+  assert.equal(run.feedback, 'Captured');
+  const inputs = [
+    [10, 'wait'],
+    [20, 'wait'],
+    [30, 'execute'],
+  ];
+  const replay = new Run(rules, 'resume', 5, inputs);
+  replay.advance(replay.due);
+  assert.equal(replay.state.turn, 1);
+  assert.equal(replay.state.phase, 'run');
+  replay.advance(replay.due);
+  assert.equal(replay.state.turn, 2);
+  assert.equal(replay.state.phase, 'run');
+  replay.advance(replay.due);
+  assert.equal(replay.state.phase, 'plan');
+  assert.equal(replay.due, Infinity);
   console.log('Jester OK');
 }
-{
-  const { rules, ...helpers } = require('../src/play/rules/RuneForge.ts');
-  for (let t = 1; t <= 10; t++) {
-    const r = new Run(rules, 'demo' + t, t);
-    for (let j = 0; j < 3; j++) {
-      const s = r.state,
-        valid = range(256)
-          .map((i) => i.toString(4).padStart(4, '0'))
-          .filter((v) => helpers.accept(s.rule, v));
-      assert(valid.length >= 48);
-      const forge = (d) => {
-        d.split('').forEach((v, k) => r.action(r.now, '' + (4 * k + Number(v))));
-        r.action(r.now, 'forge');
-      };
-      forge(valid[0]);
-      forge(valid[0]);
-      assert.equal(r.streak, 1);
-      forge(
-        range(256)
-          .map((i) => i.toString(4).padStart(4, '0'))
-          .find((d) => !valid.includes(d)),
-      );
-      assert.equal(r.streak, 0);
-      forge(valid[0]);
-      assert.equal(r.streak, 0);
-      valid.slice(1, 4).forEach(forge);
-      r.advance(r.due);
-    }
-    assert.equal(r.result.mistakes, 3);
-  }
-  console.log('RuneForge OK');
-}
+require('./runes.cjs');
 {
   const { rules, ...helpers } = require('../src/play/rules/Wired.ts');
   for (let t = 1; t <= 10; t++) {
@@ -773,37 +906,9 @@ async function dailyTest() {
           }
           break;
         }
-        case 'polar-drift': {
-          for (let k = 0; k < 3; k++) {
-            const s = r.state;
-            r.advance(r.now + 15000);
-            assert(s.changes > 1);
-            while (s.cups.length) {
-              const q = [[s.at, []]],
-                seen = new Set();
-              let solution;
-              for (const [j, path] of q) {
-                if (seen.has(j)) continue;
-                seen.add(j);
-                if (s.cups.includes(j)) {
-                  solution = path;
-                  break;
-                }
-                [-s.n, 1, s.n, -1].forEach((delta, d) => {
-                  if (s.open[j + delta]) q.push([j + delta, path.concat(d)]);
-                });
-              }
-              assert(solution);
-              for (const d of solution) {
-                r.advance(r.now + 90);
-                r.action(r.now, String((((d - s.pad) % 4) + 4) % 4));
-              }
-            }
-            r.advance(r.due);
-          }
-          assert.equal(r.result.accuracy, 1);
+        case 'polar-drift':
+          solveTeaGardens(r);
           break;
-        }
       }
       clock += r.now;
       const response = await post({ action: 'finish', game: slot.id, events, score: 123456 });
@@ -835,6 +940,127 @@ async function dailyTest() {
       });
     assert.deepEqual(await open({}), album);
     assert.equal(album.result.accuracy, 1);
+
+    // Use a real dated Rune Forge slot, including an official save on a reveal.
+    const forgeDay = range(120)
+      .map((i) => manifest(new Date(clock + i * 86400000).toISOString().slice(0, 10)))
+      .find((day) => day.slots.some((slot) => slot.id === 'reasonable'));
+    const slot = forgeDay.slots.find((slot) => slot.id === 'reasonable');
+    clock = Date.parse(forgeDay.date) + 3600000;
+    const began = clock;
+    const forgePost = async (action, events) => {
+      const response = await post({ action, events, date: forgeDay.date, game: slot.id });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const a = await forgePost('start');
+    const b = await (
+      await post({ action: 'start', username: 'bob', date: forgeDay.date, game: slot.id })
+    ).json();
+    assert.equal(a.seed, slot.seed);
+    assert.equal(b.seed, a.seed);
+    const inputs = [];
+    let player = new Run(registry[slot.id], a.seed, slot.level);
+    const play = (input) => {
+      inputs.push([player.now + 500, input]);
+      player.action(...inputs.at(-1));
+    };
+    for (let level = 0; level < 3; level++) {
+      for (let i = 0; i < 5; i++) {
+        play(player.state.current.compatible ? 'yes' : 'no');
+        player.advance(player.due);
+      }
+      assert.equal(player.state.phase, 'reveal');
+      clock = began + player.now;
+      if (!level) {
+        await forgePost('save', inputs);
+        clock += 3000;
+        const saved = await forgePost('start');
+        const resumed = new Run(registry[slot.id], saved.seed, slot.level, saved.events);
+        resumed.advance(saved.elapsed);
+        assert.deepEqual(resumed.state, player.state);
+        player = resumed;
+      }
+      play('continue');
+    }
+    clock = began + player.now;
+    const completed = await forgePost('finish', inputs);
+    assert.equal(completed.result.raw, player.result.score);
+    assert.equal(completed.result.points, 100);
+    assert.deepEqual(await forgePost('start'), completed);
+    console.log('Rune Forge official daily seed, resume, replay and final score OK');
+
+    // Resume the same official court first in the editor, then during playback.
+    const courtDay = range(120)
+      .map((i) => manifest(new Date(clock + i * 86400000).toISOString().slice(0, 10)))
+      .find((day) => day.slots.some((s) => s.id === 'pirates-journey'));
+    const court = courtDay.slots.find((s) => s.id === 'pirates-journey');
+    clock = Date.parse(courtDay.date) + 3600000;
+    const courtPost = async (action, events) => {
+      const response = await post({ action, events, date: courtDay.date, game: court.id });
+      assert.equal(response.status, 200);
+      return response.json();
+    };
+    const resumeCourt = async () => {
+      const checkpoint = await courtPost('start');
+      assert.equal(checkpoint.seed, court.seed);
+      const game = new Run(registry[court.id], checkpoint.seed, court.level, checkpoint.events);
+      game.advance(checkpoint.elapsed);
+      return game;
+    };
+    const fresh = await resumeCourt();
+    const draft = [
+      [100, 'wait'],
+      [200, 'wait'],
+    ];
+    clock += 500;
+    await courtPost('save', draft);
+    clock += 60000;
+    const paused = await resumeCourt();
+    assert.deepEqual(paused.state, { ...fresh.state, route: [fresh.state.pos, fresh.state.pos] });
+    assert.equal(paused.due, Infinity);
+    draft.push([paused.now, 'execute']);
+    await courtPost('save', draft);
+    clock += 400;
+    const playing = await resumeCourt();
+    assert.equal(playing.state.turn, 1);
+    assert.equal(playing.state.phase, 'run');
+    clock += 5000;
+    const settled = await resumeCourt();
+    assert.equal(settled.state.turn, 2);
+    assert.equal(settled.state.phase, 'plan');
+    console.log('Daily court draft and playback checkpoints OK');
+
+    // A prior edition can finish unchanged games but cannot feed construction
+    // controls into a new Rune Forge attempt.
+    const previous = { ...forgeDay, date: '2026-10-01', rulesVersion: 1 };
+    clock = Date.parse(previous.date) + 3600000;
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${previous.date},${JSON.stringify(previous)}::jsonb)`;
+    const legacyStart = (game) => post({ action: 'start', date: previous.date, game });
+    assert.equal((await legacyStart(slot.id)).status, 409);
+    const unchanged = previous.slots.find((s) => s.category === 'memory');
+    assert.equal((await (await legacyStart(unchanged.id)).json()).seed, unchanged.seed);
+    // Never reinterpret a previous formation or an immediate-movement court.
+    for (const rulesVersion of [1, 2]) {
+      const date = '2026-10-0' + (rulesVersion + 1);
+      const legacy = {
+        ...m,
+        date,
+        rulesVersion,
+        slots: m.slots.map((s) => (s.category === 'reasoning' ? court : s)),
+      };
+      clock = Date.parse(date) + 3600000;
+      await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(legacy)}::jsonb)`;
+      for (const game of ['vanguard', court.id]) {
+        assert(legacy.slots.some((s) => s.id === game));
+        for (const action of ['start', 'save', 'finish']) {
+          const response = await post({ date, game, action, events: [[100, '0']] });
+          assert.equal(response.status, 409);
+        }
+      }
+      const memory = legacy.slots.find((s) => s.category === 'memory');
+      assert.equal((await (await post({ date, game: memory.id, action: 'start' })).json()).seed, memory.seed);
+    }
     console.log(
       'PostgreSQL manifest, attempts, expired timer, same-day lock, standings, rollover and album OK',
     );
