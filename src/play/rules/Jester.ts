@@ -1,6 +1,7 @@
-import { type Rules, type Random, range, choice } from '../engine.js';
+import { type Rules, type Random, type Run, range, choice } from '../engine.js';
 export const guards = ['Rook', 'Bishop', 'Knight', 'Queen'];
 export const stepMs = 480;
+type Capture = { guard: number; from: number; kind: 'meeting' | 'swap' };
 type Court = {
   n: number;
   pos: number;
@@ -12,6 +13,8 @@ type Court = {
   par: number;
   phase: 'plan' | 'run' | 'done';
   route: number[];
+  stepAt: number;
+  capture?: Capture;
 };
 
 // Waypoints describe full chess moves. A turn traverses only one square.
@@ -108,8 +111,33 @@ export function destination(s: Court, pos: number, d: number) {
   if (to < 0 || to >= s.n * s.n || Math.abs((to % s.n) - (pos % s.n)) > 1 || s.walls.includes(to)) return -1;
   return to;
 }
-function captured(s: Court, to: number, t: number) {
-  return s.loops.some((loop) => at(loop, t) === to || at(loop, t + 1) === to);
+
+// Treat every patrol square as impassable and the arch as unlocked.
+// If the exit is still reachable, even a long detour can avoid all guards.
+function bypassesPatrols(s: Court) {
+  const blocked = new Set(s.loops.flat());
+  const reached = new Set([s.pos]);
+  for (const pos of reached) {
+    for (let d = 0; d < 4; d++) {
+      const to = destination(s, pos, d);
+      if (to < 0 || blocked.has(to)) continue;
+      if (to === s.exit) return true;
+      reached.add(to);
+    }
+  }
+  return false;
+}
+
+// Both sides move together. A vacated square is safe unless we cross
+// head-on along the same edge. That contact precedes any landing.
+function contact(s: Court, from: number, to: number, t: number): Capture | undefined {
+  let meeting: Capture | undefined;
+  for (const [guard, loop] of s.loops.entries()) {
+    const next = at(loop, t + 1);
+    if (next === from && at(loop, t) === to) return { guard, from, kind: 'swap' };
+    if (next === to) meeting = { guard, from, kind: 'meeting' };
+  }
+  return meeting;
 }
 
 // Search the same single-square timeline used during playback. Waiting
@@ -125,12 +153,20 @@ export function solve(s: Court) {
     seen.add(id);
     for (let d = 0; d < 5; d++) {
       const to = destination(s, pos, d);
-      if (to < 0 || (key >= 0 && to === s.exit) || captured(s, to, turn)) continue;
+      if (to < 0 || (key >= 0 && to === s.exit) || contact(s, pos, to, turn)) continue;
       q.push({ pos: to, turn: turn + 1, key: to === key ? -1 : key, path: [...path, d] });
     }
   }
   return [];
 }
+
+function startStep(r: Run<Court>) {
+  const s = r.state;
+  s.stepAt = r.now;
+  const hit = contact(s, s.pos, s.route[0], s.turn);
+  r.wait(hit?.kind === 'swap' ? stepMs / 2 : stepMs);
+}
+
 export const rules: Rules<Court> = {
   chime: 349,
   init(r) {
@@ -169,6 +205,12 @@ export const rules: Rules<Court> = {
               1,
             )[0];
       if (key === undefined) continue;
+      // Break both routes around the rim. Pick from the shuffled
+      // free tiles to preserve the daily seed and keep every patrol clear.
+      const upper = free.find((v) => v < n || v % n === 0);
+      const lower = free.find((v) => v >= n * (n - 1) || v % n === n - 1);
+      if (upper === undefined || lower === undefined) continue;
+      const extra = free.filter((v) => v !== upper && v !== lower);
       const board: Court = {
         pos,
         turn: 0,
@@ -176,11 +218,13 @@ export const rules: Rules<Court> = {
         n,
         exit,
         loops,
-        walls: free.slice(0, Math.floor(level * 0.65)),
+        walls: [upper, lower, ...extra.slice(0, Math.max(0, Math.floor(level * 0.65) - 2))],
         par: 0,
         phase: 'plan',
         route: [],
+        stepAt: 0,
       };
+      if (bypassesPatrols(board)) continue;
       board.par = solve(board).length;
       if (board.par) return board;
     }
@@ -200,7 +244,7 @@ export const rules: Rules<Court> = {
     if (input === 'execute') {
       if (!s.route.length) return;
       s.phase = 'run';
-      r.wait(180);
+      startStep(r);
       return;
     }
     const d = input === 'wait' ? 4 : choice(input, 4);
@@ -226,25 +270,25 @@ export const rules: Rules<Court> = {
       return;
     }
     if (s.phase !== 'run') return;
-    // Let the final slide settle before enabling another draft.
-    if (!s.route.length) {
-      s.phase = 'plan';
-      r.ready();
-      return;
-    }
     const to = s.route.shift()!;
-    const hit = captured(s, to, s.turn);
+    const hit = contact(s, s.pos, to, s.turn);
     s.pos = to;
     s.turn++;
-    if (to === s.key) {
+    if (!hit && to === s.key) {
       s.key = -1;
       r.flash(true, 'Unlocked');
     }
     if (hit || to === s.exit) {
       s.phase = 'done';
+      s.capture = hit;
       s.route.length = 0;
       r.judge(!hit, Math.max(120, 290 - (s.turn - s.par) * 12), hit ? 'Captured' : 'Escaped');
-      r.wait(1100);
-    } else r.wait(s.route.length ? stepMs : 320);
+      r.wait(hit ? 1700 : 1100);
+    } else if (s.route.length) {
+      startStep(r);
+    } else {
+      s.phase = 'plan';
+      r.ready();
+    }
   },
 };

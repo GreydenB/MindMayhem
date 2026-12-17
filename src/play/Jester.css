@@ -6,18 +6,40 @@
   min-width: min(80%, 190px);
   border-radius: 5px;
   box-shadow:
-    0 0 0 5px #e6b688,
-    0 10px 0 5px #9a5461,
+    0 0 0 2px #fff5c7,
+    0 0 0 6px #f1b68c,
+    0 5px 0 6px #c57879,
+    0 10px 0 6px #904e70,
     0 18px 24px #26162988;
   margin-block: 7px 16px;
 }
-.court:not([data-phase='plan']) .guard {
-  transition:
-    x 0.25s ease-in-out,
-    y 0.25s ease-in-out;
+.court .guard,
+.court-jester {
+  filter: drop-shadow(1px 3px 1px #14143399);
 }
-.court .guard {
-  filter: drop-shadow(0 3px 1px #191934aa);
+.court[data-phase='done'] :is(.guard, .court-jester) {
+  transition: transform 0.16s ease-out;
+}
+.court-key {
+  filter: drop-shadow(1px 2px 1px #432340a8) drop-shadow(0 0 5px #feab506e);
+}
+.court-impact {
+  transform-origin: 0 0;
+  animation: court-impact 0.32s ease-out;
+}
+@keyframes court-impact {
+  from {
+    opacity: 0.5;
+    scale: 1.4;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .court-impact {
+    animation: none;
+  }
+  .court[data-phase='done'] :is(.guard, .court-jester) {
+    transition: none;
+  }
 }
 .gambit-panel {
   width: min(100%, 430px);

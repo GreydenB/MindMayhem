@@ -99,7 +99,7 @@ export function RaceLine(props: GameProps) {
           <Stands />
           <div className="race-field" key={run.round}>
             {s.cars.map(({ x, y, direction }, i) => (
-              <div className="grid-car" data-center={i === 0} key={i} style={{ left: x + '%', top: y + '%' }}>
+              <div className="grid-car" key={i} style={{ left: x + '%', top: y + '%' }}>
                 <div className="lane-car" style={{ rotate: (direction - 1) * 90 + 'deg' }}>
                   <Racer />
                 </div>

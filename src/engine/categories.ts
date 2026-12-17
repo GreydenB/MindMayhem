@@ -125,9 +125,9 @@ export const GAMES: GameMeta[] = [
     cognitiveFocus: 'Strategic Anticipation & Pathfinding',
     tagline: 'Outstep the royal guard and reach the golden arch.',
     howToPlay: [
-      'Plan from the highlighted square. Collect the key if present and reach the golden arch.',
+      'Plan a route across the guards’ paths to the golden arch. Collect the key first if you see one.',
       'Follow each guard’s arrows. They advance one square per step, even when you wait. A knight takes two steps in one direction and one to the side.',
-      'Execute starts your route. Entering a guard’s square or getting caught ends that court.',
+      'Press Execute to move together. You can follow a guard into a square it leaves. Landing together or swapping squares head-on ends the court.',
     ],
     controls:
       'Tap adjacent squares or use WASD or arrows. Space adds a wait. Undo with Backspace or clear with Escape.',
@@ -356,7 +356,7 @@ export const GAMES: GameMeta[] = [
     cognitiveFocus: 'Selective Attention (Flanker Task)',
     tagline: 'Find the nose of the middle car on a crowded circuit.',
     howToPlay: [
-      'Find the car in gold brackets at the center of the group. The group moves around the track.',
+      'Find the car in the middle of the group. The formation can appear anywhere on the track.',
       'The long pointed nose faces forward. The broad wing sits at the rear.',
       'Ignore the surrounding cars. Match the center car’s direction before the formation changes.',
     ],

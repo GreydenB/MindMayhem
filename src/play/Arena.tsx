@@ -76,7 +76,12 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       window.removeEventListener('keydown', press);
     };
   }, [run]);
-  return { run, s: run.state, send: (input: string | number) => tick(String(input)) };
+  return {
+    run,
+    s: run.state,
+    clockStart: start.current,
+    send: (input: string | number) => tick(String(input)),
+  };
 }
 export function Arena<S>({
   run,

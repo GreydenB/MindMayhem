@@ -1,6 +1,6 @@
 import { getSql, ensureSchema, normalizeUsername } from './_db.js';
 import { getManifest } from './_challenge.js';
-import { normalize, version as latestVersion, type Slot, type Outcome } from '../src/play/daily.js';
+import { canReplay, normalize, type Slot, type Outcome } from '../src/play/daily.js';
 import { Run, type PlayEvent } from '../src/play/engine.js';
 import { registry } from '../src/play/registry.js';
 const reply = (data: unknown, status = 200) =>
@@ -89,11 +89,7 @@ export async function POST(request: Request) {
     const version = currentVersion(m);
     // A deployment can overlap a previously frozen lineup. Keep unchanged
     // games on their original attempt keys; never reinterpret old inputs.
-    const unchanged =
-      !['pirates-journey', 'vanguard'].includes(game) &&
-      (version === '2.1' ||
-        (version === '1.1' && !['reasonable', 'polar-drift', 'plot-line'].includes(game)));
-    if (!slot || (version !== latestVersion && !unchanged))
+    if (!slot || !canReplay(m, game))
       return failure('This edition is unavailable. The next edition opens at midnight UTC.', 409);
     if (action === 'start') {
       await sql`INSERT INTO mm_attempts(day,username,game,version,started)

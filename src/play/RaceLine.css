@@ -66,18 +66,6 @@
   transform: translate(-50%, -50%);
   animation: signal-pop 0.1s ease-out;
 }
-.grid-car[data-center='true']::before {
-  content: '';
-  position: absolute;
-  inset: -5%;
-  border-radius: 18%;
-  border: clamp(2px, 0.85cqmin, 5px) solid #ffdf84;
-  background: #ffe3871f;
-  mask:
-    linear-gradient(90deg, black 28%, transparent 28% 72%, black 72%),
-    linear-gradient(black 28%, transparent 28% 72%, black 72%);
-  mask-composite: intersect;
-}
 .lane-car {
   display: grid;
   place-items: center;

@@ -508,6 +508,23 @@ function solveTeaGardens(r) {
         const s = a.state,
           initial = s.pos,
           key = s.key;
+        // Independently search backwards from the arch with no key requirement.
+        // Even the longest possible route must touch a patrol square.
+        const patrol = new Set(s.loops.flat());
+        const open = new Set(range(s.n * s.n).filter((i) => !s.walls.includes(i) && !patrol.has(i)));
+        assert(open.has(initial) && open.has(s.exit));
+        if (key >= 0) assert(open.has(key));
+        const pending = [s.exit];
+        open.delete(s.exit);
+        while (pending.length) {
+          const v = pending.pop();
+          for (const next of [v - s.n, v + s.n, v - 1, v + 1]) {
+            if (Math.abs((next % s.n) - (v % s.n)) <= 1 && open.delete(next)) pending.push(next);
+          }
+        }
+        assert(open.has(initial), 'Patrol-free bypass on tier ' + t + ', seed ' + seed + ', court ' + m);
+        assert(s.walls.some((v) => v < s.n || v % s.n === 0));
+        assert(s.walls.some((v) => v >= initial || v % s.n === s.n - 1));
         s.loops.forEach((loop, i) => {
           for (const [k, v] of loop.entries()) {
             const w = at(loop, k + 1),
@@ -534,6 +551,7 @@ function solveTeaGardens(r) {
         a.action(a.now, 'clear');
         for (const d of solve(s)) a.action(a.now + 20, d === 4 ? 'wait' : String(d));
         assert.equal(s.route.at(-1), s.exit);
+        assert(s.route.some((v) => patrol.has(v)));
         a.advance(a.now + 60000);
         assert.equal(a.due, Infinity);
         assert.equal(s.turn, 0);
@@ -559,6 +577,7 @@ function solveTeaGardens(r) {
   }
   // Drafting a collision must not hint at the guard's future position.
   const run = new Run(rules, 'trap', 1);
+  run.state.walls = [];
   run.state.loops = [[10, 15, 16, 11]];
   run.action(1, '0');
   assert.equal(run.state.phase, 'plan');
@@ -566,6 +585,66 @@ function solveTeaGardens(r) {
   run.action(10, 'execute');
   run.advance(run.due);
   assert.equal(run.feedback, 'Captured');
+  // Try every cardinal move and wait, against every adjacent guard step
+  // (including diagonals). Compare to the two simultaneous trajectories.
+  const probe = new Run(rules, 'contact', 1);
+  const board = { ...probe.state, pos: 12, walls: [], key: -1 };
+  for (const [d, to] of [7, 13, 17, 11, 12].entries()) {
+    for (let a = 0; a < 25; a++) {
+      if (a === 12) continue;
+      for (let b = 0; b < 25; b++) {
+        if (Math.max(Math.abs((a % 5) - (b % 5)), Math.abs(Math.floor(a / 5) - Math.floor(b / 5))) !== 1)
+          continue;
+        const trial = new Run(rules, 'contact', 1);
+        trial.state = { ...board, loops: [[a, b]], route: [] };
+        trial.action(5, d === 4 ? 'wait' : String(d));
+        trial.action(10, 'execute');
+        const headOn =
+          (12 % 5) + (to % 5) === (a % 5) + (b % 5) &&
+          2 + Math.floor(to / 5) === Math.floor(a / 5) + Math.floor(b / 5);
+        const hit = headOn ? 'swap' : to === b ? 'meeting' : undefined;
+        const arrival = 10 + (headOn ? stepMs / 2 : stepMs);
+        trial.advance(arrival - 1);
+        assert.equal(trial.state.turn, 0);
+        assert.equal(trial.state.pos, 12);
+        assert.equal(trial.feedback, '');
+        trial.advance(arrival);
+        assert.equal(trial.state.turn, 1);
+        assert.equal(trial.state.capture?.kind, hit);
+        assert.equal(trial.state.phase, hit ? 'done' : 'plan');
+        assert.equal(trial.attempts, Number(!!hit));
+      }
+    }
+  }
+  // Follow across a loop boundary, collect a key, then replan at rest.
+  const follow = new Run(rules, 'tail', 1);
+  follow.state = { ...board, loops: [[14, 19, 18, 13]], turn: 3, key: 14, route: [] };
+  follow.action(0, '1');
+  follow.action(0, '1');
+  follow.action(0, 'execute');
+  follow.advance(stepMs);
+  assert.equal(follow.state.pos, 13);
+  assert.equal(follow.state.key, 14);
+  follow.advance(2 * stepMs);
+  assert.equal(follow.state.key, -1);
+  assert.equal(follow.state.phase, 'plan');
+  assert.equal(follow.attempts, 0);
+  // A second guard can still land on a square the first just left.
+  const meet = new Run(rules, 'meeting', 1);
+  meet.state = {
+    ...board,
+    loops: [
+      [13, 14],
+      [8, 13],
+    ],
+    route: [],
+  };
+  meet.action(0, '1');
+  meet.action(0, 'execute');
+  meet.advance(stepMs);
+  assert.deepEqual(meet.state.capture, { guard: 1, from: 12, kind: 'meeting' });
+  const path = { ...board, loops: [[13, 18, 19, 14]], route: [], exit: 14 };
+  assert.deepEqual(solve(path), [1, 1]);
   const inputs = [
     [10, 'wait'],
     [20, 'wait'],
@@ -577,8 +656,6 @@ function solveTeaGardens(r) {
   assert.equal(replay.state.phase, 'run');
   replay.advance(replay.due);
   assert.equal(replay.state.turn, 2);
-  assert.equal(replay.state.phase, 'run');
-  replay.advance(replay.due);
   assert.equal(replay.state.phase, 'plan');
   assert.equal(replay.due, Infinity);
   console.log('Jester OK');
@@ -1021,7 +1098,7 @@ async function dailyTest() {
     assert.equal(paused.due, Infinity);
     draft.push([paused.now, 'execute']);
     await courtPost('save', draft);
-    clock += 400;
+    clock += 600;
     const playing = await resumeCourt();
     assert.equal(playing.state.turn, 1);
     assert.equal(playing.state.phase, 'run');
@@ -1041,7 +1118,7 @@ async function dailyTest() {
     const unchanged = previous.slots.find((s) => s.category === 'memory');
     assert.equal((await (await legacyStart(unchanged.id)).json()).seed, unchanged.seed);
     // Never reinterpret a previous formation or an immediate-movement court.
-    for (const rulesVersion of [1, 2]) {
+    for (const rulesVersion of [1, 2, 3]) {
       const date = '2026-10-0' + (rulesVersion + 1);
       const legacy = {
         ...m,
@@ -1053,6 +1130,10 @@ async function dailyTest() {
       await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(legacy)}::jsonb)`;
       for (const game of ['vanguard', court.id]) {
         assert(legacy.slots.some((s) => s.id === game));
+        if (rulesVersion === 3 && game === 'vanguard') {
+          assert.equal((await post({ date, game, action: 'start' })).status, 200);
+          continue;
+        }
         for (const action of ['start', 'save', 'finish']) {
           const response = await post({ date, game, action, events: [[100, '0']] });
           assert.equal(response.status, 409);

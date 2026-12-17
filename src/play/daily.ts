@@ -1,11 +1,27 @@
 import { CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
-const rulesVersion = 3,
+const rulesVersion = 4,
   scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
+// Each entry marks the last rule change that invalidated earlier input logs.
+const minimumRules: Record<string, number> = {
+  reasonable: 2,
+  'polar-drift': 2,
+  'plot-line': 2,
+  vanguard: 3,
+  'pirates-journey': 4,
+};
+export function canReplay(m: Manifest, game: string) {
+  return (
+    m.scoringVersion === scoringVersion &&
+    Number.isInteger(m.rulesVersion) &&
+    m.rulesVersion >= (minimumRules[game] ?? 1) &&
+    m.rulesVersion <= rulesVersion
+  );
+}
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
 export const scale: Record<string, [number, number, number]> = {
   janus: [2, 6, 2050], // Janus
