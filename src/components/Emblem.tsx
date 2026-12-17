@@ -10,8 +10,6 @@ const marks = {
   memory: 'M2 17V8l5-5 5 5 5-5 5 5v9l-5 4-5-4-5 4Zm10 0V8M7 9v6m10-6v6',
   attention: 'M1 12Q12-3 23 12 12 27 1 12ZM12 8l4 4-4 4-4-4Z',
   flexibility: 'M2 6h5l10 12h5m-4-4 4 4-4 4M2 18h5L17 6h5m-4-4 4 4-4 4',
-  math: 'M3 12h18M12 3v18',
-  language: 'M12 3 3 21M12 3l9 18M7 14h10',
 };
 export function Emblem({name, color}: {name:CognitiveCategory|'all'|'games'|'progress'|'leaderboard';color?:string}) {
   return <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke={color ?? 'currentColor'}

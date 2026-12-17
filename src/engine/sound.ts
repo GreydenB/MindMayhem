@@ -23,7 +23,7 @@ class SoundEngine {
     duration = 0.09,
     type: OscillatorType = 'sine',
     gainPeak = 0.12,
-    delay = 0
+    delay = 0,
   ): void {
     const ctx = this.ensureContext();
     if (!ctx) return;
@@ -43,6 +43,13 @@ class SoundEngine {
 
   public click(): void {
     this.tone(520, 0.045, 'triangle', 0.06);
+  }
+
+  public accent(root: number): void {
+    // Soft mallet attack followed by two quiet overtones.
+    this.tone(root, 0.085, 'triangle', 0.082);
+    this.tone(root * 1.5, 0.12, 'sine', 0.064, 0.045);
+    this.tone(root * 2, 0.145, 'sine', 0.038, 0.095);
   }
 
   public correct(): void {

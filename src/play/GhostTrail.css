@@ -1,0 +1,56 @@
+.doorway {
+  display: grid;
+  gap: clamp(10px, 3.5vw, 22px);
+  width: min(95%, 49svh, 476px);
+}
+.arena .doorway button {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 0.81;
+  border-radius: 55% 55% 5% 5% / 44% 44% 5% 5%;
+  background: repeating-linear-gradient(90deg, #49376b 0 22%, #56427d 22% 25%);
+  border: 5px solid #efc2af;
+  box-shadow:
+    inset 5px 5px #24193970,
+    0 5px #975d85,
+    0 10px #402c68;
+  opacity: 1;
+}
+.doorway i {
+  width: 11%;
+  aspect-ratio: 1;
+  rotate: 45deg;
+  background: #ffe68d;
+  box-shadow: 1px 2px #e39068;
+}
+.doorway b {
+  color: #a3ffef;
+  font-size: clamp(1.1rem, 5svh, 2.1rem);
+}
+.arena .doorway [data-open='true'] {
+  background: #14557c;
+  border-color: #aaffea;
+  box-shadow: 0 0 26px #5bdfff;
+}
+.doorway svg {
+  position: absolute;
+  inset: 6%;
+  width: 88%;
+  animation: emerge 0.5s ease-out;
+}
+@keyframes emerge {
+  0% {
+    scale: 0.4;
+    opacity: 0;
+    translate: 0 25%;
+  }
+  60% {
+    translate: 0 -8%;
+  }
+}
+@media (max-height: 540px) {
+  .doorway {
+    gap: 10px;
+    width: 59svh;
+  }
+}

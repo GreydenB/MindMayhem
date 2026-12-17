@@ -1,0 +1,58 @@
+.work-order {
+  padding: 1.3em 2em 1em 3em;
+  text-align: left;
+  background: repeating-linear-gradient(#fff0ce 0 1.78em, #ebbf93 1.78em 1.83em);
+  font-size: clamp(1rem, 3svh, 1.4rem);
+  line-height: 1.83;
+  color: #523446;
+  box-shadow:
+    0 0 0 10px #af634c,
+    0 9px 0 11px #6b4355;
+  rotate: -2deg;
+  margin: 14px 0 22px;
+  border-radius: 4px;
+}
+.work-order li::marker {
+  color: #a55642;
+}
+.workbench {
+  width: min(100%, 65svh, 560px);
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  background: repeating-linear-gradient(#64344a 0 20px, #54293a 20px 22px);
+  border: 5px solid #ad704e;
+  border-radius: 16px;
+  padding: 6px;
+}
+.workbench button {
+  background: #34203999;
+  border-radius: 10px;
+  padding: 6px 0;
+  font-size: clamp(0.82rem, 2vw, 1rem);
+}
+.workbench [data-hit='true'] svg {
+  animation: gleam 0.4s;
+}
+.woodshop .tools > button {
+  width: 29%;
+  font-size: 0.9rem;
+  padding: 6px;
+}
+@media (max-height: 540px) {
+  .work-order {
+    font-size: 0.85rem;
+    margin-block: 6px 14px;
+    line-height: 1.6;
+    background: #ffedc9;
+  }
+  .woodshop .tools {
+    gap: 6px;
+  }
+  .workbench {
+    width: 62svh;
+  }
+  .workbench button {
+    padding: 0;
+  }
+}

@@ -1,0 +1,46 @@
+.mosaics svg.frame {
+  width: min(76%, 38svh, 370px);
+  filter: drop-shadow(0 7px #784f72) drop-shadow(0 16px 14px #29164155);
+}
+.frame path {
+  cursor: pointer;
+  transition: fill 0.2s;
+}
+.frame path:focus-visible,
+.frame path:hover {
+  stroke: white;
+  stroke-width: 2;
+}
+.stone-tray {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+}
+.arena .stone-tray button {
+  width: clamp(48px, 13vw, 82px);
+  background: #2b2849;
+  border: 2px solid #ffffff40;
+  border-radius: 12px;
+  padding: 0;
+  touch-action: none;
+}
+.arena .stone-tray button[aria-pressed='true'] {
+  border-color: #ffed96;
+  box-shadow: 0 0 15px #fff3acaa;
+  background: #473566;
+}
+.arena .stone-tray button:disabled {
+  opacity: 0.25;
+}
+.stone-tray svg {
+  transition: rotate 0.18s;
+}
+@media (max-height: 540px) {
+  .stone-tray button {
+    max-width: 48px;
+  }
+  .mosaics svg.frame {
+    width: 32svh;
+  }
+}

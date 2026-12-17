@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { preload } from 'react-dom';
+
 import { Maximize, Minimize, ArrowLeft, ArrowUpRight, Play, RotateCcw, Volume2, VolumeX } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
 import { Landscape } from './Landscape';
@@ -11,16 +11,8 @@ import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
 
-// Fetch timed visual cues during the briefing, before the first timer starts.
-const timedSprites: Record<string, [string, string[]]> = {
-  'marsh-hop': ['wildlife', ['frog', 'pad']],
-  'polar-drift': ['wildlife', ['penguin', 'chick', 'fish']],
-  'split-even': ['wildlife', ['bluebird', 'seed', 'canary']],
-  'wake-memory': ['creatures', ['otter', 'beaver', 'frog', 'duck', 'turtle', 'swan', 'crab', 'salmon']],
-  'sous-chef': ['kitchen', ['tomato', 'cheese', 'mushroom', 'pepper', 'egg', 'herb', 'onion', 'garlic']],
-};
-
 interface GameShellProps {
+  player?: string;
   game: GameMeta;
   Component: React.ComponentType<GameProps>;
   currentTier: number;
@@ -30,12 +22,13 @@ interface GameShellProps {
   onRecordResult: (
     game: GameMeta,
     output: GameSessionOutput,
-    tierPlayed: number
+    tierPlayed: number,
   ) => { record: PlayRecord; nextTier: number; tierDelta: -1 | 0 | 1 };
   onBack: () => void;
 }
 
 export const GameShell: React.FC<GameShellProps> = ({
+  player,
   game,
   Component,
   currentTier,
@@ -65,10 +58,6 @@ export const GameShell: React.FC<GameShellProps> = ({
 
   const catMeta = CATEGORY_MAP[game.category];
   const displayTier = phase === 'playing' ? activeRunTier : currentTier;
-  if (phase === 'briefing' && timedSprites[game.id]) {
-    const [folder, names] = timedSprites[game.id];
-    for (const name of names) preload(`/mini/${folder}/${name}.webp`, { as: 'image' });
-  }
 
   const leave = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -96,22 +85,30 @@ export const GameShell: React.FC<GameShellProps> = ({
     <div className={`theater-page ${phase} game-${game.id}`}>
       <Landscape game={game.id} />
       <header className="play-header">
-        <button className="back-link" aria-label="Back to Games" onClick={leave}><ArrowLeft /> <span>Games</span></button>
+        <button className="back-link" aria-label="Back to Games" onClick={leave}>
+          <ArrowLeft /> <span>Games</span>
+        </button>
         <div className="play-title">
           <strong>{game.title}</strong>
-          <span>{catMeta.name} <i /> Tier {displayTier}</span>
+          <span>
+            {catMeta.name} <i /> Tier {displayTier}
+          </span>
         </div>
         <div className="play-options">
           <button onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
-            {soundEnabled ? <Volume2/> : <VolumeX/>}
+            {soundEnabled ? <Volume2 /> : <VolumeX />}
           </button>
-          {document.fullscreenEnabled && <button aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
-            onClick={() => {
-              if (document.fullscreenElement) void document.exitFullscreen();
-              else void document.documentElement.requestFullscreen().catch(() => {});
-            }}>
-            {expanded ? <Minimize/> : <Maximize/>}
-          </button>}
+          {document.fullscreenEnabled && (
+            <button
+              aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
+              onClick={() => {
+                if (document.fullscreenElement) void document.exitFullscreen();
+                else void document.documentElement.requestFullscreen().catch(() => {});
+              }}
+            >
+              {expanded ? <Minimize /> : <Maximize />}
+            </button>
+          )}
         </div>
       </header>
 
@@ -120,8 +117,13 @@ export const GameShell: React.FC<GameShellProps> = ({
           <div className="field-guide">
             <div className="briefing-art">
               <Portal game={game.id} />
-              <div><div className="guide-category">{catMeta.name} · {game.durationLabel}</div>
-                <h1>{game.title}</h1><p>{game.tagline}</p></div>
+              <div>
+                <div className="guide-category">
+                  {catMeta.name} · {game.durationLabel}
+                </div>
+                <h1>{game.title}</h1>
+                <p>{game.tagline}</p>
+              </div>
             </div>
             <div className="instructions">
               <div className="guide-category">{game.cognitiveFocus}</div>
@@ -134,15 +136,20 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               <div className="guide-controls">{game.controls}</div>
               <button className="btn btn-primary begin" onClick={handleStart}>
-                <Play size={16} fill="currentColor" /> Start Tier {currentTier}
+                <Play size={16} fill="currentColor" />{' '}
+                {game.id === 'roll-call' ? 'Open today’s album' : 'Start Tier ' + currentTier}
               </button>
-              <small>Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to unlock Tier {currentTier + 1}.</small>
+              <small>
+                Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to
+                unlock Tier {currentTier + 1}.
+              </small>
             </div>
           </div>
         )}
 
         {phase === 'playing' && (
           <Component
+            player={player}
             key={runKey}
             initialTier={activeRunTier}
             onFinish={handleFinish}
@@ -153,7 +160,9 @@ export const GameShell: React.FC<GameShellProps> = ({
         {phase === 'results' && lastOutput && lastRecord && (
           <div className="round-summary">
             <div className="briefing-box" style={{ textAlign: 'center' }}>
-              <div className="round-mark"><Emblem name="leaderboard"/></div>
+              <div className="round-mark">
+                <Emblem name="leaderboard" />
+              </div>
 
               <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>Round Complete</h2>
               <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>
@@ -234,9 +243,11 @@ export const GameShell: React.FC<GameShellProps> = ({
               )}
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-                <button className="btn btn-primary" onClick={handleStart}>
-                  <RotateCcw size={15} /> Play Tier {newTier}
-                </button>
+                {game.id !== 'roll-call' && (
+                  <button className="btn btn-primary" onClick={handleStart}>
+                    <RotateCcw size={15} /> Play Tier {newTier}
+                  </button>
+                )}
                 <button className="btn btn-secondary" onClick={leave}>
                   Back to Games
                 </button>

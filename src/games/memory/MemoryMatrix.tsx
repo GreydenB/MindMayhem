@@ -1,111 +1,12 @@
-import React, { useEffect, useState } from 'react';
-import { sound } from '../../engine/sound';
-import { GameProps } from '../../types/game';
-import { shuffle } from '../../utils/gameHelpers';
-
-function buildTrial(tileCount: number) {
-  const gridSize = tileCount <= 4 ? 3 : tileCount <= 7 ? 4 : 5;
-  const total = gridSize * gridSize;
-  const indices = shuffle(Array.from({ length: total }, (_, i) => i)).slice(0, tileCount);
-  return { gridSize, targets: new Set(indices) };
-}
-
-export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => {
-  const TOTAL_TRIALS = 8;
-  const startTiles = Math.min(7, 3 + Math.floor((initialTier - 1) / 2));
-  const [trial, setTrial] = useState(1);
-  const [tileCount, setTileCount] = useState(startTiles);
-  const [board, setBoard] = useState(() => buildTrial(startTiles));
-  const [phase, setPhase] = useState<'show' | 'recall' | 'review'>('show');
-  const [picked, setPicked] = useState<Set<number>>(new Set());
-  const [trialErrors, setTrialErrors] = useState(0);
-  const [score, setScore] = useState(0);
-  const [totalCorrect, setTotalCorrect] = useState(0);
-  const [totalMistakes, setTotalMistakes] = useState(0);
-  const [maxTiles, setMaxTiles] = useState(startTiles);
-
-  useEffect(() => {
-    if (phase !== 'show') return;
-    const ms = Math.max(600, 1250 - trial * 40 - (initialTier - 1) * 55);
-    const id = window.setTimeout(() => {
-      setPhase('recall');
-    }, ms);
-    return () => window.clearTimeout(id);
-  }, [phase, trial, initialTier]);
-
-  const finishOrAdvance = (nextScore: number, nextCorrect: number, nextMistakes: number, errorsInTrial: number) => {
-    const nextTiles =
-      errorsInTrial === 0
-        ? Math.min(11, tileCount + 1)
-        : errorsInTrial >= 2
-        ? Math.max(3, tileCount - 1)
-        : tileCount;
-    const nextMax = Math.max(maxTiles, nextTiles);
-    setMaxTiles(nextMax);
-    setPhase('review');
-
-    window.setTimeout(() => {
-      if (trial >= TOTAL_TRIALS) {
-        const totalAttempts = nextCorrect + nextMistakes;
-        onFinish({
-          score: nextScore,
-          accuracy: totalAttempts > 0 ? nextCorrect / totalAttempts : 1,
-          levelReached: nextMax - 2,
-          mistakes: nextMistakes,
-          summary: `Completed ${TOTAL_TRIALS} spatial grids, reaching ${nextMax}-tile matrices!`,
-          metrics: [
-            { label: 'Max Tiles', value: `${nextMax}` },
-            { label: 'Correct Tiles', value: `${nextCorrect}` },
-            { label: 'Errors', value: `${nextMistakes}` },
-          ],
-        });
-      } else {
-        setTrial((t) => t + 1);
-        setTileCount(nextTiles);
-        setBoard(buildTrial(nextTiles));
-        setPicked(new Set());
-        setTrialErrors(0);
-        setPhase('show');
-      }
-    }, 650);
-  };
-
-  const handleCellClick = (idx: number) => {
-    if (phase !== 'recall' || picked.has(idx)) return;
-    const nextPicked = new Set(picked);
-    nextPicked.add(idx);
-    setPicked(nextPicked);
-
-    if (board.targets.has(idx)) {
-      sound.correct();
-      const nextCorrect = totalCorrect + 1;
-      const nextScore = score + 35;
-      setTotalCorrect(nextCorrect);
-      setScore(nextScore);
-
-      // Check if all targets found
-      const foundAll = Array.from(board.targets).every((t) => nextPicked.has(t));
-      if (foundAll) {
-        const bonus = trialErrors === 0 ? tileCount * 15 : 0;
-        const boostedScore = nextScore + bonus;
-        setScore(boostedScore);
-        finishOrAdvance(boostedScore, nextCorrect, totalMistakes, trialErrors);
-      }
-    } else {
-      sound.wrong();
-      const nextTrialErr = trialErrors + 1;
-      const nextMistakes = totalMistakes + 1;
-      setTrialErrors(nextTrialErr);
-      setTotalMistakes(nextMistakes);
-
-      // End trial if 2 mistakes in the same grid
-      if (nextTrialErr >= 2) {
-        finishOrAdvance(score, totalCorrect, nextMistakes, nextTrialErr);
-      }
-    }
-  };
-
-
+import type { GameProps } from '../../types/game';
+import { usePlay } from '../../play/Arena';
+import { rules } from '../../play/rules/Tricks';
+export function MemoryMatrix(props: GameProps) {
+  const { s, run, send: handleCellClick } = usePlay(props, rules);
+  const { phase, board, trialErrors, tileCount, picked } = s,
+    score = run.points,
+    trial = run.round + 1,
+    TOTAL_TRIALS = 8;
   return (
     <div>
       <div className="game-hud">
@@ -132,13 +33,16 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
           {phase === 'show'
             ? 'Memorize the highlighted tiles...'
             : phase === 'recall'
-            ? 'Click all tiles that lit up!'
-            : trialErrors === 0
-            ? 'Clean sweep! Expanding next grid...'
-            : 'Reviewing missed tiles...'}
+              ? 'Click all tiles that lit up!'
+              : trialErrors === 0
+                ? 'Clean sweep! Expanding next grid...'
+                : 'Reviewing missed tiles...'}
         </div>
 
-        <div className="slab matrix" style={{gridTemplateColumns: `repeat(${board.gridSize},minmax(0,1fr))`}}>
+        <div
+          className="slab matrix"
+          style={{ gridTemplateColumns: `repeat(${board.gridSize},minmax(0,1fr))` }}
+        >
           {Array.from({ length: board.gridSize * board.gridSize }).map((_, idx) => {
             const isTarget = board.targets.has(idx);
             const isPicked = picked.has(idx);
@@ -161,7 +65,9 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
 
             return (
               <button
-                key={idx} aria-label={`Tile ${idx+1}`} data-lit={phase === 'show' && isTarget}
+                key={idx}
+                aria-label={`Tile ${idx + 1}`}
+                data-lit={phase === 'show' && isTarget}
                 onClick={() => handleCellClick(idx)}
                 disabled={phase !== 'recall' || isPicked}
                 style={{
@@ -176,4 +82,4 @@ export const MemoryMatrix: React.FC<GameProps> = ({ initialTier, onFinish }) => 
       </div>
     </div>
   );
-};
+}

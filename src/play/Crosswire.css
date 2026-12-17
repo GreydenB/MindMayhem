@@ -1,0 +1,43 @@
+.count-track {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 2%;
+  width: min(100%, 610px);
+  min-height: 30svh;
+  animation: signal-pop 0.1s;
+}
+.count-track span {
+  position: relative;
+  display: grid;
+  place-items: center;
+  color: #28264e;
+  width: 22%;
+  aspect-ratio: 0.8;
+  font: 700 clamp(3rem, 14vw, 6rem) var(--display);
+  background-image: linear-gradient(140deg, #fff6 25%, transparent 25% 73%, #4622581f 73%);
+  box-shadow:
+    inset 0 3px #fff9,
+    inset 0 -6px #21174e26,
+    0 9px #553775,
+    0 20px 34px #251a4740;
+  border-radius: 16%;
+  text-shadow: 1px 2px #ffffffa8;
+}
+.count-track span:after {
+  position: absolute;
+  content: '';
+  inset: 8%;
+  border: 1px solid #fff8;
+  border-radius: 14%;
+}
+.counting .choices button {
+  font-size: 1.55rem;
+  background: linear-gradient(#453a71, #302452);
+  border-bottom: 3px solid #ab89db;
+}
+@media (max-height: 540px) {
+  .count-track span {
+    font-size: 13svh;
+  }
+}

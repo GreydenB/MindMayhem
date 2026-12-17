@@ -1,3 +1,4 @@
+import { Daily } from './components/Daily';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
@@ -19,79 +20,79 @@ import {
 } from './engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from './types/game';
 
-// Reasoning (6)
-import { FuseClues } from './games/reasoning/FuseClues';
-import { Masterpiece } from './games/reasoning/Masterpiece';
-import { OrganicOrder } from './games/reasoning/OrganicOrder';
-import { PetDetective } from './games/reasoning/PetDetective';
-import { PiratePassage } from './games/reasoning/PiratePassage';
-import { RuledOut } from './games/reasoning/RuledOut';
+// Logic (6)
+import { Waterworks } from './play/Waterworks';
+import { Shapesmith } from './play/Shapesmith';
+import { OrderUp } from './play/OrderUp';
+import { MessageMatch } from './play/MessageMatch';
+import { Jester } from './play/Jester';
+import { RuneForge } from './play/RuneForge';
 
-// Speed (5)
-import { PenguinRally } from './games/speed/PenguinRally';
-import { RiverRanger } from './games/speed/RiverRanger';
-import { SpeedMatch } from './games/speed/SpeedMatch';
+// Processing Speed (5)
+import { TeaCups } from './play/TeaCups';
+import { Alchemist } from './play/Alchemist';
+import { SnapTwin } from './play/SnapTwin';
 import { FoldedKingdom } from './games/speed/FoldedKingdom';
-import { SplittingSeeds } from './games/speed/SplittingSeeds';
+import { GalacticSurvey } from './play/GalacticSurvey';
 
 // Memory (7)
-import { CognitionKitchen } from './games/memory/CognitionKitchen';
-import { FollowThatFrog } from './games/memory/FollowThatFrog';
-import { MemoryMatch } from './games/memory/MemoryMatch';
+import { WoodenMemory } from './play/WoodenMemory';
+import { GhostTrail } from './play/GhostTrail';
+import { TimeRift } from './play/TimeRift';
 import { MemoryMatrix } from './games/memory/MemoryMatrix';
-import { MemoryServes } from './games/memory/MemoryServes';
-import { TidalTreasures } from './games/memory/TidalTreasures';
-import { WhatsMyName } from './games/memory/WhatsMyName';
+import { Sleight } from './play/Sleight';
+import { AnatomyLab } from './play/AnatomyLab';
+import { RollCall } from './play/RollCall';
 
-// Attention (6)
-import { LostInMigration } from './games/attention/LostInMigration';
-import { PlayingKoi } from './games/attention/PlayingKoi';
-import { Skyrise } from './games/attention/Skyrise';
-import { StarSearch } from './games/attention/StarSearch';
-import { TrainOfThought } from './games/attention/TrainOfThought';
-import { TroubleBrewing } from './games/attention/TroubleBrewing';
+// Awareness (6)
+import { RaceLine } from './play/RaceLine';
+import { CargoRelay } from './play/CargoRelay';
+import { Summit } from './play/Summit';
+import { Oddity } from './play/Oddity';
+import { Equilibrium } from './play/Equilibrium';
+import { PowerGrid } from './play/PowerGrid';
 
-// Flexibility (5)
-import { BrainShift } from './games/flexibility/BrainShift';
-import { ColorMatch } from './games/flexibility/ColorMatch';
-import { Disillusion } from './games/flexibility/Disillusion';
-import { EvenFlow } from './games/flexibility/EvenFlow';
-import { SpaceTrace } from './games/flexibility/SpaceTrace';
+// Multitasking (5)
+import { Janus } from './play/Janus';
+import { Crosswire } from './play/Crosswire';
+import { FlightControl } from './play/FlightControl';
+import { BeaconRush } from './play/BeaconRush';
+import { Wired } from './play/Wired';
 
 const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
-  'breaker-box': FuseClues,
-  shapesmith: Masterpiece,
-  'plot-line': OrganicOrder,
-  'stray-dispatch': PetDetective,
-  'pirates-journey': PiratePassage,
-  reasonable: RuledOut,
+  'breaker-box': Waterworks,
+  shapesmith: Shapesmith,
+  'plot-line': OrderUp,
+  'stray-dispatch': MessageMatch,
+  'pirates-journey': Jester,
+  reasonable: RuneForge,
 
-  'polar-drift': PenguinRally,
-  'wake-memory': RiverRanger,
-  'snap-twin': SpeedMatch,
+  'polar-drift': TeaCups,
+  'wake-memory': Alchemist,
+  'snap-twin': SnapTwin,
   'pack-and-fold': FoldedKingdom,
-  'split-even': SplittingSeeds,
+  'split-even': GalacticSurvey,
 
-  'sous-chef': CognitionKitchen,
-  'marsh-hop': FollowThatFrog,
-  'shadow-trail': MemoryMatch,
+  'sous-chef': WoodenMemory,
+  'marsh-hop': GhostTrail,
+  'shadow-trail': TimeRift,
   'tricks-recall': MemoryMatrix,
-  'bellhop-tally': MemoryServes,
-  'low-tide': TidalTreasures,
-  'roll-call': WhatsMyName,
+  'bellhop-tally': Sleight,
+  'low-tide': AnatomyLab,
+  'roll-call': RollCall,
 
-  vanguard: LostInMigration,
-  'pond-watch': PlayingKoi,
-  monolith: Skyrise,
-  oddity: StarSearch,
-  'train-of-thought': TrainOfThought,
-  'steam-and-pour': TroubleBrewing,
+  vanguard: RaceLine,
+  'pond-watch': CargoRelay,
+  monolith: Summit,
+  oddity: Oddity,
+  'train-of-thought': Equilibrium,
+  'steam-and-pour': PowerGrid,
 
-  janus: BrainShift,
-  crosswire: ColorMatch,
-  'split-axis': Disillusion,
-  windward: EvenFlow,
-  constellations: SpaceTrace,
+  janus: Janus,
+  crosswire: Crosswire,
+  'split-axis': FlightControl,
+  windward: BeaconRush,
+  constellations: Wired,
 };
 
 function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
@@ -116,12 +117,13 @@ export default function App() {
     return loaded;
   });
   // A link can open the briefing by title without changing a game's saved progress ID.
+  const [daily, setDaily] = useState(() => new URLSearchParams(window.location.search).has('daily'));
   const [activeGameId, setActiveGameId] = useState<string | null>(() => {
     const title = new URLSearchParams(window.location.search).get('play');
-    return GAMES.find(g => g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === title)?.id ?? null;
+    return GAMES.find((g) => g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === title)?.id ?? null;
   });
   const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(() =>
-    getActiveUsername() ? 'syncing' : 'local'
+    getActiveUsername() ? 'syncing' : 'local',
   );
   const [syncError, setSyncError] = useState<string | null>(null);
 
@@ -224,11 +226,7 @@ export default function App() {
     }
   };
 
-  const handleRecordResult = (
-    game: GameMeta,
-    output: GameSessionOutput,
-    tierPlayed: number
-  ) => {
+  const handleRecordResult = (game: GameMeta, output: GameSessionOutput, tierPlayed: number) => {
     const cpi = computeGameCpi(output, game, tierPlayed);
     const { nextTier, delta } = evaluateNextTier(tierPlayed, output, game);
     const rec: PlayRecord = {
@@ -267,18 +265,33 @@ export default function App() {
     }
   };
 
+  if (daily)
+    return (
+      <Daily
+        games={GAME_COMPONENTS}
+        username={progress.username}
+        signIn={handleSignInUsername}
+        sound={progress.soundEnabled}
+        toggleSound={toggleSound}
+        back={() => {
+          const url = new URL(location.href);
+          url.searchParams.delete('daily');
+          window.history.replaceState(window.history.state, '', url);
+          setDaily(false);
+        }}
+      />
+    );
   if (activeGameId && GAME_MAP[activeGameId] && GAME_COMPONENTS[activeGameId]) {
     const game = GAME_MAP[activeGameId];
     const Component = GAME_COMPONENTS[activeGameId];
     const currentTier = progress.gameTiers[game.id] ?? 1;
     const gameRecords = progress.records.filter((r) => r.gameId === game.id);
     const bestRecord =
-      gameRecords.length > 0
-        ? gameRecords.reduce((best, cur) => (cur.cpi > best.cpi ? cur : best))
-        : null;
+      gameRecords.length > 0 ? gameRecords.reduce((best, cur) => (cur.cpi > best.cpi ? cur : best)) : null;
 
     return (
       <GameShell
+        player={progress.username ?? undefined}
         game={game}
         Component={Component}
         currentTier={currentTier}
@@ -300,6 +313,13 @@ export default function App() {
 
   return (
     <Dashboard
+      onDaily={() => {
+        const url = new URL(location.href);
+        url.searchParams.set('daily', '');
+        window.history.replaceState(window.history.state, '', url);
+        setDaily(true);
+        window.scrollTo(0, 0);
+      }}
       profile={profile}
       records={progress.records}
       gameTiers={progress.gameTiers}

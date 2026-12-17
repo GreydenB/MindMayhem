@@ -1,6 +1,12 @@
 import { neon } from '@neondatabase/serverless';
 
+// Vite's local API adapter supplies an isolated PostgreSQL connection during development.
+let local: ReturnType<typeof neon<false, false>> | undefined;
+export function setDevelopmentSql(sql: ReturnType<typeof neon<false, false>>) {
+  local = sql;
+}
 export function getSql() {
+  if (local) return local;
   const url = process.env.DATABASE_URL ?? process.env.POSTGRES_URL;
   if (!url) {
     throw new Error('Missing DATABASE_URL or POSTGRES_URL environment variable');
@@ -8,10 +14,15 @@ export function getSql() {
   return neon(url);
 }
 
-let schemaInitialized = false;
+let initializing: Promise<void> | undefined;
 
-export async function ensureSchema() {
-  if (schemaInitialized) return;
+export function ensureSchema() {
+  return (initializing ??= createSchema().catch((error) => {
+    initializing = undefined;
+    throw error;
+  }));
+}
+async function createSchema() {
   const sql = getSql();
   await sql`
     CREATE TABLE IF NOT EXISTS mm_profiles (
@@ -46,7 +57,14 @@ export async function ensureSchema() {
   await sql`
     CREATE INDEX IF NOT EXISTS idx_mm_records_user_ts ON mm_records(username, ts DESC)
   `;
-  schemaInitialized = true;
+  await sql`CREATE TABLE IF NOT EXISTS mm_daily(day TEXT PRIMARY KEY,data JSONB NOT NULL)`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_attempts(
+    day TEXT REFERENCES mm_daily(day), username TEXT REFERENCES mm_profiles(username),
+    game TEXT, version TEXT NOT NULL, started BIGINT NOT NULL, events JSONB NOT NULL DEFAULT '[]',
+    result JSONB, PRIMARY KEY(day,username,game)
+  )`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_attempt_history ON mm_attempts(username,day DESC)`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_albums(username TEXT PRIMARY KEY REFERENCES mm_profiles(username),state JSONB NOT NULL)`;
 }
 
 export function normalizeUsername(raw: string): string | null {

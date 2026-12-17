@@ -1,0 +1,107 @@
+import { type Rules, range, choice } from '../engine.js';
+export const meals = ['Pizza', 'Taco', 'Soup', 'Cake', 'Burger', 'Sushi'];
+export function orders(ids: number[]): number[][] {
+  return ids.length
+    ? ids.flatMap((i) => orders(ids.filter((j) => i !== j)).map((rest) => [i, ...rest]))
+    : [[]];
+}
+type Clue = { a: number; b: number; k: number };
+export function fits(o: number[], { a, b, k }: Clue) {
+  const x = o.indexOf(a),
+    y = o.indexOf(b);
+  return k === 0 ? x !== b : k === 1 ? x + 1 === y : k === 2 ? x < y : Math.abs(x - y) === 1;
+}
+export function clue({ a, b, k }: Clue) {
+  return (
+    meals[a] +
+    [' skips seat ' + (b + 1), ' just left of ' + meals[b], ' left of ' + meals[b], ' next to ' + meals[b]][k]
+  );
+}
+type Table = {
+  clues: Clue[];
+  tray: number[];
+  plates: number[];
+  selected: number;
+  conflict: boolean;
+  advanced: boolean;
+  served: boolean;
+  errors: number;
+};
+export const rules: Rules<Table> = {
+  chime: 784,
+  init(r) {
+    const n = Math.min(6, 3 + Math.floor((r.round + r.level) / 2)),
+      a = r.rng(),
+      tray = a.shuffle(range(6)).slice(0, n),
+      target = a.shuffle(tray);
+    const advanced = r.level >= 3 || r.round >= 2,
+      conflict = advanced && a.chance(0.23);
+    const pool: Clue[] = [];
+    target.forEach((x, i) =>
+      target.forEach((y, j) => {
+        if (i !== j) pool.push({ a: x, b: j, k: 0 });
+        if (i < j) pool.push({ a: x, b: y, k: 2 });
+        if (j === i + 1) pool.push({ a: x, b: y, k: 1 }, { a: x, b: y, k: 3 });
+      }),
+    );
+    const arrangements = orders(tray);
+    let possible = arrangements;
+    const clues: Clue[] = [];
+    for (const c of a.shuffle(pool)) {
+      const kept = possible.filter((o) => fits(o, c));
+      if (kept.length < possible.length) {
+        clues.push(c);
+        possible = kept;
+      }
+      if (possible.length === 1) break;
+    }
+    if (conflict) {
+      const i = a.int(n);
+      clues.push({ a: target[i], b: i, k: 0 });
+    }
+    for (const c of [...clues]) {
+      const other = clues.filter((k) => k !== c);
+      if (arrangements.filter((o) => other.every((k) => fits(o, k))).length === Number(!conflict))
+        clues.splice(clues.indexOf(c), 1);
+    }
+    return {
+      clues: a.shuffle(clues),
+      tray,
+      plates: tray.map(() => -1),
+      selected: -1,
+      conflict,
+      advanced,
+      served: false,
+      errors: 0,
+    };
+  },
+  act(r, input) {
+    const s = r.state;
+    if (s.served) return;
+    if (input.startsWith('m')) {
+      const i = choice(input.slice(1), 6);
+      if (s.tray.includes(i)) s.selected = s.selected === i ? -1 : i;
+      return;
+    }
+    const i = choice(input, s.tray.length);
+    if (i >= 0) {
+      const j = s.plates.indexOf(s.selected);
+      if (j >= 0) s.plates[j] = -1;
+      s.plates[i] = s.selected;
+      s.selected = -1;
+      return;
+    }
+    if (input !== 'serve' && !(input === 'none' && s.advanced)) return;
+    const ok =
+      input === 'none' ? s.conflict : !s.plates.includes(-1) && s.clues.every((c) => fits(s.plates, c));
+    r.judge(ok, Math.max(80, 210 + r.round * 25 - s.errors * 35), ok ? 'Table cleared' : 'Check the clues');
+    if (ok) {
+      s.served = true;
+      r.wait(900);
+    } else s.errors++;
+  },
+  alarm(r) {
+    if (r.round === 4) r.finish('All five tables resolved.');
+    else r.next();
+  },
+};

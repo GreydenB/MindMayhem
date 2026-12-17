@@ -1,0 +1,99 @@
+import { type Rules, range, choice } from '../engine.js';
+type Act = {
+  phase: 'add' | 'swap' | 'pick' | 'reveal' | 'ask' | 'remove';
+  bag: number[];
+  color: number;
+  count: number;
+  slots: number[];
+  lift: number;
+  swaps: number;
+  ask: boolean;
+  qColor: number;
+  qty: number;
+  removed: boolean;
+  found: boolean;
+  gap: number;
+  checks: number;
+  hits: number;
+};
+export const rules: Rules<Act> = {
+  chime: 392,
+  init(r) {
+    const a = r.rng(),
+      old = r.state,
+      n = Math.min(5, 2 + Math.floor((r.level - 1) / 2)),
+      bag = old?.bag ?? range(n).map(() => 0);
+    const color = a.int(n),
+      count = a.int(5) + 1;
+    bag[color] += count;
+    const gap = (old?.gap ?? 0) + 1,
+      ask = gap >= 2 + Math.floor(r.level / 4) || a.chance(0.64 - 0.042 * r.level);
+    const qColor = a.chance(0.6) ? color : a.int(n);
+    const qty = Math.max(1, Math.min(10, bag[qColor] + a.int(6) - 2));
+    r.wait(1700);
+    return {
+      phase: 'add',
+      bag,
+      color,
+      count,
+      lift: -1,
+      slots: old?.slots ?? [1, 0, 2],
+      swaps: 1 + a.int(2),
+      ask,
+      qColor,
+      qty,
+      removed: false,
+      found: false,
+      gap,
+      checks: old?.checks ?? 0,
+      hits: old?.hits ?? 0,
+    };
+  },
+  alarm(r) {
+    const s = r.state;
+    if (s.phase === 'reveal') {
+      if (s.ask) {
+        s.phase = 'ask';
+        r.ready();
+      } else r.next();
+      return;
+    }
+    if (s.phase === 'remove') {
+      if (s.checks === 5)
+        r.finish(s.hits + ' of 5 inventory checks correct.', { accuracy: s.hits / 5, mistakes: 5 - s.hits });
+      else r.next();
+      return;
+    }
+    if (s.swaps === 0) {
+      s.phase = 'pick';
+      r.ready();
+      return;
+    }
+    s.phase = 'swap';
+    const i = 1 + r.rng('shuffle' + s.swaps).int(2);
+    s.lift = s.slots[0] < s.slots[i] ? 0 : i;
+    [s.slots[0], s.slots[i]] = [s.slots[i], s.slots[0]];
+    s.swaps--;
+    r.wait(690);
+  },
+  act(r, input) {
+    const s = r.state;
+    if (s.phase === 'pick' && choice(input, 3) >= 0) {
+      s.found = +input === s.slots[0];
+      if (s.found) r.points += 18;
+      r.flash(s.found, s.found ? 'Found it · +18' : 'Here it is');
+      s.phase = 'reveal';
+      r.wait(970);
+    } else if (s.phase === 'ask' && choice(input, 2) >= 0) {
+      s.removed = s.bag[s.qColor] >= s.qty;
+      const ok = (input === '0') === s.removed;
+      r.judge(ok, 185);
+      s.hits += Number(ok);
+      s.checks++;
+      s.gap = 0;
+      if (s.removed) s.bag[s.qColor] -= s.qty;
+      s.phase = 'remove';
+      r.wait(1650);
+    }
+  },
+};

@@ -1,0 +1,50 @@
+.raceway {
+  width: 100%;
+  padding: clamp(24px, 8svh, 70px) 0;
+  background:
+    repeating-linear-gradient(90deg, #fff6cd 0 22px, #ff7766 22px 44px) top / 100% 10px no-repeat,
+    repeating-linear-gradient(90deg, #fff6cd 0 22px, #ff7766 22px 44px) bottom / 100% 10px no-repeat,
+    linear-gradient(125deg, #343857 20%, #424962 20% 78%, #343857 78%);
+  border-block: 6px solid #a6dfbc;
+  box-shadow:
+    0 12px #206775,
+    0 19px 26px #15143245;
+  touch-action: none;
+  position: relative;
+}
+.raceway:before,
+.raceway:after {
+  content: '';
+  position: absolute;
+  inset: 12% 0 auto;
+  height: 3px;
+  background: repeating-linear-gradient(90deg, #fff7 0 30px, transparent 30px 50px);
+}
+.raceway:after {
+  top: 87%;
+}
+.raceway > div {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  align-items: center;
+  animation: signal-pop 0.1s;
+}
+.raceway svg {
+  filter: drop-shadow(0 4px #12173570);
+}
+.raceway > div:before,
+.raceway > div:after {
+  content: '';
+  position: absolute;
+  left: 48%;
+  width: 4%;
+  height: 10px;
+  background: #ffe789;
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+  top: 20%;
+}
+.raceway > div:after {
+  top: auto;
+  bottom: 20%;
+  rotate: 180deg;
+}

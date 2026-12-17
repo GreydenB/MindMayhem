@@ -1,0 +1,67 @@
+import { CATEGORIES, GAMES } from '../engine/categories.js';
+import type { CognitiveCategory, GameSessionOutput } from '../types/game';
+import { random } from './engine.js';
+export const version = '1.1';
+export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
+export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
+// Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
+export const scale: Record<string, [number, number, number]> = {
+  janus: [2, 6, 2050], // Janus
+  crosswire: [2, 7, 2300], // Crosswire
+  'split-axis': [2, 6, 2100], // Flight Control
+  windward: [2, 6, 2100], // Beacon Rush
+  vanguard: [2, 7, 2200], // Race Line
+  'snap-twin': [2, 7, 1900], // Snap Twin
+  'split-even': [1, 5, 1320], // Galactic Survey
+  'shadow-trail': [1, 5, 1600], // Time Rift
+  'wake-memory': [2, 6, 1490], // Alchemist's Shelf
+  'marsh-hop': [1, 5, 1140], // Ghost Trail
+  monolith: [1, 5, 1950], // Summit
+  'sous-chef': [1, 4, 1100], // Wooden Memory
+  'low-tide': [2, 6, 1060], // Anatomy Lab
+  'bellhop-tally': [1, 5, 1000], // Sleight of Mind
+  'polar-drift': [1, 4, 1170], // Tea Cups
+  'stray-dispatch': [1, 4, 980], // Message Match
+  'plot-line': [1, 5, 1300], // Order Up
+  'breaker-box': [1, 6, 1250], // Waterworks
+  shapesmith: [2, 6, 1112], // Shapesmith
+  'pirates-journey': [1, 5, 1160], // Jester's Gambit
+  reasonable: [1, 6, 1050], // Rune Forge
+  constellations: [2, 6, 1224], // Wired
+  'train-of-thought': [2, 6, 1150], // Equilibrium
+  'pond-watch': [2, 7, 1120], // Cargo Relay
+  'steam-and-pour': [2, 7, 1120], // Power Grid
+  oddity: [1, 4, 1650], // Oddity
+  'tricks-recall': [1, 5, 2600], // Tricks Recall
+  'pack-and-fold': [1, 5, 1950], // Folded Kingdom
+};
+export function manifest(date: string): Manifest {
+  const slots = CATEGORIES.map(({ id: category }) => {
+    const ids = GAMES.filter(
+      (g) => g.category === category && g.implemented && g.id !== 'roll-call' && Object.hasOwn(scale, g.id),
+    )
+      .map((g) => g.id)
+      .sort();
+    const key = date + '|' + category + '|';
+    const id = random(key + 'selection').pick(ids);
+    const [lo, hi, target] = scale[id];
+    const level = lo + random(key + id + '|difficulty').int(hi - lo + 1);
+    return { category, id, level, seed: key + id + '|puzzle', target };
+  });
+  return { date, rulesVersion: 1, scoringVersion: 1, slots };
+}
+export function normalize(slot: Slot, result: GameSessionOutput) {
+  const factor = Math.min(1, Math.max(0, result.accuracy));
+  return Math.round(Math.min(1, Math.max(0, result.score / slot.target)) * (70 + 30 * factor));
+}
+export type Outcome = { raw: number; points: number; accuracy: number; summary: string };
+export type Entry = Omit<Slot, 'seed'> & { started: boolean; outcome: Outcome | null };
+export type Day = {
+  date: string;
+  now: number;
+  reset: number;
+  version: string;
+  slots: Entry[];
+  streak: number;
+  leaders: { username: string; total: number }[];
+};

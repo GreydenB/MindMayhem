@@ -1,0 +1,85 @@
+.tea .arena-prompt b {
+  font-size: 1.6rem;
+  background: #462c48;
+  border-radius: 50%;
+  width: 38px;
+  height: 38px;
+  line-height: 36px;
+  transition: rotate 0.3s;
+}
+.tea-maze {
+  position: relative;
+  width: min(88%, 44svh, 460px);
+  display: grid;
+  grid-auto-rows: 1fr;
+  aspect-ratio: 1;
+  background: #ffdba7;
+  border: 6px solid #e69c65;
+  border-radius: 14px;
+  box-shadow:
+    0 0 0 4px #ffe399,
+    0 14px 38px #573a5c6b;
+  margin: 1svh 0;
+  transition: rotate 0.44s;
+}
+.tea-maze > div {
+  position: relative;
+}
+.tea-maze [data-hedge='true'] {
+  background: linear-gradient(145deg, #86c890 26%, #4eac84 26% 72%, #349279 72%);
+  border-radius: 17%;
+  box-shadow:
+    inset 0 -5px #266962,
+    inset 2px 2px #ace8ae;
+}
+.porcelain {
+  position: absolute;
+  inset: -6%;
+  z-index: 1;
+  transition: rotate 0.44s;
+  filter: drop-shadow(0 3px 2px #7c444255);
+}
+.tea-pad {
+  display: grid;
+  grid-template-columns: repeat(3, 52px);
+  gap: 4px;
+}
+.tea-pad button {
+  height: 47px;
+  background: #203b52;
+  box-shadow: 0 3px #152442;
+  border-radius: 12px;
+  font-size: 1.45rem;
+}
+.tea-pad button:first-child {
+  grid-area: 1/2;
+}
+.tea-pad button:nth-child(2) {
+  grid-area: 2/3;
+}
+.tea-pad button:nth-child(3) {
+  grid-area: 2/2;
+}
+.tea-pad button:last-child {
+  grid-area: 2/1;
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .tea .arena-scene {
+    flex-direction: row;
+  }
+  .tea-maze {
+    width: min(50%, 54svh);
+  }
+  .tea-pad {
+    grid-template-columns: repeat(3, 44px);
+  }
+}
+.tea-maze .sugar-stack {
+  position: absolute;
+  z-index: 2;
+  filter: drop-shadow(0 3px 2px #45416666);
+  transition:
+    rotate 0.44s,
+    left 0.12s ease-out,
+    top 0.12s ease-out;
+}

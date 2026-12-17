@@ -1,0 +1,26 @@
+.gem-well {
+  width: min(72%, 42svh, 340px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 4px double #ffecb8;
+  box-shadow:
+    0 0 0 9px #475383,
+    0 12px 0 9px #323a72,
+    0 22px 32px #14183b55;
+  background:
+    repeating-conic-gradient(#ffffff08 0 12deg, transparent 12deg 24deg), radial-gradient(#52659e, #121637);
+  margin-bottom: 14px;
+}
+.gem-well svg {
+  width: 73%;
+  animation: gem-in 0.14s ease-out;
+  filter: drop-shadow(0 6px 1px #211535);
+}
+@keyframes gem-in {
+  from {
+    scale: 0.86;
+    translate: 0 6px;
+  }
+}

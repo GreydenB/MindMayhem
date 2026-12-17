@@ -1,0 +1,231 @@
+.daily-entry,
+.daily-slots button,
+.day-heading,
+.five header,
+.daily-line {
+  display: flex;
+  align-items: center;
+  gap: 15px;
+  justify-content: space-between;
+}
+.daily-entry {
+  width: 100%;
+  margin-top: 20px;
+  background: linear-gradient(105deg, #213d56, #313059);
+  border: 1px solid #99efe143;
+  color: #fff5e3;
+  border-radius: 14px;
+  padding: 17px 24px;
+  text-align: left;
+}
+.daily-entry span {
+  display: flex;
+  gap: 4px;
+  margin-right: 6px;
+}
+.daily-entry i {
+  width: 10px;
+  height: 10px;
+  rotate: 45deg;
+}
+.daily-entry i:nth-child(even) {
+  translate: 0 -5px;
+}
+.daily-entry small {
+  color: #cee1ef;
+}
+.daily-entry strong {
+  font: 480 1.24rem var(--display);
+}
+.daily-entry svg {
+  margin-left: auto;
+}
+.five {
+  width: min(92%, 680px);
+  margin: auto;
+  padding: 22px 0 80px;
+  font-family: var(--font-sans);
+}
+.five header {
+  font-size: clamp(0.72rem, 2vw, 0.94rem);
+  font-variant-numeric: tabular-nums;
+  border-bottom: 1px solid #f1ffff30;
+  padding-bottom: 17px;
+  gap: 2px;
+}
+.five header b {
+  color: #ffe7b4;
+}
+.day-heading {
+  margin-top: 36px;
+  gap: 8px;
+}
+.five h1 {
+  font: 370 clamp(1.85rem, 5vw, 3.3rem) var(--display);
+  margin: 4px 0;
+}
+.five small {
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: #9adedb;
+}
+.day-heading strong {
+  font: 480 clamp(1.35rem, 4vw, 2rem) var(--display);
+  color: #ffdb97;
+}
+.day-heading > div:last-child {
+  text-align: right;
+}
+.five p,
+.daily-guide li {
+  font-size: 0.96rem;
+  line-height: 1.5;
+  color: #cbdaea;
+}
+.day-heading p {
+  margin: 0;
+  font-size: 0.85rem;
+}
+.daily-slots {
+  margin: 22px 0;
+  display: grid;
+  gap: 10px;
+}
+.daily-slots button,
+.five form,
+.five details {
+  padding: 9px 18px;
+  border: 1px solid #afcae438;
+  background: linear-gradient(110deg, #253152, #16283a);
+  border-radius: 15px;
+  text-align: left;
+  color: inherit;
+}
+.daily-slots button {
+  opacity: 1;
+  gap: 4px;
+}
+.daily-entry:hover,
+.daily-slots button:enabled:hover {
+  border-color: #b1fff3;
+  filter: brightness(1.15);
+}
+.daily-slots button > svg,
+.daily-slots button > .portal {
+  width: 68px;
+  height: 80px;
+  flex-shrink: 0;
+}
+.daily-slots button div {
+  margin-right: auto;
+}
+.daily-slots button b {
+  display: flex;
+  align-items: center;
+  color: #ffe3ae;
+}
+.daily-slots strong {
+  font: 450 clamp(1.08rem, 4.7vw, 1.45rem) var(--display);
+  display: block;
+}
+.daily-slots span {
+  font-size: 0.8rem;
+}
+.five details,
+.five form {
+  margin-top: 23px;
+  padding: 17px;
+}
+.five summary {
+  cursor: pointer;
+}
+.daily-line {
+  padding: 6px 0;
+}
+.five form {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.five label {
+  width: 100%;
+}
+.five input {
+  background: #112238;
+  color: white;
+  border: 1px solid #80bcd5;
+  border-radius: 9px;
+  padding: 8px;
+  width: 135px;
+  flex: 1;
+}
+.daily-guide {
+  text-align: center;
+  padding: 22px 0;
+}
+.daily-guide > svg,
+.daily-guide > .portal {
+  display: block;
+  width: 136px;
+  height: 165px;
+  margin: auto;
+}
+.daily-guide li {
+  margin-bottom: 14px;
+  text-align: left;
+  padding-left: 8px;
+}
+.shared {
+  white-space: pre-line;
+}
+.five [role='alert'] {
+  color: #ffbaa2;
+}
+@media (max-width: 560px) {
+  .daily-entry small {
+    display: none;
+  }
+  .daily-slots button {
+    padding: 8px;
+  }
+  .daily-slots button > svg,
+  .daily-slots button > .portal {
+    width: 52px;
+    height: 68px;
+  }
+  .daily-slots button b {
+    font-size: 0.83rem;
+  }
+  .daily-slots small {
+    font-size: 0.67rem;
+  }
+  .day-heading small {
+    font-size: 0.68rem;
+  }
+  .five .back-link {
+    font-size: 0.85rem;
+  }
+  .daily-slots span {
+    font-size: 0.68rem;
+  }
+}
+.five .back-link {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  width: auto;
+  white-space: nowrap;
+}
+.five .back-link svg {
+  width: 18px;
+}
+.five .result-card {
+  margin-bottom: 18px;
+}
+.result-card canvas {
+  display: block;
+  width: min(100%, 385px);
+  height: auto;
+  margin: 15px auto;
+  border-radius: 16px;
+}

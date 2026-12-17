@@ -1,11 +1,4 @@
-export type CognitiveCategory =
-  | 'reasoning'
-  | 'speed'
-  | 'memory'
-  | 'attention'
-  | 'flexibility'
-  | 'math'
-  | 'language';
+export type CognitiveCategory = 'reasoning' | 'speed' | 'memory' | 'attention' | 'flexibility';
 
 export interface CategoryMeta {
   id: CognitiveCategory;
@@ -14,7 +7,6 @@ export interface CategoryMeta {
   color: string;
   accentBg: string;
   description: string;
-  phase: 'active' | 'upcoming';
 }
 
 export interface GameSessionOutput {
@@ -35,6 +27,8 @@ export interface GameSessionOutput {
 }
 
 export interface GameProps {
+  challenge?: import('../play/engine').Replay;
+  player?: string;
   /** Persistent mastery tier (1..10) unlocked for this game */
   initialTier: number;
   onFinish: (result: GameSessionOutput) => void;

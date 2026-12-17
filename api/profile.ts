@@ -176,7 +176,7 @@ export async function POST(request: Request) {
           ${Math.round(r.levelReached)},
           ${Math.round(r.tierPlayed ?? 1)},
           ${r.avgResponseMs ?? null},
-          ${r.summary}
+          ${r.summary ?? ''}
         )
         ON CONFLICT (id) DO NOTHING
       `;

@@ -1,0 +1,26 @@
+.court {
+  width: min(94%, 50svh, 510px);
+  border-radius: 5px;
+  box-shadow:
+    0 0 0 5px #e6b688,
+    0 11px 0 5px #9a5461,
+    0 18px 24px #26162988;
+  margin-block: 7px 16px;
+}
+.court .guard {
+  transition:
+    x 0.19s,
+    y 0.19s;
+  filter: drop-shadow(0 3px 1px #191934aa);
+}
+.guard svg {
+  animation: hover-object 1.4s ease-in-out alternate infinite;
+}
+.gambit .tools button {
+  font-size: 1.12rem;
+}
+@media (max-height: 540px) {
+  .court {
+    width: 57svh;
+  }
+}

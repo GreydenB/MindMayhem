@@ -1,0 +1,64 @@
+.seal-goal {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+.seal-goal svg {
+  width: 48px;
+  border: 1px solid #ffe79985;
+  border-radius: 10px;
+  background: #312e55;
+}
+.beam-controls {
+  width: min(94%, 440px);
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 7px;
+  touch-action: none;
+}
+.beam-controls > svg {
+  width: 100%;
+  filter: drop-shadow(0 6px 6px #33195466);
+}
+.seal {
+  width: min(34%, 17svh);
+  background: radial-gradient(#433168, #191e46);
+  border-radius: 26%;
+  border: 3px double #f7c5aa;
+  box-shadow: 0 6px #643e70;
+  animation: signal-pop 0.12s;
+}
+.seal[data-hit='true'] {
+  opacity: 0.6;
+}
+.beam-controls input {
+  width: 92%;
+  height: 52px;
+  touch-action: none;
+  accent-color: #ffdd94;
+  cursor: grab;
+}
+.beam-controls input::-webkit-slider-thumb {
+  scale: 2;
+}
+.beam-controls button.action {
+  width: 94%;
+  font-size: 1.3rem;
+  min-height: 62px;
+}
+@media (max-height: 540px) {
+  .beam-controls {
+    width: 80svh;
+  }
+  .beam-controls > svg {
+    width: 64svh;
+  }
+  .beam-controls input {
+    height: 40px;
+  }
+  .beam-controls button.action {
+    min-height: 44px;
+    font-size: 1rem;
+  }
+}

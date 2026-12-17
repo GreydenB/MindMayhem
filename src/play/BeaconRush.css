@@ -1,0 +1,46 @@
+.beacons .light-panel {
+  display: grid;
+  width: min(99%, 54svh, 495px);
+  aspect-ratio: 1;
+  grid-template: repeat(3, 1fr) / repeat(3, 1fr);
+  border-radius: 30%;
+  background: #19243e;
+  border: 6px solid #394563;
+}
+.light-panel button {
+  display: grid;
+  place-items: center;
+  min-width: 44px;
+  min-height: 44px;
+}
+.light-panel button:nth-child(1) {
+  grid-area: 1/2;
+}
+.light-panel button:nth-child(2) {
+  grid-area: 2/3;
+}
+.light-panel button:nth-child(3) {
+  grid-area: 3/2;
+}
+.light-panel button:nth-child(4) {
+  grid-area: 2/1;
+}
+.light-panel i {
+  border-radius: 50%;
+  aspect-ratio: 1;
+  box-shadow:
+    inset 0 -4px #100b2724,
+    inset 0 2px #ffffff42,
+    0 6px 9px #061631;
+  animation: signal-pop 0.1s;
+}
+.arena .light-panel button:hover {
+  filter: none;
+}
+.arena .palette-choice {
+  font-weight: 500;
+  background: #202843df;
+  border-radius: 30px;
+  min-height: 44px;
+  padding: 0 18px;
+}

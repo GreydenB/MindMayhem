@@ -1,0 +1,41 @@
+.time-wheel {
+  border-radius: 50%;
+  background: radial-gradient(#312686 42%, #5ac7db, #b5f6ee 65%, #664a9d 66%);
+  width: min(65%, 36svh, 320px);
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  position: relative;
+  box-shadow: 0 0 38px #6ffffa;
+  border: 4px double #fffabc;
+}
+.time-wheel:before {
+  content: '';
+  position: absolute;
+  inset: -8%;
+  border: 2px dashed #fff3bf;
+  border-radius: 50%;
+  animation: ripple-time 21s linear infinite;
+}
+@keyframes ripple-time {
+  to {
+    rotate: 360deg;
+  }
+}
+.time-wheel svg {
+  width: 61%;
+  filter: drop-shadow(3px 7px #20174b75);
+  animation: signal-pop 0.14s;
+}
+.relics {
+  height: min(22vw, 16svh, 126px);
+  width: min(100%, 66svh);
+  display: grid;
+  place-items: center;
+  margin-top: 18px;
+}
+.arena .relics button {
+  aspect-ratio: 1;
+  padding: 2%;
+  background: linear-gradient(135deg, #554878, #241949);
+}

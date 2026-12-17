@@ -1,0 +1,67 @@
+.flight-scope {
+  width: min(85%, 41svh, 380px);
+  aspect-ratio: 1;
+  border-radius: 50%;
+  display: flex;
+  position: relative;
+  align-items: center;
+  justify-content: center;
+  background:
+    repeating-radial-gradient(transparent 0 11%, #97fce544 11.4% 11.8%),
+    repeating-conic-gradient(#72d9ee24 0 1deg, transparent 1deg 45deg), radial-gradient(#176080, #132849);
+  box-shadow:
+    0 0 0 3px #94e7ea,
+    0 0 0 11px #173658,
+    0 10px 28px #1a183f;
+}
+.flight-scope > div:not(.instrument) {
+  width: 46%;
+  filter: drop-shadow(4px 8px #17325470);
+  animation: signal-pop 0.12s;
+}
+.flight-scope span,
+.flight-scope b,
+.instrument {
+  position: absolute;
+  color: #adfff6;
+  font-size: clamp(1rem, 2.6svh, 1.35rem);
+}
+.flight-scope span {
+  top: 3%;
+}
+.flight-scope b {
+  bottom: 7%;
+  color: white;
+}
+.instrument {
+  right: -6%;
+  top: 6%;
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  border-radius: 20px;
+  background: #ffecba;
+  color: #153954;
+  padding: 6px 11px;
+  font-weight: 600;
+  font-size: 1rem;
+}
+.flight-control progress {
+  width: 54%;
+  height: 7px;
+  accent-color: #72ffde;
+  border: 0;
+  margin-top: 6px;
+}
+@media (max-height: 540px) {
+  .flight-scope {
+    width: 45svh;
+  }
+  .instrument {
+    right: -35%;
+    font-size: 0.85rem;
+  }
+  .flight-scope b {
+    font-size: 0.8rem;
+  }
+}

@@ -10,7 +10,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
   const size = 280;
   const cx = size / 2;
   const cy = size / 2;
-  const maxR = 88;
+  const maxR = 79;
   const n = CATEGORIES.length;
 
   const angleAt = (idx: number) => -Math.PI / 2 + (idx * 2 * Math.PI) / n;
@@ -60,8 +60,8 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
         const a = angleAt(i);
         const x2 = cx + Math.cos(a) * maxR;
         const y2 = cy + Math.sin(a) * maxR;
-        const lx = cx + Math.cos(a) * (maxR + 26);
-        const ly = cy + Math.sin(a) * (maxR + 22);
+        const lx = Math.max(47, cx + Math.cos(a) * (maxR + 26));
+        const ly = cy + Math.sin(a) * (maxR + 22) - (i === 1 || i === 4 ? 28 : 0);
         const cpi = categories[cat.id]?.cpi;
         return (
           <g key={cat.id}>
@@ -80,7 +80,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
               dominantBaseline="middle"
               fontSize="10"
               fontWeight={700}
-              fill={cat.phase === 'upcoming' ? '#8b9bb1' : '#e2e8f0'}
+              fill="#e2e8f0"
             >
               {cat.shortName}
             </text>

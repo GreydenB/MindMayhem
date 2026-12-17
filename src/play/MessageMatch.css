@@ -1,0 +1,78 @@
+.post-map {
+  width: min(100%, 51svh, 525px);
+  aspect-ratio: 1;
+  position: relative;
+  background: linear-gradient(25deg, #77b793 30%, transparent 30% 74%, #85ba88 74%), #a0cd93;
+  border-radius: 25px;
+  box-shadow:
+    0 8px #306975,
+    0 12px #1e495e;
+  border: 4px solid #d4edb6;
+}
+.arena .post-map button,
+.rider {
+  position: absolute;
+  width: 16%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  font-size: clamp(1.15rem, 4svh, 1.8rem);
+  border-radius: 50%;
+  background: #f9ecce;
+  box-shadow: 0 4px #88704a;
+  opacity: 1;
+}
+.arena .post-map button:not(:disabled) {
+  outline: 3px solid #fff792;
+  outline-offset: 2px;
+}
+.arena .post-map .castle {
+  border-radius: 0;
+  background: linear-gradient(90deg, #f9ddbc 22%, #fff0ce 22% 78%, #edbf9c 78%);
+}
+.castle:before {
+  content: '';
+  position: absolute;
+  inset: -32% -5% 90%;
+  background: currentColor;
+  clip-path: polygon(0 100%, 14% 0, 28% 90%, 50% 15%, 72% 90%, 86% 0, 100% 100%);
+}
+.arena .post-map .letter {
+  border-radius: 8%;
+  aspect-ratio: 1.35;
+  background: linear-gradient(35deg, #fff6db 48%, #deb787 49%, #fff 52%);
+}
+.post-map button b {
+  position: absolute;
+  right: -25%;
+  top: -44%;
+  color: #fff045;
+  text-shadow: 0 1px 4px #963321;
+}
+.rider {
+  pointer-events: none;
+  background: none;
+  box-shadow: none;
+  width: 19%;
+  transition:
+    top 0.24s,
+    left 0.24s;
+  filter: drop-shadow(1px 3px 1px #20304055);
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .mail-route .arena-scene {
+    flex-direction: row;
+    gap: 5%;
+  }
+  .mail-route .post-map {
+    width: min(65%, 72svh);
+  }
+  .mail-route .tools {
+    width: 25%;
+    flex-direction: column;
+  }
+}
+.arena .post-map .letter:before {
+  content: '';
+  position: absolute;
+  inset: -7px 0;
+}

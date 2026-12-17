@@ -1,7 +1,7 @@
 import React, { useMemo, useState } from 'react';
 import {
   ChevronDown, ChevronLeft, ChevronRight, Cloud, CloudOff, Flame, Heart,
-  Lock, Play, RotateCcw, Search, Volume2, VolumeX, X,
+  Play, RotateCcw, Search, Volume2, VolumeX, X,
 } from 'lucide-react';
 import { Portal } from './Portal';
 import { Emblem, FoxMark } from './Emblem';
@@ -16,7 +16,6 @@ import {
 } from '../types/game';
 import { RadarChart } from './RadarChart';
 
-const activeCategories = CATEGORIES.filter(cat => cat.phase === 'active');
 const firstGames = [
   'polar-drift', 'stray-dispatch', 'marsh-hop', 'train-of-thought',
   'plot-line', 'low-tide', 'pack-and-fold', 'constellations',
@@ -26,11 +25,7 @@ const library = [
   ...firstGames.map((id) => GAME_MAP[id]),
   ...GAMES.filter((game) => !firstGames.includes(game.id)),
 ];
-const spotlights = [
-  { id: 'pirates-journey', copy: 'Chart a course past pirate ships and rocky islands to reach the hidden treasure.' },
-  { id: 'pond-watch', copy: 'Keep track of the koi as they swim past. Feed each one just once.' },
-  { id: 'constellations', copy: 'Draw new patterns in the night sky. How many different constellations can you make?' },
-];
+const spotlights = ['pirates-journey','pond-watch','constellations'].map(id=>({id,copy:GAME_MAP[id].tagline}));
 
 
 function getFavorites(key: string): string[] {
@@ -43,6 +38,7 @@ function getFavorites(key: string): string[] {
 }
 
 interface DashboardProps {
+  onDaily:()=>void;
   profile: BrainProfile;
   records: PlayRecord[];
   gameTiers: Record<string, number>;
@@ -60,6 +56,7 @@ interface DashboardProps {
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
+  onDaily,
   profile,
   records,
   gameTiers,
@@ -162,7 +159,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const unplayedAny = GAMES.find((g) => g.implemented && !bestByGame.has(g.id));
     if (unplayedAny) return unplayedAny;
 
-    const activeCats = CATEGORIES.filter((c) => c.phase === 'active').sort((a, b) => {
+    const activeCats = [...CATEGORIES].sort((a, b) => {
       const sa = profile.categories[a.id].cpi ?? 0;
       const sb = profile.categories[b.id].cpi ?? 0;
       return sa - sb;
@@ -359,7 +356,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <th scope="col">BQ</th>
                     <th scope="col">CPI</th>
                     <th scope="col">Plays</th>
-                    {activeCategories.map(cat => <th scope="col" key={cat.id}>{cat.name}</th>)}
+                    {CATEGORIES.map(cat => <th scope="col" key={cat.id}>{cat.name}</th>)}
                   </tr>
                 </thead>
                 <tbody>
@@ -372,7 +369,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         <td data-heading="BQ">{row.brainQuotient ?? '—'}</td>
                         <td data-heading="CPI">{row.overallCpi ?? '—'}</td>
                         <td data-heading="Plays">{row.totalPlays}</td>
-                        {activeCategories.map(cat => (
+                        {CATEGORIES.map(cat => (
                           <td key={cat.id} data-heading={cat.shortName}>{row.categoryCpis?.[cat.id] ?? '—'}</td>
                         ))}
                       </tr>
@@ -402,7 +399,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                   <div style={{ marginTop: 6, color: 'var(--text-muted)', fontSize: '0.86rem' }}>
                     <strong style={{ color: '#ffffff' }}>{profile.tierLabel}</strong> •{' '}
-                    {profile.ratedCategories}/{activeCategories.length} active categories calibrated
+                    {profile.ratedCategories}/{CATEGORIES.length} active categories calibrated
                   </div>
                 </div>
 
@@ -467,26 +464,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
                 className={`cat-score-chip ${isSelected ? 'active' : ''}`}
                 style={{color: cat.color}}
                 onClick={() => { setSelectedCategories([cat.id]); setFavoritesOnly(false); setSearchQuery(''); setProgressOpen(false); }}
-                disabled={cat.phase !== 'active'} title="Browse category"
+                title="Browse category"
               >
                 <div className="cat-chip-top">
                   <span><Emblem name={cat.id} /> {cat.name}</span>
-                  {cat.phase === 'upcoming' ? (
-                    <Lock size={13} color="#66738a" />
-                  ) : (
-                    <span
-                      style={{
-                        fontFamily: 'var(--font-mono)',
-                        fontSize: '0.7rem',
-                        color: 'var(--text-muted)',
-                      }}
-                    >
-                      {sum.uniqueGamesPlayed}/{sum.totalGames}
-                    </span>
-                  )}
+                  <span className="category-count">{sum.uniqueGamesPlayed}/{sum.totalGames}</span>
                 </div>
                 <div className="cat-chip-cpi">
-                  {cat.phase === 'upcoming' ? 'Later' : sum.cpi ?? '—'}
+                  {sum.cpi ?? '—'}
                 </div>
                 <div className="cat-bar-track">
                   <div className="cat-bar-fill" style={{ width: `${pct}%`, background: cat.color }} />
@@ -536,6 +521,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </button>
             </div>
           </section>
+          <button className="daily-entry" onClick={onDaily}><span aria-hidden="true">{CATEGORIES.map(c=><i key={c.id} style={{background:c.color}}/>)}</span><strong>The Daily Five</strong><small>One game per category · New every day</small><ChevronRight/></button>
           <div className="library-heading">
             <h2>Game library <span aria-live="polite">{filteredGames.length}</span></h2>
             <label className="game-search">
@@ -549,7 +535,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClick={() => { setSelectedCategories([]); setFavoritesOnly(false); }}>
               <Emblem name="all" /> All games
             </button>
-            {activeCategories.map((cat) => {
+            {CATEGORIES.map((cat) => {
               return (
                 <button key={cat.id} aria-pressed={selectedCategories.includes(cat.id)} onClick={() => toggleCategory(cat.id)}>
                   <Emblem name={cat.id} color={cat.color} /> {cat.name}

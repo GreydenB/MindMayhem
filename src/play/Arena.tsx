@@ -1,0 +1,148 @@
+import { useEffect, useRef, useState, useReducer, type ReactNode, type CSSProperties } from 'react';
+import type { GameProps } from '../types/game';
+import { Run, type Rules } from './engine';
+import { sound } from '../engine/sound';
+import './arena.css';
+type Keys = Record<string, string>;
+export const pair: Keys = { arrowleft: '0', arrowright: '1' };
+export const numbers: Keys = { '1': '0', '2': '1', '3': '2', '4': '3' };
+export const compass: Keys = {
+  arrowup: '0',
+  arrowright: '1',
+  arrowdown: '2',
+  arrowleft: '3',
+  w: '0',
+  d: '1',
+  s: '2',
+  a: '3',
+};
+export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
+  const { challenge } = props;
+  const [run] = useState(() => {
+    const instance = new Run(
+      rules,
+      challenge?.seed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
+      props.initialTier,
+      challenge?.events,
+    );
+    // Resolve expired study windows before the first paint of a resumed session.
+    if (challenge) instance.advance(challenge.elapsed);
+    return instance;
+  });
+  const [, paint] = useReducer((x) => x + 1, 0);
+  const start = useRef(performance.now() - (challenge?.elapsed ?? 0));
+  const done = useRef(false);
+  const tick = (input?: string) => {
+    if (done.current) return;
+    const time = Math.max(0, Math.floor(performance.now() - start.current));
+    const prev = run.flashAt;
+    run.advance(time);
+    if (input !== undefined && !run.result) {
+      run.action(time, input);
+      challenge?.onAction([time, input]);
+    }
+    if (prev !== run.flashAt) {
+      if (run.good && rules.chime) sound.accent(rules.chime);
+      else if (run.good) sound.correct();
+      else sound.wrong();
+    }
+    if (run.result) {
+      done.current = true;
+      props.onFinish(run.result);
+      return;
+    }
+    paint();
+  };
+  const current = useRef({ tick, keys });
+  current.current = { tick, keys };
+  useEffect(() => {
+    const press = (e: KeyboardEvent) => {
+      if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
+      const value = current.current.keys[e.key.toLowerCase()];
+      if (typeof value !== 'string') return;
+      e.preventDefault();
+      if (!e.repeat) current.current.tick(value);
+    };
+    window.addEventListener('keydown', press);
+    let id: number;
+    function frame() {
+      current.current.tick();
+      if (!done.current)
+        id = window.setTimeout(frame, Math.max(12, Math.min(80, run.due - run.now, run.remaining)));
+    }
+    frame();
+    return () => {
+      window.clearTimeout(id);
+      window.removeEventListener('keydown', press);
+    };
+  }, [run]);
+  return { run, s: run.state, send: (input: string | number) => tick(String(input)) };
+}
+export function Arena<S>({
+  run,
+  children,
+  prompt,
+  status,
+  theme = '',
+  accent = '#ffdb96',
+}: {
+  run: Run<S>;
+  children: ReactNode;
+  prompt: ReactNode;
+  status?: ReactNode;
+  theme?: string;
+  accent?: string;
+}) {
+  return (
+    <div className={'arena ' + theme} style={{ '--hue': accent } as CSSProperties}>
+      <div className="arena-meter">
+        {Number.isFinite(run.remaining) && (
+          <span>
+            Time <b>{(run.remaining / 1000).toFixed(1)}s</b>
+          </span>
+        )}
+        <span>
+          {status ?? (
+            <>
+              Streak <b>{run.streak}</b>
+            </>
+          )}
+        </span>
+        <span>
+          Score <b>{Math.round(run.points)}</b>
+        </span>
+      </div>
+      <div className="arena-prompt" role="status">
+        {prompt}
+      </div>
+      <section className="arena-scene">{children}</section>
+      <div className="arena-response" aria-live="polite">
+        {run.now - run.flashAt < 680 && (
+          <span key={run.flashAt} data-ok={run.good}>
+            {run.good ? '✓ ' : '× '}
+            {run.feedback}
+          </span>
+        )}
+      </div>
+    </div>
+  );
+}
+export function Choices({
+  labels,
+  send,
+  locked = false,
+}: {
+  labels: ReactNode[];
+  send: (i: number) => void;
+  locked?: boolean;
+}) {
+  return (
+    <div className="choices">
+      {labels.map((label, i) => (
+        <button key={i} disabled={locked} onClick={() => send(i)}>
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}

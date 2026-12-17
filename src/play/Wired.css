@@ -1,0 +1,31 @@
+.arena.wired .switchboard {
+  width: min(94%, 51svh, 480px);
+  background: linear-gradient(135deg, #20595d, #102844);
+  border: 7px solid #376775;
+  overflow: hidden;
+  touch-action: none;
+}
+.switchboard g:focus-visible {
+  outline: 2px solid white;
+}
+.electric {
+  stroke-dasharray: 25 30;
+  animation: field 0.475s linear;
+}
+@keyframes field {
+  to {
+    stroke-dashoffset: -275;
+  }
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .wired .arena-scene {
+    flex-direction: row;
+  }
+  .arena.wired .switchboard {
+    width: min(70svh, 64%);
+  }
+  .wired .tools {
+    width: 29%;
+    flex-direction: column;
+  }
+}

@@ -14,21 +14,21 @@ const palettes: Record<string, Palette> = {
 };
 
 const worlds: Record<string, [string, string]> = {
-  'wake-memory': ['mint','river'], vanguard: ['fjord','sky'],
-  'train-of-thought': ['orchard','rail'],
-  'pond-watch': ['mint','river'], 'marsh-hop': ['orchard','river'],
-  'pirates-journey': ['fjord','harbor'], 'low-tide': ['fjord','shore'],
-  'polar-drift': ['polar','ice'], 'plot-line': ['orchard','garden'],
-  'split-even': ['mint','garden'], 'stray-dispatch': ['dawn','town'],
-  'sous-chef': ['honey','town'], 'steam-and-pour': ['honey','town'],
+  'wake-memory': ['dusk','temple'], vanguard: ['fjord','sky'],
+  'train-of-thought': ['dawn','temple'],
+  'pond-watch': ['fjord','city'], 'marsh-hop': ['night','city'],
+  'pirates-journey': ['dusk','temple'], 'low-tide': ['mint','city'],
+  'polar-drift': ['orchard','garden'], 'plot-line': ['honey','town'],
+  'split-even': ['night','moon'], 'stray-dispatch': ['dawn','town'],
+  'sous-chef': ['honey','town'], 'steam-and-pour': ['night','city'],
   'bellhop-tally': ['dusk','city'], 'roll-call': ['dawn','city'],
   'shadow-trail': ['dusk','moon'], 'snap-twin': ['polar','city'],
   'tricks-recall': ['dusk','city'], 'split-axis': ['mint','temple'],
-  'breaker-box': ['night','arcade'], 'shapesmith': ['dawn','temple'],
-  reasonable: ['mint','temple'],
-  monolith: ['honey','temple'], oddity: ['polar','temple'],
+  'breaker-box': ['fjord','arcade'], 'shapesmith': ['dawn','temple'],
+  reasonable: ['honey','temple'],
+  monolith: ['polar','ice'], oddity: ['polar','temple'],
   janus: ['dawn','city'], crosswire: ['dusk','town'],
-  windward: ['honey','garden'], constellations: ['night','moon'],
+  windward: ['honey','garden'], constellations: ['mint','arcade'],
 };
 
 // Tiny solids in a shared oblique projection. The top center anchors each model.

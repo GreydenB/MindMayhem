@@ -1,0 +1,117 @@
+.anvil {
+  width: min(98%, 480px);
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.gemstone {
+  width: 27%;
+  filter: drop-shadow(0 4px 20px #ff884e96);
+  animation: cast 0.32s ease-out;
+}
+.gemstone:after {
+  content: '';
+  display: block;
+  background: linear-gradient(120deg, #fca858, #8f4068 45%, #682e50 46%, #562c55);
+  height: 26px;
+  clip-path: polygon(15% 0, 85% 0, 100% 35%, 76% 47%, 88% 100%, 12% 100%, 24% 47%, 0 35%);
+}
+@keyframes cast {
+  from {
+    scale: 0.76;
+    filter: brightness(2);
+  }
+}
+.forge-options {
+  flex: 1;
+}
+.forge-options > div {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 3px;
+  margin: 4px 0;
+}
+.forge-options button {
+  background: #322044;
+  border: 1px solid #ffd69650;
+  font-size: clamp(0.75rem, 2.9vw, 1rem);
+  border-radius: 7px;
+  padding: 0;
+  min-height: 44px;
+}
+.experiments {
+  width: min(98%, 440px);
+  padding: 10px;
+}
+.experiments > div {
+  height: clamp(86px, 19svh, 190px);
+  overflow: auto;
+  overscroll-behavior: contain;
+}
+.experiments > div > div {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-top: 1px solid #ffffff26;
+  font-size: clamp(0.8rem, 3.3vw, 1rem);
+}
+.experiments svg {
+  width: 37px;
+}
+.experiments b {
+  margin-left: auto;
+  font-size: 1.4rem;
+  color: #ff9691;
+}
+.experiments [data-ok='true'] b {
+  color: #6deec6;
+}
+.experiments small {
+  display: block;
+  margin: 18px auto;
+}
+.forge .action {
+  min-width: 170px;
+}
+@media (max-height: 540px) {
+  .forge .arena-scene {
+    display: grid;
+    grid-template-columns: 58% 40%;
+    gap: 2%;
+  }
+  .forge .experiments {
+    grid-column: 2;
+    grid-row: 1/3;
+  }
+  .forge .experiments > div {
+    height: 50svh;
+  }
+  .experiments svg {
+    display: none;
+  }
+  .forge .anvil {
+    flex-direction: column;
+    gap: 0;
+  }
+  .gemstone {
+    width: 15%;
+  }
+  .gemstone:after {
+    display: none;
+  }
+  .forge-options {
+    width: 100%;
+  }
+  .forge-options button {
+    font-size: 0.75rem;
+    min-height: 36px;
+  }
+}
+@media (max-height: 690px) {
+  .forge .arena-scene {
+    gap: 8px;
+  }
+  .experiments > div {
+    height: 85px;
+  }
+}

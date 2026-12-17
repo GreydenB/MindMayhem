@@ -1,0 +1,112 @@
+import type { GameProps } from '../types/game';
+import { Arena, usePlay } from './Arena';
+import { rules, forms } from './rules/Shapesmith';
+import './Shapesmith.css';
+import { useState } from 'react';
+const colors = [
+  '#ffb375',
+  '#88efdd',
+  '#9eafff',
+  '#ff789c',
+  '#abe687',
+  '#f1de88',
+  '#ddaaff',
+  '#6bcaef',
+  '#f59779',
+];
+export function Shapesmith(props: GameProps) {
+  const { s, run, send } = usePlay(props, rules, {
+    q: 'left',
+    e: 'right',
+    arrowleft: 'left',
+    arrowright: 'right',
+    r: 'right',
+  });
+  const [drag, setDrag] = useState<{ x: number; y: number; id: number; scale: number } | null>(null);
+  const stone = (i: number) => {
+    const p = s.pieces[i];
+    return (
+      <g transform={'translate(' + -p.cx + ' ' + -p.cy + ')'}>
+        <path d={p.d} fill={colors[i]} stroke="#ffeac2" strokeWidth="1" />
+      </g>
+    );
+  };
+  return (
+    <Arena run={run} theme="mosaics" status={'Frame ' + (run.round + 1) + '/4'} prompt={forms[s.id][0]}>
+      <svg className="frame" viewBox="0 0 100 100">
+        {s.pieces.map((p, i) => (
+          <path
+            key={i}
+            role="button"
+            tabIndex={s.locked[i] ? -1 : 0}
+            aria-label={'Space ' + (i + 1)}
+            data-slot={i}
+            fill={s.locked[i] ? colors[i] : '#292449'}
+            stroke="#f9d6ac"
+            strokeWidth=".9"
+            d={p.d}
+            onClick={() => send(i)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') send(i);
+            }}
+          />
+        ))}
+      </svg>
+      <div className="stone-tray">
+        {s.order.map((i) => (
+          <button
+            key={i}
+            aria-label={'Stone ' + (i + 1)}
+            disabled={s.locked[i]}
+            aria-pressed={i === s.pick}
+            onClick={() => send('p' + i)}
+            onPointerDown={(e) => {
+              e.currentTarget.setPointerCapture(e.pointerId);
+              send('p' + i);
+              setDrag({
+                x: e.clientX,
+                y: e.clientY,
+                id: i,
+                scale: document.querySelector('.mosaics .frame')!.getBoundingClientRect().width,
+              });
+            }}
+            onPointerMove={(e) => {
+              if (drag) setDrag({ ...drag, x: e.clientX, y: e.clientY });
+            }}
+            onPointerCancel={() => setDrag(null)}
+            onPointerUp={(e) => {
+              const slot = document.elementFromPoint(e.clientX, e.clientY)?.getAttribute('data-slot');
+              if (slot != null) send(slot);
+              setDrag(null);
+            }}
+          >
+            <svg viewBox="-50 -50 100 100" style={{ rotate: s.angles[i] + 'deg' }}>
+              {stone(i)}
+            </svg>
+          </button>
+        ))}
+      </div>
+      <div className="tools">
+        <button onClick={() => send('left')}>↶ 45°</button>
+        <button onClick={() => send('right')}>45° ↷</button>
+      </div>
+      {drag && (
+        <svg
+          viewBox="-50 -50 100 100"
+          style={{
+            position: 'fixed',
+            pointerEvents: 'none',
+            width: drag.scale,
+            left: drag.x,
+            top: drag.y,
+            translate: '-50% -50%',
+            opacity: 0.87,
+            rotate: s.angles[drag.id] + 'deg',
+          }}
+        >
+          {stone(drag.id)}
+        </svg>
+      )}
+    </Arena>
+  );
+}

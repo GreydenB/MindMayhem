@@ -1,4 +1,4 @@
-import { shuffle } from '../../utils/gameHelpers';
+import type { Random } from '../../play/engine';
 import type { Landmark } from './KingdomArt';
 
 export type Direction = 'right' | 'down' | 'left' | 'up';
@@ -16,9 +16,9 @@ export type Kingdom = Move & {
 // The vector points from the glass across the hinge to the town.
 export const directions = {
   right: { dx: 1, dy: 0, town: 'right' },
-  down:  { dx: 0, dy: 1, town: 'bottom' },
-  left:  { dx: -1, dy: 0, town: 'left' },
-  up:    { dx: 0, dy: -1, town: 'top' },
+  down: { dx: 0, dy: 1, town: 'bottom' },
+  left: { dx: -1, dy: 0, town: 'left' },
+  up: { dx: 0, dy: -1, town: 'top' },
 } as const;
 
 const moves: Move[] = [
@@ -54,25 +54,27 @@ function footprint(kind: Estate['kind'], tiles: number[], size: number): Estate 
   return { kind, origin, width, height: tiles.length / width };
 }
 
-export function generateKingdom(level: number): Kingdom {
+export function generateKingdom(level: number, shuffle: Random['shuffle']): Kingdom {
   const move = moves[(level - 1) % moves.length];
   const size = level < 5 ? 3 : 4;
   const total = size * size;
   const town: Terrace = Array(total).fill(null);
   const glass: Terrace = Array(total).fill(null);
   const landed: Terrace = Array(total).fill(null);
-  const sites = Array.from({length: total}, (_, i) => i);
-  const destination = sites.map(i => landingIndex(i, size, move));
+  const sites = Array.from({ length: total }, (_, i) => i);
+  const destination = sites.map((i) => landingIndex(i, size, move));
   const available = (i: number) => !town[i] && !landed[i];
 
   // Reserve every tile together. A turn can swap the bridge's width and
   // height, so the glass and the completed town need separate footprints.
   function placeEstate(kind: Estate['kind'], moving: boolean, width: number, height: number) {
     for (const origin of shuffle(sites)) {
-      if (origin % size + width > size || Math.floor(origin / size) + height > size) continue;
-      const cells = Array.from({ length: width * height }, (_, i) =>
-        origin + Math.floor(i / width) * size + i % width);
-      const targets = moving ? cells.map(i => destination[i]) : cells;
+      if ((origin % size) + width > size || Math.floor(origin / size) + height > size) continue;
+      const cells = Array.from(
+        { length: width * height },
+        (_, i) => origin + Math.floor(i / width) * size + (i % width),
+      );
+      const targets = moving ? cells.map((i) => destination[i]) : cells;
       if (!targets.every(available)) continue;
 
       const foundation = footprint(kind, cells, size);
@@ -98,7 +100,7 @@ export function generateKingdom(level: number): Kingdom {
   const landmarks = shuffle<Landmark>(['tower', 'grove', 'gate', 'spire', 'observatory']);
   const spaces = level < 3 || level === 5 || level === 6 ? 2 : 1;
   let townRemaining = Math.ceil(total / 2) - town.filter(Boolean).length;
-  const open = shuffle(sites.filter(i => available(destination[i])));
+  const open = shuffle(sites.filter((i) => available(destination[i])));
   open.slice(spaces).forEach((site, i) => {
     const piece = landmarks[i % landmarks.length];
     if (townRemaining > 0) {

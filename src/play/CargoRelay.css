@@ -1,0 +1,22 @@
+.depot .floor.plinth {
+  width: min(99%, 54svh, 510px);
+  background: linear-gradient(128deg, #495478, #243957);
+  border: 5px solid #887b87;
+}
+.floor g:focus-visible {
+  outline: 3px solid #fff;
+}
+.depot .action {
+  min-width: 175px;
+}
+@media (max-height: 540px) and (min-width: 540px) {
+  .depot .arena-scene {
+    flex-direction: row;
+  }
+  .depot .floor.plinth {
+    width: min(70svh, 64%);
+  }
+  .depot .action {
+    min-width: 0;
+  }
+}

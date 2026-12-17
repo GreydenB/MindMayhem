@@ -1,0 +1,70 @@
+.viaduct {
+  display: flex;
+  position: relative;
+  width: min(100%, 660px);
+}
+.viaduct > div {
+  flex: 1;
+  min-width: 0;
+}
+.viaduct:after {
+  content: '';
+  position: absolute;
+  top: calc(44px + 3%);
+  height: 7%;
+  width: 100%;
+  background: linear-gradient(#ccffff, #20ceeb 46%, #3888de);
+  scale: 0 1;
+  transform-origin: left;
+}
+.viaduct[data-flow='true']:after {
+  scale: 1;
+  transition: scale 1s;
+  box-shadow: 0 0 18px #0ff;
+}
+.arena .viaduct button {
+  width: 100%;
+  height: 44px;
+  font-size: clamp(1rem, 4vw, 1.45rem);
+  background: #246587;
+  border: 2px solid #ffc578;
+  border-radius: 50% 50% 8% 8%;
+  font-weight: 600;
+}
+.arena .viaduct button:disabled {
+  background: #ffe4ae;
+  color: #663650;
+  opacity: 1;
+}
+.arena .valves button {
+  border-radius: 50%;
+  border: 3px dashed #ffce81;
+  padding: 0;
+  width: 50px;
+  height: 50px;
+}
+@media (max-width: 550px) {
+  .arena .valves {
+    gap: 8px;
+  }
+  .arena .valves button {
+    width: 46px;
+    height: 46px;
+  }
+}
+@media (max-height: 540px) {
+  .viaduct {
+    width: min(100%, 90svh);
+  }
+  .arena .valves {
+    gap: 6px;
+  }
+  .arena .valves button {
+    width: 45px;
+    height: 44px;
+    min-height: 44px;
+  }
+  .arena .viaduct button {
+    font-size: 1rem;
+  }
+}
