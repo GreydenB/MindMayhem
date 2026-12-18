@@ -476,27 +476,27 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <Play size={18} fill="currentColor" /> Play now
                   </button>
                   {favoriteButton(featured)}
+                  <div className="slide-controls">
+                    <button
+                      aria-label="Previous game"
+                      onClick={() => setSlide((slide + spotlights.length - 1) % spotlights.length)}
+                    >
+                      <ChevronLeft />
+                    </button>
+                    {spotlights.map(({ id }, i) => (
+                      <button
+                        className="indicator"
+                        key={id}
+                        aria-label={`Show ${GAME_MAP[id].title}`}
+                        aria-pressed={slide === i}
+                        onClick={() => setSlide(i)}
+                      />
+                    ))}
+                    <button aria-label="Next game" onClick={() => setSlide((slide + 1) % spotlights.length)}>
+                      <ChevronRight />
+                    </button>
+                  </div>
                 </div>
-              </div>
-              <div className="slide-controls">
-                <button
-                  aria-label="Previous game"
-                  onClick={() => setSlide((slide + spotlights.length - 1) % spotlights.length)}
-                >
-                  <ChevronLeft />
-                </button>
-                {spotlights.map(({ id }, i) => (
-                  <button
-                    className="indicator"
-                    key={id}
-                    aria-label={`Show ${GAME_MAP[id].title}`}
-                    aria-pressed={slide === i}
-                    onClick={() => setSlide(i)}
-                  />
-                ))}
-                <button aria-label="Next game" onClick={() => setSlide((slide + 1) % spotlights.length)}>
-                  <ChevronRight />
-                </button>
               </div>
             </section>
             <Today

@@ -1,3 +1,4 @@
+import { Pillar, StainedGlass } from './StainedGlass';
 import { Vessel } from '../play/art/Studio';
 import { Tent } from '../play/art/Atlas';
 import { Observatory } from '../play/art/Valley';
@@ -24,7 +25,7 @@ import { GoldenPavilion } from '../games/speed/KingdomArt';
 import { ChessPiece } from '../play/Checkmate';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 
-// Each miniature sits at (0, 0) on the upper landing, facing the viewer.
+// Each miniature sits at (0, 0) on the pedestal, facing the viewer.
 const ink = '#242447';
 const ivory = '#fff7da';
 const gold = '#ffba61';
@@ -312,13 +313,13 @@ export function MiniatureIcon({ game }: { game: string }) {
   return <>{symbols[game] ?? <Prism />}</>;
 }
 const glass = [
-  ['#86e5ff', '#344485', '#88ddf2', '#fff9d3', '#4372aa'],
-  ['#ffc0a0', '#833e70', '#ffb391', '#fff1b0', '#ac5366'],
-  ['#83efcb', '#175472', '#8ee7bc', '#fff5ad', '#178f8c'],
-  ['#ffd997', '#b35d5b', '#ffda8f', '#fff1c9', '#bc7069'],
-  ['#ceafff', '#564491', '#efacea', '#fff4c4', '#7a62ae'],
-  ['#ffa1b0', '#703d83', '#fe999b', '#ffdbb1', '#91477d'],
-  ['#d3b2ff', '#1b1839', '#7b6bcc', '#ffefbd', '#402e73'],
+  ['#86e5ff', '#344485'],
+  ['#ffc0a0', '#833e70'],
+  ['#83efcb', '#175472'],
+  ['#ffd997', '#b35d5b'],
+  ['#ceafff', '#564491'],
+  ['#ffa1b0', '#703d83'],
+  ['#d3b2ff', '#1b1839'],
 ] as const;
 const palette: Record<string, number> = {
   'polar-drift': 0,
@@ -361,52 +362,8 @@ const palette: Record<string, number> = {
 const aperture =
   'M90 20L140 68Q155 82 155 103V143Q155 158 143 170L90 218 37 170Q25 158 25 143V103Q25 82 40 68Z';
 
-// The horizon and landing are mirrored together. The figurine, numbers
-// and lettering keep their original orientation on either side.
-function Landing({ tone, flipped }: { tone: number; flipped: boolean }) {
-  const [, night, light, sun, shadow] = glass[tone];
-  const suspended = tone === 2 || tone === 4 || tone === 6;
-  const water = tone === 0 || tone === 5;
-  return (
-    <g
-      transform={flipped ? 'translate(180 0) scale(-1 1)' : undefined}
-      stroke={ink}
-      strokeLinejoin="round"
-      strokeWidth=".95"
-    >
-      <Block x={35} y={144} w={22} h={67} top={sun} left={light} right={shadow} />
-      <Block x={147} y={127} w={17} h={86} left={light} right={shadow} />
-      <path fill={ivory} d="M139 126V111L147 102 155 110V126L147 130Z" />
-      <path fill={shadow} d="M147 102V130L155 126V110Z" />
-      <path fill={light} d="M137 112L147 94 157 112 147 117Z" />
-      {suspended ? (
-        <>
-          <Block x={90} y={204} w={45} h={21} left={light} right={shadow} />
-          <path d="M45 145V194L58 200V184Q68 168 79 194V211L90 217V165Z" fill="#ffc6af" />
-          <path d="M135 145V194L122 200V184Q113 168 101 194V211L90 217V165Z" fill={shadow} />
-          <path d="M90 181L97 188 90 195 83 188Z" fill={sun} />
-          <Block x={90} y={144} w={49} h={7} top={ivory} left="#ffbb9b" right={shadow} />
-        </>
-      ) : (
-        <>
-          <Block x={90} y={144} w={49} h={76} top={ivory} left="#ffdbbf" right={light} />
-          <path d="M90 169L139 144V211L90 226Z" opacity=".27" fill={shadow} />
-          <path d="M102 214V178Q102 164 113 159Q124 154 124 167V198Z" fill={night} />
-          <path d="M107 206V176Q107 163 119 159Q105 160 102 177V205Z" fill={shadow} stroke="none" />
-          {water && <path d="M102 181L124 170V216H102Z" fill="#7cffff" stroke="none" opacity=".77" />}
-        </>
-      )}
-      {Array.from({ length: 7 }, (_, i) => (
-        <g key={i} transform={`translate(${84 - 5 * i} ${166 + 5 * i})`} strokeWidth=".65">
-          <path d="M-19 -9L-14 -11.5 5 -2.5 0 0Z" fill={ivory} />
-          <path d="M-19 -9L0 0V3L-19 -6Z" fill={light} />
-          <path d="M0 0L5 -2.5V1L0 3.5Z" fill={shadow} />
-        </g>
-      ))}
-      <Block x={90} y={136} w={39} h={8} top={sun} left={light} right={shadow} />
-      <path d="M60 137L90 122 120 137 90 152Z" fill={shadow} stroke="none" opacity=".38" />
-    </g>
-  );
+export function toneFor(game: string) {
+  return palette[game] ?? 0;
 }
 
 export function TierBadge({ tier, rim }: { tier: number; rim: string }) {
@@ -436,10 +393,8 @@ export function TierBadge({ tier, rim }: { tier: number; rim: string }) {
 
 export function Portal({ game, tier }: { game: string; tier: number }) {
   const id = useId();
-  const tone = palette[game] ?? 0;
-  const [rim, skyTop, skyBase, sun, far] = glass[tone];
-  const flipped = tone % 2 === 1;
-  const turn = flipped ? 'translate(180 0) scale(-1 1)' : undefined;
+  const tone = toneFor(game);
+  const [rim, skyTop] = glass[tone];
   return (
     <svg
       className="portal"
@@ -451,11 +406,6 @@ export function Portal({ game, tier }: { game: string; tier: number }) {
         <clipPath id={id}>
           <path d={aperture} />
         </clipPath>
-        <linearGradient id={id + 's'} x2="0" y2="1">
-          <stop stopColor={skyTop} />
-          <stop offset=".58" stopColor={skyBase} />
-          <stop offset="1" stopColor={far} />
-        </linearGradient>
         <linearGradient id={id + 'r'} x2="0" y2="1">
           <stop stopColor={rim} />
           <stop offset=".51" stopColor={skyTop} />
@@ -477,21 +427,10 @@ export function Portal({ game, tier }: { game: string; tier: number }) {
         />
       </g>
       <g clipPath={`url(#${id})`}>
-        <path d={aperture} fill={`url(#${id}s)`} />
-        <g transform={turn}>
-          {tone === 6 ? (
-            <path d="M138 92A29 29 0 0 1 103 50Q82 84 138 92Z" fill={sun} />
-          ) : (
-            <circle cx="120" cy="84" r="25" fill={sun} opacity=".88" />
-          )}
-          <path d="M18 146V84L52 119 74 103 109 135 140 93 172 113V156" fill={far} opacity=".54" />
-          <path d="M15 149V102L57 132 83 111 133 147 159 120V162" fill={far} />
-          <path d="M0 142H200V226H0Z" fill={skyBase} />
-          <path d="M12 156L111 190 156 159V222H12Z" fill={far} opacity=".5" />
-        </g>
-        <Landing tone={tone} flipped={flipped} />
+        <StainedGlass game={game} tone={tone} />
+        <Pillar tone={tone} />
         <g stroke={ink} strokeWidth="1.35" strokeLinejoin="round">
-          <g className="portal-model" transform="translate(90 138) scale(1.03)">
+          <g className="portal-model" transform="translate(90 144) scale(1.03)">
             <MiniatureIcon game={game} />
           </g>
           <Jewel x={37} y={93} r={3} />
