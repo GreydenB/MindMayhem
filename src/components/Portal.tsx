@@ -1,3 +1,4 @@
+import { miniatures } from './Miniatures';
 import { Pillar, StainedGlass } from './StainedGlass';
 import { Vessel } from '../play/art/Studio';
 import { Tent } from '../play/art/Atlas';
@@ -5,22 +6,13 @@ import { Observatory } from '../play/art/Valley';
 import { Diner } from '../play/art/Diner';
 import { FieldCamera } from '../play/art/wild/FieldCamera';
 import { Cup, SugarCube } from '../play/TeaCups';
-import { Courier } from '../play/MessageMatch';
 import { Ghost } from '../play/GhostTrail';
 import { Meal } from '../play/OrderUp';
 import { Fool } from '../play/Jester';
-import { Bot } from '../play/CargoRelay';
 import { Joinery } from '../play/WoodenMemory';
-import { Scout } from '../play/GalacticSurvey';
-import { Flask } from '../play/Alchemist';
-import { Rune } from '../play/art/Rune';
-import { Gem } from '../play/SnapTwin';
 import { Magician } from '../play/Sleight';
-import { Racer } from '../play/RaceLine';
 import { Tower } from '../play/PowerGrid';
-import { Jet } from '../play/FlightControl';
 import { Specimen } from '../play/art/Specimen';
-import { Artifact } from '../play/art/Artifact';
 import { GoldenPavilion } from '../games/speed/KingdomArt';
 import { ChessPiece } from '../play/Checkmate';
 import { useId, type CSSProperties, type ReactNode } from 'react';
@@ -29,9 +21,6 @@ import { useId, type CSSProperties, type ReactNode } from 'react';
 const ink = '#242447';
 const ivory = '#fff7da';
 const gold = '#ffba61';
-const coral = '#fc6d67';
-const mint = '#76ead6';
-const sky = '#8fcaff';
 const blue = '#506ac1';
 const lilac = '#c1aaff';
 
@@ -95,38 +84,14 @@ function mount(model: ReactNode) {
     </svg>
   );
 }
-function Inscription({ letter, color }: { letter: string; color: string }) {
-  return (
-    <g>
-      <path d="M-19 0V-38A19 19 0 0 1 19 -38V0L12 7H-13Z" fill="#675084" />
-      <path d="M-19 0V-38A18 18 0 0 1 17 -38V0Z" fill={color} />
-      <path d="M-17 -36L-10 -49 3 -53 14 -45 -17 -14Z" stroke="none" fill="#fff6" />
-      <text y="-12" fill={ink} textAnchor="middle" fontSize="30" fontWeight="700" stroke="none">
-        {letter}
-      </text>
-      <Jewel x={-1} y={-54} r={5} color="#ffeeb6" />
-    </g>
-  );
-}
-
-function Lens({ x, y, color, r = 1 }: { x: number; y: number; color: string; r?: number }) {
-  return (
-    <g transform={`translate(${x} ${y}) scale(${r})`}>
-      <path d="M-18 0L-13 -13 0 -18 13 -13 18 0 13 13 0 18 -13 13Z" fill={color} />
-      <path d="M-18 0L-13 -13 0 -18 13 -13 -6 -5Z" fill="#fffc" stroke="none" />
-      <path d="M-18 0L-6 -5 13 -13 7 3 -6 10Z" fill="#fff5" stroke="none" />
-      <path d="M-13 13L-6 10 7 3 18 0 13 13 0 18Z" fill="#24135c5c" stroke="none" />
-    </g>
-  );
-}
 const symbols: Record<string, ReactNode> = {
+  ...miniatures,
   'polar-drift': (
     <>
       {mount(<Cup />)}
       <g transform="translate(-25 6) scale(.42)">{mount(<SugarCube />)}</g>
     </>
   ),
-  'stray-dispatch': mount(<Courier />),
   'marsh-hop': mount(<Ghost />),
   'plot-line': (
     <>
@@ -135,143 +100,24 @@ const symbols: Record<string, ReactNode> = {
     </>
   ),
   'pirates-journey': mount(<Fool />),
-  'pond-watch': mount(<Bot />),
   'sous-chef': mount(<Joinery i={0} />),
-  'split-even': mount(<Scout />),
-  'wake-memory': mount(<Flask />),
-  reasonable: mount(<Rune stone={{ shape: 2, color: 1, symbol: 0, number: 3 }} />),
   expedition: mount(<Tent/>),
   stormwatch: mount(<Observatory/>),
   wildframe: mount(<FieldCamera />),
-  parallax: mount(
-    <svg viewBox="-50 -3 100 102">
-      <path fill="#763a42" d="M-22 86L-13 34H15L23 86 9 92H-10Z" />
-      <path fill="#ffdc9c" d="M-21 79L-12 31H14L21 79 10 85H-10Z" />
-      <path fill={ivory} d="M-10 85L-6 32H7L10 85Z" />
-      <path fill="#cc7e5e" d="M10 85L7 32H14L21 79Z" />
-      <path fill="#bd3541" d="M-21 32L-16 22 0 10 17 22 22 32 8 37H-8Z" />
-      <path fill={coral} d="M-21 32L-16 22 0 10 -8 37Z" />
-      <path fill="#542949" d="M-6 92V79A6 6 0 0 1 6 79V92M-15 67V59L-10 58V68M11 68V58L16 57V66Z" />
-      {[0, 1, 2, 3].map((i) => (
-        <g key={i} transform={`translate(0 46) rotate(${i * 90 + 32})`}>
-          <path fill="#723843" d="M-2 0V-44H13L9 -12H2V0Z"/>
-          <path fill="#fff5be" d="M2 -42H10L9 -31H2ZM2 -29H9L7 -15H2Z"/>
-        </g>
-      ))}
-      <circle cy="46" r="8" fill="#56334a" />
-      <Jewel y={46} color={gold} />
-    </svg>
-  ),
   kiln: mount(<Vessel kind={2}/>),
   checkmate: mount(<ChessPiece piece="K" />),
-  'snap-twin': mount(<Gem id={5} />),
   'bellhop-tally': mount(<Magician />),
-  vanguard: <g transform="rotate(-35 0 -40) scale(1.13) translate(0 5)">{mount(<Racer />)}</g>,
   'steam-and-pour': mount(<Tower />),
-  'split-axis': mount(<Jet />),
   'low-tide': mount(<Specimen />),
-  'shadow-trail': mount(<Artifact id={2} />),
   'pack-and-fold': (
     <g transform="scale(1.12)">
       <GoldenPavilion />
     </g>
   ),
-  'train-of-thought': (
-    <>
-      <path fill={gold} d="M0 -29L-24 -2H24Z" />
-      <path fill="#b4526d" d="M0 -29V-2H24Z" />
-      <path d="M-7 -2V-9A7 7 0 0 1 7 -9V-2Z" fill={ink} />
-      <g transform="rotate(11 0 -29)">
-        <rect x="-48" y="-36" width="96" height="11" rx="5" fill={ivory} />
-        <Lens x={15} y={-56} color={mint} r={1.07} />
-      </g>
-    </>
-  ),
-  constellations: (
-    <>
-      <path stroke={ink} strokeWidth="15" d="M-27 -17C-50 -105 56 16 27 -61" fill="none" />
-      <path stroke="#ff7969" strokeWidth="10" d="M-27 -17C-50 -105 56 16 27 -61" fill="none" />
-      {[-1, 1].map((k) => (
-        <g key={k} transform={'translate(' + k * 26 + ' ' + (-40 - k * 23) + ')'}>
-          <path d="M-19 -4V8C-19 23 19 23 19 8V-4Z" fill="#c26d58" />
-          <path d="M-19 -4L-10 -19H10L19 -4 10 10H-10Z" fill={ivory} />
-          <path d="M-15 -8L-8 -21H8L15 -8 8 5H-8Z" fill={k === 1 ? mint : gold} />
-          <path stroke="none" d="M-15 -8L-8 -21H8L-8 1Z" fill="#fff6" />
-          <path stroke={ink} strokeWidth="2.5" d={k === 1 ? 'M-6 -8H6' : 'M-6 -8H6M0 -14V-2'} />
-        </g>
-      ))}
-    </>
-  ),
-  'breaker-box': (
-    <>
-      <path
-        fill="#ea936b"
-        d="M-43 -61H43V-2H30V-24A10 11 0 0 0 6 -24V-2H-6V-24A10 11 0 0 0 -30 -24V-2H-43Z"
-      />
-      <path fill="#af5675" d="M-30 -48H-21L-28 -35 -39 -27ZM-11 -48L5 -48 2 -39 -3 -34Z" />
-      <path fill="#ffde93" d="M-43 -48H43V-42H-43ZM-43 -11H-30V-6H-43ZM-6 -11H6V-6H-6ZM30 -11H43V-6H30Z" />
-      <path fill="#77f5ff" d="M-43 -61L-28 -72H46V-59L35 -50H-43Z" />
-      <circle cy="-65" r="18" fill="#bf7251" />
-      <circle cy="-65" r="12" fill={gold} />
-      <path strokeWidth="5" stroke={ink} d="M-8 -65H8M0 -73V-57" />
-    </>
-  ),
-  monolith: (
-    <>
-      <path fill="#8278b2" d="M-49 -9L-10 -80 6 -56 21 -66 47 -10 0 3Z" />
-      <path d="M-10 -80L-16 -9 5 0 6 -56Z" fill="#545a92" />
-      <path fill={ivory} d="M-10 -80L-29 -45 -14 -50 1 -41 6 -56Z" />
-      <path d="M-10 -78V-97L17 -91 -10 -85" fill={coral} />
-    </>
-  ),
-  janus: (
-    <>
-      <g transform="translate(12 -16) scale(1.22)">
-        <Inscription letter="Z" color={lilac} />
-      </g>
-      <g transform="translate(-14 -2) scale(1.12)">
-        <Inscription letter="A" color={gold} />
-      </g>
-      <path d="M-41 -5H10V2H-41Z" fill={ivory} />
-    </>
-  ),
-  crosswire: (
-    <>
-      <g transform="translate(-28 -22) scale(.86)">
-        <Inscription letter="3" color={sky} />
-      </g>
-      <g transform="translate(29 -22) scale(.86)">
-        <Inscription letter="3" color={sky} />
-      </g>
-      <g transform="translate(0 -3)">
-        <Inscription letter="3" color={mint} />
-      </g>
-    </>
-  ),
-  windward: (
-    <>
-      <path d="M0 -73L29 -44 0 -14 -29 -44Z" fill="none" stroke={gold} strokeWidth="7" />
-      <Lens x={0} y={-73} color="#59dd94" r={0.84} />
-      <Lens x={29} y={-44} color="#18a788" r={1.05} />
-      <Lens x={0} y={-14} color="#268e74" r={0.72} />
-      <Lens x={-29} y={-44} color="#85dc89" r={0.91} />
-    </>
-  ),
   'roll-call': (
     <>
       <g transform="translate(-21 -16) scale(.8)">{mount(<Diner seat={0} />)}</g>
       <g transform="translate(18 1) scale(.86)">{mount(<Diner seat={3} />)}</g>
-    </>
-  ),
-  shapesmith: (
-    <>
-      <path d="M-44 -43V-33L0 11 44 -33V-43L0 1Z" fill={blue} />
-      <path d="M-44 -43V-33L0 11V1Z" fill="#dc675f" />
-      <path d="M0 -87L44 -43 0 1 -44 -43Z" fill={mint} />
-      <path d="M0 -87L22 -65 -22 -21 -44 -43Z" fill={coral} />
-      <path d="M-22 -21L0 -43 22 -21 0 1Z" fill={gold} />
-      <path d="M-44 -43H44L0 -87V-43Z" fill={ivory} />
-      <path d="M0 -43H44L22 -21Z" fill={blue} />
     </>
   ),
   'tricks-recall': (
@@ -290,24 +136,6 @@ const symbols: Record<string, ReactNode> = {
       ))}
     </>
   ),
-  oddity: (
-    <>
-      {[
-        [0, -74],
-        [-31, -42],
-        [31, -42],
-        [0, -10],
-      ].map(([x, y], i) =>
-        i === 2 ? (
-          <Lens key={i} x={x} y={y} color={coral} />
-        ) : (
-          <g key={i} transform={`translate(${x} ${y + 19}) scale(.48)`}>
-            <Prism color={ivory} />
-          </g>
-        ),
-      )}
-    </>
-  ),
 };
 export function MiniatureIcon({ game }: { game: string }) {
   return <>{symbols[game] ?? <Prism />}</>;
@@ -323,7 +151,6 @@ const glass = [
 ] as const;
 const palette: Record<string, number> = {
   'polar-drift': 0,
-  'stray-dispatch': 1,
   'marsh-hop': 6,
   'train-of-thought': 3,
   'plot-line': 1,
@@ -331,31 +158,23 @@ const palette: Record<string, number> = {
   'pack-and-fold': 4,
   constellations: 0,
   'sous-chef': 5,
-  'split-even': 6,
-  'wake-memory': 2,
   'roll-call': 3,
   'breaker-box': 4,
   shapesmith: 1,
   'pirates-journey': 0,
-  reasonable: 4,
   checkmate: 0,
   expedition: 5,
   stormwatch: 2,
   wildframe: 3,
   parallax: 3,
   kiln: 1,
-  'snap-twin': 2,
-  'shadow-trail': 6,
   'tricks-recall': 0,
   'bellhop-tally': 6,
-  vanguard: 0,
-  'pond-watch': 2,
   monolith: 1,
   oddity: 3,
   'steam-and-pour': 1,
   janus: 4,
   crosswire: 2,
-  'split-axis': 0,
   windward: 2,
 };
 
