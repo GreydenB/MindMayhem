@@ -38,7 +38,7 @@ export function pine(m, x, y, z, h, col, snow = false) {
 }
 
 // An arch is a ring of voussoirs with an open centre, including the intrados.
-function vault(m, width, h, d, paint, point = 0.92) {
+export function vault(m, width, h, d, paint, point = 0.92) {
   const pier = width * 0.124,
     r = width * 0.5 - pier;
   const spring = h - r * point - 0.26;
@@ -175,7 +175,7 @@ export function hall(m, t, h = 5, w = 5, d = 6) {
 }
 
 // Stairs rise backwards to meet the front edge of the upper terrace.
-function stair(m, x, z, top, base, depth, w) {
+export function stair(m, x, z, top, base, depth, w) {
   const n = Math.ceil((top - base) / 0.256),
     tread = depth / n;
   for (let i = 0; i < n; i++) {
@@ -228,7 +228,7 @@ export function terrace(m, t, building) {
 
 // A curtain wall and four round turrets enclose the keep. The portcullis
 // opens onto the centre line of a viaduct running down the local Z axis.
-function curtain(m, w, h, gate = false) {
+export function curtain(m, w, h, gate = false) {
   if (gate) {
     const side = (w - 3.2) / 2;
     vault(m, 3.2, h, 0.81, stone, 1.1);
@@ -258,7 +258,7 @@ function bridge(m, t, length, h, w, count) {
 }
 
 export function castle(m, t, side) {
-  const base = t.menu ? 7.4 : 4.8;
+  const base = 4.8;
   const a = m.group(0, base, 0);
   const width = 12,
     depth = 12;
@@ -282,13 +282,12 @@ export function castle(m, t, side) {
   }
   hall(a.group(0, 0, -0.01), t, side < 0 ? 9.6 : 8.6, 5, 5.3);
   turret(a.group(-side * 1.11, 0, -4.32), t, side < 0 ? 13.8 : 12.4, 1.69, true);
-  if (t.menu) turret(a.group(side * 3.29, 0, -1.89), t, 10.1, 1.23, false);
   const from = 7.16,
     landing = base * 0.57,
     run = (base - landing) * 1.56;
   stair(m, 0, from, base, landing, run, 2.35);
-  const len = t.menu ? 14 : 10;
-  bridge(m.group(0, 0, from + run), t, len, landing, 2.4, t.menu ? 3 : 2);
+  const len = 10;
+  bridge(m.group(0, 0, from + run), t, len, landing, 2.4, 2);
   const end = from + run + len;
   m.box(stone, 0, -0.5, end + 1.7, 4.4, landing + 0.5, 3.4);
   for (const sign of [-1, 1]) post(m, sign * 1.8, landing, end + 2.95, true);

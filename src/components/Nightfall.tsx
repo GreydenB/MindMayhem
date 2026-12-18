@@ -6,7 +6,14 @@ import { Panorama } from './Landscape';
 export const Nightfall = memo(function Nightfall() {
   return (
     <div className="nightfall" aria-hidden="true">
-      <Panorama />
+      <picture>
+        <source
+          media="(max-width: 1620px)"
+          srcSet="/art/lakes/menu-narrow-small.webp 960w, /art/lakes/menu-narrow.webp 2400w"
+          sizes="(max-width: 1120px) 110vw, 107vw"
+        />
+        <Panorama />
+      </picture>
     </div>
   );
 });

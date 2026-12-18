@@ -1,5 +1,6 @@
 import { Mesh, PI, cos, sin, range, rng, mix, tint, clamp } from './mesh.mjs';
 import { terrace, castle, bluff, skiff, pine } from './architecture.mjs';
+import { highlands } from './highlands.mjs';
 
 const jade = {
   seed: 79,
@@ -22,14 +23,14 @@ const menu = {
   seed: 345,
   menu: true,
   night: true,
-  sky: ['111842', '52559e', 'feb291'],
+  sky: ['111842', 'a3639a', 'ffbf91'],
   lamp: 'fff7bd',
-  sun: [12, -18.8, 2.37],
-  water: ['f2a989', '4d7caa', '142849'],
-  ridge: ['67649b', '434483', '182c60'],
-  ambient: [0.33, 0.31, 0.56],
-  direct: [0.69, 0.44, 0.32],
-  light: [-0.99, 1, 0.66],
+  sun: [41.68, -20.54, 2.47],
+  water: ['fea48e', '456c9c', '142849'],
+  ridge: ['565da1', '393d82', '192a64'],
+  ambient: [0.4, 0.35, 0.59],
+  direct: [0.68, 0.46, 0.29],
+  light: [0.96, 0.97, 0.56],
   roof: '4154ad',
   rim: '252652',
   flag: 'fe5241',
@@ -37,7 +38,7 @@ const menu = {
   leaf: 'cf475d',
   moss: '356277',
   rock: '45486d',
-  places: ['castle', 'castle'],
+  places: [],
 };
 
 // Art direction is per lake. Paired landmarks, terrain seed, sun and the
@@ -61,6 +62,7 @@ const alpine = {
 
 export const themes = {
   menu,
+  'menu-narrow': { ...menu, narrow: true, sun: [42.18, -20.8, 1.76] },
   jade,
   fjord: {
     ...jade,
@@ -236,8 +238,13 @@ function mountains(m, t, rand) {
       const z = [-46, -37, -29][layer] + rand(-1.2, 1.2);
       const height = clamp((Math.abs(x) + rand(-6, 7)) / 32);
       const rise = (0.14 + 0.86 * height) * [1, 0.58, 0.33][layer];
+      const profile = t.menu && !layer ? 1.1 - 0.79 * clamp((Math.abs(x) - 29) / 8) : 1;
       const y =
-        rise * (Math.abs(i) % 2 === layer % 2 ? rand(8, 13.5) : rand(2, 7.5)) * (alpine ? 1.35 : 1) + 1;
+        profile *
+          rise *
+          (Math.abs(i) % 2 === layer % 2 ? rand(8, 13.5) : rand(2, 7.5)) *
+          (alpine ? 1.35 : 1) +
+        1;
       rows.push([
         [x, -1, z - 3],
         [x, y, z],
@@ -315,13 +322,13 @@ export function scene(theme) {
   const m = new Mesh(),
     rand = rng(t.seed);
   mountains(m, t, rand);
-  for (const s of [-1, 1]) {
-    const building = t.places[s < 0 ? 0 : 1];
+  if (t.menu) highlands(m, t, rand);
+  for (const [index, building] of t.places.entries()) {
+    const s = index === 0 ? -1 : 1;
     if (building === 'castle') {
-      const zoom = t.menu ? 1.11 : 0.98;
-      const a = m.group(s * 39.52, 0, (t.menu ? -1.6 : -2) + s * 2.02, -s * (s > 0 ? 31 : 37), zoom);
+      const a = m.group(s * 39.52, 0, -2 + s * 2.02, -s * (s > 0 ? 31 : 37), 0.98);
       castle(a, t, s);
-      bluff(a, t, rand, 10.5, t.menu ? 6.79 : 4.3, 9.1, 0, 7.08);
+      bluff(a, t, rand, 10.5, 4.3, 9.1, 0, 7.08);
       for (const sign of [-1, 1]) {
         bluff(a.group(sign * 10.02, 0, 7.4), t, rand, 2.65, 3.1, 3.1, 3);
         bluff(a.group(sign * 5, 0, 10.24), t, rand, 2.13, 1.15, 2.31, 0);
@@ -347,20 +354,6 @@ export function scene(theme) {
         for (let i = 0; i < 4; i++)
           bluff(m.group(s * (30 + i * 4), 0, -8.4 - i), t, rand, 4.1, rand(1, 2.7), 3.5, 4);
       }
-    }
-    if (t.menu) {
-      for (let i = 0; i < 6; i++) {
-        bluff(m.group(s * rand(44.6, 51), 0, 11 + i * 5), t, rand, rand(3.7, 6.5), rand(1.9, 5.2), 5, 4);
-        bluff(m.group(s * rand(27, 47), 0, rand(-23, -13)), t, rand, rand(4, 9), rand(3, 7.8), 4, 6);
-      }
-      for (const [x, z, r] of [
-        [26, -18, 4.6],
-        [22, -17, 2.8],
-        [19, -15, 1.2],
-        [32, 24, 1.39],
-        [31, 26, 0.66],
-      ])
-        bluff(m.group(s * x, 0, z + s * 3), t, rand, r, r * 0.51, r * 0.56, r > 2 ? 2 : 0);
     }
   }
   for (const tree of t.saplings) {

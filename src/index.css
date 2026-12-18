@@ -58,15 +58,19 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 }
 .nightfall .panorama {
   position:absolute; top:-3vw; left:50%; transform:translateX(-50%);
-  width:100%; height:auto; opacity:.75;
+  width:max(100%, 1710px); height:auto; opacity:.75;
 }
 .nightfall::after {
   content:'';position:absolute;inset:0;
   background:linear-gradient(#0b192cf0, #0c1c3a38 30%, #0d1d343b 64%, #101d32),
     radial-gradient(ellipse 44% 80%, #0c192d90 28%, transparent 100%);
 }
-@media(max-width:1510px) {
-  .nightfall .panorama {width:107%;top:0;}
+/* Frame the keep and belfry in the margins as the center column reaches 1260px. */
+@media(max-width:1620px) {
+  .nightfall .panorama {width:clamp(100%, 1530px, 107%);top:0;}
+}
+@media(max-width:1120px) {
+  .nightfall .panorama {width:110%;}
 }
 @media(max-width:900px) {
   .nightfall {height:calc(69vw + 68px);}
