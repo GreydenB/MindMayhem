@@ -21,6 +21,7 @@ import { FeatureModel, Nightfall } from './Nightfall';
 import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import { FcrProfile, CognitiveCategory, GameMeta, LeaderboardEntry, PlayRecord } from '../types/game';
 import { Today, Settings, RecordPanel } from './RecordPanel';
+import { dailyCategories } from '../play/daily';
 import { featuredGames } from '../engine/training';
 import type { UserProgress } from '../types/game';
 
@@ -511,12 +512,12 @@ export const Dashboard: React.FC<DashboardProps> = ({
             />
             <button className="daily-entry" onClick={onDaily}>
               <span aria-hidden="true">
-                {CATEGORIES.slice(0, 5).map((c) => (
+                {dailyCategories.map((c) => (
                   <i key={c.id} style={{ background: c.color }} />
                 ))}
               </span>
               <strong>The Daily Five</strong>
-              <small>Five of six categories · New every day</small>
+              <small>New games at 12 AM CT</small>
               <ChevronRight />
             </button>
             <div className="library-heading">

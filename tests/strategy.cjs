@@ -3,7 +3,7 @@ const { range, random, Run } = require('../src/play/engine.ts');
 const { GAME_MAP, GAMES, categoriesOf, CATEGORIES } = require('../src/engine/categories.ts');
 const { computeFcrProfile } = require('../src/engine/scoring.ts');
 const { registry } = require('../src/play/registry.ts');
-const { manifest } = require('../src/play/daily.ts');
+const { manifest, editionKey } = require('../src/play/daily.ts');
 const { schedule, ordersFor } = require('../src/play/rules/Kiln.ts');
 const { spend, strategies, forecast, revised } = require('../src/play/rules/Stormwatch.ts');
 const { continuation, guides, habitats, species } = require('../src/play/rules/Wildframe.ts');
@@ -31,7 +31,7 @@ for (const [id, primary, secondary] of [
   assert.equal(profile.totalPlays, 1);
 }
 const pool = new Set(range(300).flatMap((i) => manifest('pool' + i).slots.map((s) => s.category)));
-assert.equal(pool.size, 6);
+assert.deepEqual(pool, new Set(CATEGORIES.map(c => c.id).filter(id => id !== 'strategy')));
 console.log('Strategy discovery and shared category progress OK');
 
 {
@@ -574,10 +574,10 @@ exports.testDaily = async (post, sql, setClock) => {
   const shape = { category: 'reasoning', id: 'shapesmith', level: 3, seed: 'old-inlay', target: 1112 };
   const previous = { ...manifest(oldDate), rulesVersion: 5 };
   previous.slots = [shape, ...previous.slots.filter((s) => s.category !== 'reasoning').slice(0, 4)];
-  await sql`INSERT INTO mm_daily(day,data) VALUES (${oldDate},${JSON.stringify(previous)}::jsonb)`;
-  const started = Date.parse(oldDate) + 1000;
+  await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(oldDate)},${JSON.stringify(previous)}::jsonb)`;
+  const started = Date.parse(oldDate + 'T12:00Z') + 1000;
   await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
-    VALUES (${oldDate},'alice','shapesmith','5.1',${started},'[[100,"left"],[200,"right"]]'::jsonb)`;
+    VALUES (${editionKey(oldDate)},'alice','shapesmith','5.1',${started},'[[100,"left"],[200,"right"]]'::jsonb)`;
   setClock(started + 250);
   const resume = await (await post({ action: 'start', date: oldDate, game: 'shapesmith' })).json();
   assert.equal(resume.rulesVersion, 5);
@@ -596,13 +596,14 @@ exports.testDaily = async (post, sql, setClock) => {
   ).json();
   assert.equal(ended.result.raw, score);
 
-  for (const game of ['kiln', 'stormwatch', 'wildframe', 'parallax']) {
+  {
+    const game = 'parallax';
     const day = range(240)
       .map((i) => manifest(new Date(Date.UTC(2028, 0, i + 1)).toISOString().slice(0, 10)))
       .find((m) => m.slots.some((s) => s.id === game));
     const slot = day.slots.find((s) => s.id === game);
     const date = day.date,
-      start = Date.parse(date) + 1000;
+      start = Date.parse(date + 'T12:00Z') + 1000;
     const send = async (action, events) => {
       const response = await post({ date, game, action, events });
       assert.equal(response.status, 200);
@@ -614,17 +615,10 @@ exports.testDaily = async (post, sql, setClock) => {
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level);
     while (!r.result) {
-      const s = r.state;
-      let input;
-      if (game === 'parallax') input = String(s.town.answer);
-      if (game === 'kiln') input = s.review ? 'next' : 'wait';
-      if (game === 'stormwatch')
-        input = s.phase === 'update' ? 'update' : s.phase === 'review' ? 'next' : s.mask ? 'commit' : '0';
-      if (game === 'wildframe')
-        input = s.phase === 'album' ? 'finish' : s.phase === 'ready' ? 'capture' : 'next';
+      const input = String(r.state.town.answer);
       events.push([r.now + 100, input]);
       act(r, input);
-      if (game === 'parallax') r.advance(r.due);
+      r.advance(r.due);
       setClock(start + r.now);
       if (events.length === 2) {
         await send('save', events);
@@ -639,5 +633,5 @@ exports.testDaily = async (post, sql, setClock) => {
     assert.equal(result.result.raw, r.result.score);
     assert.deepEqual(await send('start'), result);
   }
-  console.log('Stored v5 Shapesmith attempt and v6 Strategy games plus Parallax replayed through Daily API OK');
+  console.log('Stored v5 Shapesmith attempt and v6 Parallax replayed through Daily API OK');
 };

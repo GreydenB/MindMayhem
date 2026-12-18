@@ -67,23 +67,26 @@ export const scale: Record<string, [number, number, number]> = {
   'pack-and-fold': [1, 5, 1950], // Folded Kingdom
   checkmate: [1, 6, 980], // Checkmate
 };
+export const dailyZone = 'America/Chicago';
+// Keep the Central rotation separate from the old UTC manifests, checkpoints and seeds.
+export const editionKey = (date: string) => date + '@central';
+export const dailyCategories = CATEGORIES.filter((category) => category.id !== 'strategy');
+const dailyGames = GAMES.filter(
+  (game) =>
+    game.implemented &&
+    !game.persistent &&
+    !categoriesOf(game).includes('strategy') &&
+    Object.hasOwn(scale, game.id),
+);
 export function manifest(date: string): Manifest {
+  const edition = editionKey(date);
   const used = new Set<string>();
-  const categories = random(date + '|categories')
-    .shuffle(CATEGORIES)
-    .slice(0, 5);
+  const categories = random(edition + '|categories').shuffle(dailyCategories).slice(0, 5);
   const slots = categories.map(({ id: category }) => {
-    const ids = GAMES.filter(
-      (g) =>
-        categoriesOf(g).includes(category) &&
-        g.implemented &&
-        !g.persistent &&
-        !used.has(g.id) &&
-        Object.hasOwn(scale, g.id),
-    )
+    const ids = dailyGames.filter((g) => categoriesOf(g).includes(category) && !used.has(g.id))
       .map((g) => g.id)
       .sort();
-    const key = date + '|' + category + '|';
+    const key = edition + '|' + category + '|';
     const id = random(key + 'selection').pick(ids);
     used.add(id);
     const [lo, hi, target] = scale[id];

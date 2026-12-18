@@ -1,6 +1,12 @@
 # The Daily Five
 
-Each UTC calendar day has one edition for all players. Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
+All players get the same five games at midnight in America/Chicago. The reset is at 06:00 UTC in winter (CST) and 05:00 UTC in summer (CDT). The server calculates the next midnight separately to cover the 23-hour and 25-hour days when the clocks change.
+
+Each edition has one game from Memory, Awareness, Multitasking, Logic and Processing Speed. Any primary or secondary Strategy tag excludes a game, including Checkmate and Jester’s Gambit.
+
+The Central rotation uses a new `YYYY-MM-DD@central` key for the stored lineup, attempts and puzzle seeds. The first request after deployment starts a fresh set. Earlier UTC results remain in storage and a completed set still counts toward a streak once per calendar date.
+
+Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
 
 ## Edition 4.1
 
@@ -14,15 +20,13 @@ Race Line draws each formation from the slot seed and trial index. Arrow keys an
 
 Rune Forge uses the existing `reasonable` slot and score target. Each of three levels raises the rule tier by one up to Expert. Expert draws use a seeded shuffle without replacement. The opening evidence and subsequent pairs use separate per-level streams. An answer records `yes` or `no`, and every rule reveal waits for a `continue` event, including the last reveal. The server reconstructs the experiment log from the seed and input stream.
 
-Schedule the cutover at UTC midnight, before the next manifest is created. Existing results stay visible. If deployments overlap, unchanged games can finish against their frozen manifest. Jester’s Gambit requires edition 4.1 and Race Line requires at least 3.1. Rune Forge, Tea Cups and Order Up require at least 2.1. These checks prevent replaying old inputs against a different puzzle or control scheme.
-
-The server inserts the first manifest for the UTC date in `mm_daily`. Concurrent requests read back the winner. The manifest stores the ordered categories, IDs, levels, puzzle seeds, score targets and both version numbers. The API sends the puzzle seed only on start. A new edition of the rules or scoring needs a new version and an overlapping compatibility window for the existing daily manifest. Switch versions at UTC rollover or retain both handlers.
+The server stores the first manifest for the Central date in `mm_daily`. Concurrent requests read back the winner. The manifest stores the ordered categories, IDs, levels, puzzle seeds, score targets and both version numbers. Guests receive seeds with the lineup. A signed-in player receives a seed on start. A new edition of the rules or scoring needs a new version and an overlapping compatibility window for the existing daily manifest.
 
 Each category uses a separate date/category stream over the sorted eligible IDs. Difficulty and content use two more streams that also include the chosen game. The stream names use permanent category keys. FNV-1a over JavaScript UTF-16 code units initializes Mulberry32. Bounded draws use rejection sampling. Each trial starts from a new index, keeping later content independent of previous draws. Adaptive rules depend only on the same logical clock and the player's actions.
 
 ## Official results
 
-Start records the server time once per username, game and date. Inputs carry integer offsets in milliseconds. The server checks dates, version, event bounds, chronological order and the persisted prefix. A conditional update prevents a stale tab from replacing another tab's inputs or a completed result. The server replays the rules at finish or resume and ignores client score fields. The official clock runs while the tab is closed. If a timed game expires while away, reopening it settles the result from the saved input history. A saved untimed puzzle continues until midnight UTC. Brief study windows and transfers also use the elapsed clock.
+Start records the server time once per username, game and date. Inputs carry integer offsets in milliseconds. The server checks dates, version, event bounds, chronological order and the persisted prefix. A conditional update prevents a stale tab from replacing another tab's inputs or a completed result. The server replays the rules at finish or resume and ignores client score fields. Leaving pauses an attempt at its saved checkpoint. Players can resume it until the next Central midnight.
 
 The browser queues checkpoints and caches the active input log on the device. The last server checkpoint is the recovery point on another device. Interrupted network access can lose a pending batch on a different device. Reopening on the original device retries its cached batch. Five completions earn one streak day. The standings count only completed sets from the same date and version. The shared card includes points and categories without seeds or solutions.
 
@@ -53,7 +57,7 @@ The score fraction is the raw score divided by the game's target and capped at 1
 | Order Up | 1–5 | 1300 |
 | Waterworks | 1–6 | 1250 |
 | Shapesmith | 2–6 | 1112 |
-| Jester's Gambit | 1–5 | 1160 |
+| Parallax | 1–9 | 1000 |
 | Rune Forge | 1–6 | 1050 |
 | Wired | 2–6 | 1224 |
 | Equilibrium | 2–6 | 1150 |
@@ -68,7 +72,7 @@ The score fraction is the raw score divided by the game's target and capped at 1
 - `npm run dev` serves the app and a local API with ephemeral PGlite storage. Restarting Vite clears the development server's profiles and official attempts. Guest training and Roll Call use browser storage. Production API handlers use the existing Neon connection and create the extra tables with `ensureSchema`.
 - `npm test` exercises the game rules at tiers 1–10, rotation and path solvers, album scheduling, 400 manifest dates, concurrent saves, interrupted attempts and result persistence in a fresh isolated PostgreSQL instance.
 - `npm run check` checks front-end and API types. `npm run build` produces the production client.
-- Open `/?daily` for the challenge or `/?play=tea-cups` for a training briefing. The reset countdown uses the API clock and the viewer’s local time zone.
+- Open `/?daily` for the challenge or `/?play=tea-cups` for a training briefing. The reset countdown uses the API clock and displays the next Chicago midnight.
 
 ## Roll Call
 

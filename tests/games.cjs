@@ -845,7 +845,7 @@ for (let day = 0; day < 100; day++) {
 }
 assert.equal(Object.keys(album.history).length, 100);
 console.log('100 albums OK');
-const { manifest, normalize, scale } = require('../src/play/daily.ts'),
+const { manifest, normalize, scale, editionKey } = require('../src/play/daily.ts'),
   { registry } = require('../src/play/registry.ts');
 {
   const { GAME_TUTORIALS } = require('../src/play/tutorials.ts');
@@ -894,6 +894,7 @@ const { manifest, normalize, scale } = require('../src/play/daily.ts'),
   }
   console.log('Guided demos OK', playable.length);
 }
+const { GAME_MAP, categoriesOf } = require('../src/engine/categories.ts');
 const ids = new Set(),
   days = new Set();
 for (let i = 0; i < 400; i++) {
@@ -904,10 +905,11 @@ for (let i = 0; i < 400; i++) {
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
-  const { GAME_MAP, categoriesOf } = require('../src/engine/categories.ts');
   for (const slot of table.slots) {
     assert(categoriesOf(GAME_MAP[slot.id]).includes(slot.category));
     assert(!GAME_MAP[slot.id].persistent);
+    assert(!categoriesOf(GAME_MAP[slot.id]).includes('strategy'), slot.id);
+    assert.notEqual(slot.category, 'strategy');
   }
   days.add(table.slots.map((s) => s.id).join());
   for (const s of table.slots) {
@@ -926,7 +928,10 @@ for (let i = 0; i < 400; i++) {
   }
 }
 assert(days.size > 350);
-assert.deepEqual(ids, new Set(Object.keys(registry)));
+assert.deepEqual(
+  ids,
+  new Set(Object.keys(registry).filter((id) => !categoriesOf(GAME_MAP[id]).includes('strategy'))),
+);
 assert(!ids.has('roll-call'));
 console.log('Manifest and registry OK', days.size);
 async function dailyTest() {
@@ -938,21 +943,32 @@ async function dailyTest() {
     const api = require('../api/daily.ts'),
       roll = require('../api/roll.ts');
     await db.ensureSchema();
-    const { getManifest } = require('../api/_challenge.ts');
+    const { getManifest, dailyWindow } = require('../api/_challenge.ts');
+    for (const [date, begin, end] of [
+      ['2026-01-01', '2026-01-01T06:00Z', '2026-01-02T06:00Z'],
+      ['2026-03-08', '2026-03-08T06:00Z', '2026-03-09T05:00Z'],
+      ['2026-07-01', '2026-07-01T05:00Z', '2026-07-02T05:00Z'],
+      ['2026-11-01', '2026-11-01T05:00Z', '2026-11-02T06:00Z'],
+    ]) {
+      const start = Date.parse(begin), reset = Date.parse(end);
+      assert.equal(dailyWindow(start - 1).reset, start);
+      assert.deepEqual(dailyWindow(start), { date, reset });
+      assert.deepEqual(dailyWindow(reset - 1), { date, reset });
+      assert.notEqual(dailyWindow(reset).date, date);
+    }
     let clock = Date.UTC(2026, 11, 17, 12);
     Date.now = () => clock;
     await sql`INSERT INTO mm_profiles(username,display_name) VALUES ('alice','Alice'),('bob','Bob')`;
     const load = async (user = 'alice') =>
       (await api.GET(new Request('http://localhost/?username=' + user))).json();
-    // Published before the addition of Strategy. Start, save and finish on
-    // this exact edition even though the generator would now pick other games.
+    // A compatible frozen lineup remains playable even after rule changes.
     const date = '2026-12-17';
     const published = { date, rulesVersion: 5, scoringVersion: 1, slots: [
       ['memory','tricks-recall',1,2600], ['attention','vanguard',2,2200],
       ['flexibility','split-axis',3,2100], ['reasoning','breaker-box',1,1250],
       ['speed','polar-drift',3,1170],
     ].map(([category,id,level,target]) => ({category,id,level,target,seed:[date,category,id,'puzzle'].join('|')})) };
-    await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(published)}::jsonb)`;
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(date)},${JSON.stringify(published)}::jsonb)`;
     const [one, two] = await Promise.all([load(), load('bob')]);
     assert.deepEqual(one, two);
     const guest = await load('');
@@ -1030,11 +1046,11 @@ async function dailyTest() {
     // Closing a browser without a successful pause cannot expire a game either.
     assert.equal((await bob('start')).elapsed, 3500);
     // Old zero with no input is recoverable. New legitimate zeros stay locked.
-    await sql`UPDATE mm_attempts SET elapsed_ms=NULL,clock_origin=NULL,result='{"raw":0,"points":0}'::jsonb WHERE username='bob' AND day=${date}`;
+    await sql`UPDATE mm_attempts SET elapsed_ms=NULL,clock_origin=NULL,result='{"raw":0,"points":0}'::jsonb WHERE username='bob' AND day=${editionKey(date)}`;
     assert.equal((await load('bob')).slots[1].outcome, null);
     for (const slot of published.slots.filter((s) => s.id !== 'vanguard')) {
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
-        VALUES (${date},'bob',${slot.id},'5.1',${clock},'{"raw":10,"points":1}'::jsonb)`;
+        VALUES (${editionKey(date)},'bob',${slot.id},'5.1',${clock},'{"raw":10,"points":1}'::jsonb)`;
     }
     const incomplete = await load('bob');
     assert.equal(incomplete.streak, 0);
@@ -1124,9 +1140,21 @@ async function dailyTest() {
     assert.equal(done.streak, 1);
     assert.equal(done.leaders.find((row) => row.username === 'alice').total, expected);
     assert.equal(done.slots.filter((s) => s.outcome).length, 5);
-    clock += 86400000;
-    assert.equal((await load()).streak, 1);
-    assert((await load()).slots.every((s) => !s.started));
+    // The set survives UTC midnight and rolls exactly at midnight in Chicago.
+    assert.equal(one.reset, Date.parse('2026-12-18T06:00Z'));
+    clock = one.reset - 1;
+    assert.equal((await load()).date, date);
+    assert.deepEqual(await start(), expired);
+    clock++;
+    const stale = await post({ action: 'finish', events: [] });
+    assert.equal(stale.status, 409);
+    assert.equal((await stale.json()).reset, true);
+    const next = await load();
+    assert.equal(next.date, '2026-12-18');
+    assert.equal(next.streak, 1);
+    assert(next.slots.every((s) => !s.started && !s.outcome));
+    assert.equal(next.leaders.length, 0);
+    assert(!withGuestProgress(await load('')).slots.some(s => s.started));
     const open = async (params) =>
       (await (await post({ zone: 'America/Chicago', tier: 1, ...params }, roll)).json()).album;
     let album = await open({});
@@ -1150,7 +1178,7 @@ async function dailyTest() {
       .find((day) => day.slots.some((slot) => slot.id === 'reasonable') &&
         day.slots.some(s => s.category === 'memory' && s.id !== 'sous-chef'));
     const slot = forgeDay.slots.find((slot) => slot.id === 'reasonable');
-    clock = Date.parse(forgeDay.date) + 3600000;
+    clock = Date.parse(forgeDay.date + 'T12:00Z');
     let began = clock;
     const forgePost = async (action, events) => {
       const response = await post({ action, events, date: forgeDay.date, game: slot.id });
@@ -1195,80 +1223,68 @@ async function dailyTest() {
     assert.deepEqual(await forgePost('start'), completed);
     console.log('Rune Forge official daily seed, resume, replay and final score OK');
 
-    // Resume the same official court first in the editor, then during playback.
-    const courtDay = range(120)
-      .map((i) => manifest(new Date(clock + i * 86400000).toISOString().slice(0, 10)))
-      .find((day) => day.slots.some((s) => s.id === 'pirates-journey'));
-    const court = courtDay.slots.find((s) => s.id === 'pirates-journey');
-    clock = Date.parse(courtDay.date) + 3600000;
-    const courtPost = async (action, events) => {
-      const response = await post({ action, events, date: courtDay.date, game: court.id });
-      assert.equal(response.status, 200);
-      return response.json();
-    };
-    const resumeCourt = async () => {
-      const checkpoint = await courtPost('start');
-      assert.equal(checkpoint.seed, court.seed);
-      const game = new Run(registry[court.id], checkpoint.seed, court.level, checkpoint.events);
-      game.advance(checkpoint.elapsed);
-      return game;
-    };
-    const fresh = await resumeCourt();
-    const draft = [
-      [100, 'wait'],
-      [200, 'wait'],
-    ];
-    clock += 500;
-    await courtPost('save', draft);
-    clock += 60000;
-    const paused = await resumeCourt();
-    assert.deepEqual(paused.state, { ...fresh.state, route: [fresh.state.pos, fresh.state.pos] });
-    assert.equal(paused.due, Infinity);
-    draft.push([paused.now, 'execute']);
-    await courtPost('save', draft);
-    clock += 600;
-    await courtPost('pause', draft);
-    clock += 60000;
-    const playing = await resumeCourt();
-    assert.equal(playing.state.turn, 1);
-    assert.equal(playing.state.phase, 'run');
-    clock += 5000;
-    await courtPost('pause', draft);
-    const settled = await resumeCourt();
-    assert.equal(settled.state.turn, 2);
-    assert.equal(settled.state.phase, 'plan');
-    console.log('Daily court draft and playback checkpoints OK');
+    // The old UTC edition may include Strategy and completed attempts. It must
+    // not lock the fresh Central edition, even for a game that appears in both.
+    const transition = '2027-07-02';
+    const fresh = manifest(transition);
+    const excluded = ['pirates-journey', 'checkmate', 'kiln', 'stormwatch', 'wildframe', 'expedition'];
+    const legacySlots = [fresh.slots[0], ...excluded.slice(0, 4).map(id => ({
+      id, category: GAME_MAP[id].category, level: 1, target: scale[id][2], seed: transition + '|' + id,
+    }))];
+    const old = { ...fresh, slots: legacySlots };
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${transition},${JSON.stringify(old)}::jsonb)`;
+    clock = Date.parse('2027-07-02T04:59:59.999Z');
+    for (const slot of old.slots) {
+      await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
+          VALUES (${transition},'alice',${slot.id},'6.1',${clock},'{"raw":12,"points":5}'::jsonb)`;
+    }
+    const prior = await load();
+    assert.equal(prior.date, '2027-07-01');
+    assert.equal(prior.reset, clock + 1);
+    clock++;
+    const [central, second, anonymous] = await Promise.all([load(), load('bob'), load('')]);
+    assert.equal(central.date, transition);
+    assert.equal(central.reset, Date.parse('2027-07-03T05:00Z'));
+    assert.equal(central.leaders.length, 0);
+    assert.equal(central.streak, 1); // Preserve today’s existing credit only on the streak.
+    assert.deepEqual(central.slots, second.slots);
+    assert.deepEqual(central.slots.map(s => s.id), fresh.slots.map(s => s.id));
+    assert.deepEqual(anonymous.slots.map(s => s.guestSeed), fresh.slots.map(s => s.seed));
+    assert(central.slots.every(s => !excluded.includes(s.id) && !s.started && !s.outcome));
+    for (const game of excluded) {
+      const rejected = await post({ action: 'start', date: transition, game });
+      assert.equal(rejected.status, 409);
+    }
+    const attempt = await post({ action: 'start', date: transition, game: fresh.slots[0].id });
+    assert.equal((await attempt.json()).elapsed, 0);
+    assert.equal((await sql`SELECT game FROM mm_attempts WHERE day=${transition}`).length, 5);
+    clock = central.reset;
+    assert.equal((await load()).streak, 1);
+    console.log('Central midnight, daylight saving, fresh edition and Strategy exclusion OK');
 
     // Older editions stay playable, without reinterpreting old controls.
     const previous = { ...forgeDay, date: '2026-10-01', rulesVersion: 1 };
-    clock = Date.parse(previous.date) + 3600000;
-    await sql`INSERT INTO mm_daily(day,data) VALUES (${previous.date},${JSON.stringify(previous)}::jsonb)`;
+    clock = Date.parse(previous.date + 'T12:00Z');
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(previous.date)},${JSON.stringify(previous)}::jsonb)`;
     const legacyStart = (game) => post({ action: 'start', date: previous.date, game });
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
-      VALUES (${previous.date},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
+      VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
     assert.equal(upgraded.rulesVersion, 6);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
     assert.equal((await (await legacyStart(unchanged.id)).json()).seed, unchanged.seed);
-    // Never reinterpret a previous formation or an immediate-movement court.
+    // Never reinterpret a previous formation.
     for (const rulesVersion of [1, 2, 3, 4, 5]) {
       const date = '2026-10-0' + (rulesVersion + 1);
-      const legacy = {
-        ...m,
-        date,
-        rulesVersion,
-        slots: m.slots.map((s) => (s.category === 'reasoning' ? court : s)),
-      };
-      clock = Date.parse(date) + 3600000;
-      await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(legacy)}::jsonb)`;
-      for (const game of ['vanguard', court.id]) {
-        assert(legacy.slots.some((s) => s.id === game));
-        if (rulesVersion >= (game === 'vanguard' ? 5 : 4)) {
-          assert.equal((await post({ date, game, action: 'start' })).status, 200);
-          continue;
-        }
+      const legacy = { ...m, date, rulesVersion };
+      clock = Date.parse(date + 'T12:00Z');
+      await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(date)},${JSON.stringify(legacy)}::jsonb)`;
+      const game = 'vanguard';
+      if (rulesVersion >= 5) {
+        assert.equal((await post({ date, game, action: 'start' })).status, 200);
+      } else {
         for (const action of ['save', 'finish']) {
           const response = await post({ date, game, action, events: [[100, '0']] });
           assert(!response.ok);

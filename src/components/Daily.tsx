@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'luc
 import { guestAttempt, withGuestProgress } from './guestDaily';
 import type { GameProps, GameSessionOutput } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
-import type { Day, Entry } from '../play/daily';
+import { dailyZone, editionKey, type Day, type Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
 import { Portal } from './Portal';
 import { Landscape } from './Landscape';
@@ -111,7 +111,10 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
       tick(remaining);
       if (!remaining && !lock.current) {
         clearInterval(timer);
+        setDay(undefined);
         play(undefined);
+        select(undefined);
+        setShowTutorial(false);
         void guard(load);
       }
     };
@@ -133,7 +136,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
         return;
       }
       const base = { username, date: day!.date, game: slot.id };
-      const key = ['forethought.daily', username, base.date, slot.id, slot.version].join('.');
+      const key = ['forethought.daily', username, editionKey(base.date), slot.id, slot.version].join('.');
       const cache = (value?: object) => {
         try {
           if (value) localStorage.setItem(key, JSON.stringify(value));
@@ -337,7 +340,8 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
         {day && (
           <span>
             Resets at{' '}
-            {new Date(day.reset).toLocaleTimeString([], {
+            {new Date(day.reset).toLocaleTimeString('en-US', {
+              timeZone: dailyZone,
               hour: 'numeric',
               minute: '2-digit',
               timeZoneName: 'short',

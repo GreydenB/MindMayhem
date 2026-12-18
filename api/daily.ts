@@ -1,8 +1,9 @@
 import { legacyRules } from '../src/play/rules/Shapesmith.js';
 import { getSql, ensureSchema, normalizeUsername } from './_db.js';
-import { getManifest } from './_challenge.js';
+import { dailyWindow, getManifest } from './_challenge.js';
 import {
   canReplay,
+  editionKey,
   normalize,
   version as latest,
   type Manifest,
@@ -36,13 +37,13 @@ export async function GET(request: Request) {
     await ensureSchema();
     const sql = getSql(),
       now = Date.now(),
-      date = utc(now),
-      reset = Date.parse(date) + dayLength;
+      { date, reset } = dailyWindow(now),
+      key = editionKey(date);
     const m = await getManifest(date),
       v = currentVersion(m);
     const attempts = user
       ? await sql`SELECT game,version,result,elapsed_ms,events='[]'::jsonb AS untouched
-                  FROM mm_attempts WHERE username=${user} AND day=${date}`
+                  FROM mm_attempts WHERE username=${user} AND day=${key}`
       : [];
     const slots = m.slots.map(({ seed, ...slot }) => {
       const attempt = attempts.find((a) => a.game === slot.id);
@@ -56,17 +57,18 @@ export async function GET(request: Request) {
         outcome: recover ? null : (attempt?.result ?? null),
       };
     });
+    // A completed UTC and Central set for the same date earn one streak day.
     const dates = user
-      ? await sql`SELECT day FROM mm_attempts WHERE username=${user} AND result IS NOT NULL AND day<${date} GROUP BY day HAVING count(*)=5 ORDER BY day DESC`
+      ? await sql`SELECT left(day, 10) AS completed FROM mm_attempts
+            WHERE username=${user} AND result IS NOT NULL AND day<=${date}
+            GROUP BY day HAVING count(*)=5`
       : [];
-    let streak = slots.every((s) => s.outcome) ? 1 : 0;
-    for (const [i, row] of dates.entries()) {
-      if (row.day !== utc(Date.parse(date) - dayLength * (i + 1))) break;
-      streak++;
-    }
+    const completed = new Set(dates.map((row) => row.completed));
+    let streak = slots.every((s) => s.outcome) || completed.has(date) ? 1 : 0;
+    for (let i = 1; completed.has(utc(Date.parse(date) - dayLength * i)); i++) streak++;
     const timed = m.slots.filter((s) => registry[s.id]?.duration).map((s) => s.id);
     const leaders = await sql`SELECT username,sum((result->>'points')::integer)::int AS total FROM mm_attempts
-      WHERE day=${date} AND result IS NOT NULL
+      WHERE day=${key} AND result IS NOT NULL
       AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
       GROUP BY username HAVING count(*)=5 ORDER BY total DESC,username LIMIT 10`;
     return reply({ date, version: v, now, reset, slots, streak, leaders });
@@ -118,7 +120,9 @@ export async function POST(request: Request) {
     await ensureSchema();
     const sql = getSql(),
       now = Date.now();
-    if (date !== utc(now)) return reply({ error: 'The daily games have reset.', reset: true }, 409);
+    if (date !== dailyWindow(now).date)
+      return reply({ error: 'The daily games have reset.', reset: true }, 409);
+    const key = editionKey(date);
     const m = await getManifest(date);
     const slot = m.slots.find((s) => s.id === game);
     if (!slot || !Object.hasOwn(registry, game))
@@ -129,12 +133,12 @@ export async function POST(request: Request) {
     const rulesVersion = Number(version.split('.')[0]);
     if (action === 'start') {
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,elapsed_ms,clock_origin)
-        SELECT ${date},username,${game},${version},${now},0,${now} FROM mm_profiles WHERE username=${user}
+        SELECT ${key},username,${game},${version},${now},0,${now} FROM mm_profiles WHERE username=${user}
         ON CONFLICT(day,username,game) DO NOTHING`;
     }
     const [row] =
       await sql`SELECT version, started, events, result, elapsed_ms, clock_origin,events='[]'::jsonb AS untouched
-      FROM mm_attempts WHERE day=${date} AND username=${user} AND game=${game}`;
+      FROM mm_attempts WHERE day=${key} AND username=${user} AND game=${game}`;
     if (!row) return failure('Sign in again to play.', 403);
     const recover = emptyTimeout(row, game);
     if (row.result && !recover) return reply({ result: row.result });
@@ -180,7 +184,7 @@ export async function POST(request: Request) {
           : (row.clock_origin ?? row.started);
     const saved = await sql`UPDATE mm_attempts SET version=${version},events=${JSON.stringify(log)}::jsonb,
       result=${result ? JSON.stringify(result) : null}::jsonb, elapsed_ms=${elapsed},clock_origin=${origin}
-      WHERE day=${date} AND username=${user} AND game=${game} AND version=${row.version}
+      WHERE day=${key} AND username=${user} AND game=${game} AND version=${row.version}
         AND events=${JSON.stringify(row.events)}::jsonb
         AND result IS NOT DISTINCT FROM ${row.result ? JSON.stringify(row.result) : null}::jsonb
         AND elapsed_ms IS NOT DISTINCT FROM ${row.elapsed_ms}::bigint
