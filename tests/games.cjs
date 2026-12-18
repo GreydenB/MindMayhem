@@ -371,27 +371,56 @@ function solveTeaGardens(r) {
   const { rules, ...helpers } = require('../src/play/rules/MessageMatch.ts');
   for (let t = 1; t <= 10; t++) {
     const r = new Run(rules, 'demo' + t, t);
-    let pr = 0;
     for (let k = 0; k < 4; k++) {
       const s = r.state;
+      assert.equal(s.capacity, t <= 2 ? 3 : t <= 6 ? 2 : 1);
+      r.advance(r.now + 180000);
+      assert.equal(r.round, k);
+      assert.equal(r.due, Infinity);
       const opt = helpers.shortest(s);
       assert(opt.spent <= s.budget);
       if (s.priority >= 0) {
-        pr++;
         const early = helpers.shortest(s, 10 * s.mail.length);
         assert(early.spent <= s.budget);
         assert(early.spent > opt.spent);
       }
       r.action(r.now, String(opt.path[0]));
+      const moved = structuredClone(s);
       r.action(r.now, 'undo');
-      assert.equal(s.spent, 0);
-      for (const j of opt.path) r.action(r.now + 300, String(j));
+      r.action(r.now, 'reset');
+      assert.deepEqual(s, moved);
+      for (const j of opt.path.slice(1)) {
+        r.action(r.now + 300, String(j));
+        assert(s.mail.filter((v) => v === 1).length <= s.capacity);
+      }
       assert(s.solved);
       r.advance(r.due);
     }
     assert.equal(r.correct, 4);
+    assert(r.result.score >= 4 * 220);
   }
-  console.log('MessageMatch OK');
+  const timed = (delay) => {
+    const r = new Run(rules, 'guide', 1);
+    for (const i of helpers.shortest(r.state).path) r.action(delay, String(i));
+    return r.points;
+  };
+  assert.equal(timed(1000) - timed(60000), 20);
+  assert.equal(timed(30000) - timed(60000), 10);
+  assert.equal(timed(60000), timed(3600000));
+  const full = new Run(rules, 'full', 7);
+  Object.assign(full.state, { posts: [1, 4, 2, 5], mail: [0, 0], budget: 30 });
+  for (const i of [1, 2]) full.action(100, String(i));
+  assert.deepEqual(full.state.mail, [1, 0]);
+  assert.match(full.feedback, /full/);
+  for (const i of [1, 4, 1, 2]) full.action(200, String(i));
+  assert.deepEqual(full.state.mail, [2, 1]);
+  full.state.budget = full.state.spent + full.state.edges.find(([a, b]) => a === 1 && b === 2)[2];
+  full.action(300, '1');
+  assert.equal(full.points, 35);
+  assert.equal(full.attempts, 1);
+  full.advance(full.due);
+  assert.equal(full.round, 1);
+  console.log('Message Match capacity-aware routes, irreversible moves, energy and untimed play OK');
 }
 {
   const { rules, ...helpers } = require('../src/play/rules/OrderUp.ts');
@@ -901,7 +930,7 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 6);
+  assert.equal(table.rulesVersion, 7);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
@@ -983,6 +1012,9 @@ async function dailyTest() {
     await reopened.flush({ score: 2200, accuracy: 1, summary: 'Complete' });
     assert.equal(withGuestProgress(guest).slots[1].outcome.points, 100);
     assert.equal(guestAttempt(guest.slots[1]), undefined);
+    const changed = { ...guest.slots[1], version: '7.1' };
+    assert.equal(guestAttempt(changed), undefined, 'a rules update keeps completed guest scores');
+    assert(guestAttempt({ ...changed, guestSeed: 'tomorrow' }));
     assert.deepEqual(await load(), one);
     assert.equal(one.slots.length, 5);
     const m = await getManifest(one.date);
@@ -1270,7 +1302,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 6);
+    assert.equal(upgraded.rulesVersion, 7);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1290,12 +1322,52 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 6);
+        assert.equal(fallback.rulesVersion, 7);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
       const memory = legacy.slots.find((s) => s.category === 'memory');
       assert.equal((await (await post({ date, game: memory.id, action: 'start' })).json()).seed, memory.seed);
+    }
+    // The old edition allowed undo. Discard unfinished v6 moves once,
+    // then pause past the old one-minute cut-off and replay all four maps.
+    {
+      const date = '2028-12-01', game = 'stray-dispatch';
+      const item = { id: game, level: 4, seed: 'post', category: 'reasoning', target: 980 };
+      const stored = { ...manifest(date), rulesVersion: 6, slots: [item] };
+      const start = Date.parse(date + 'T12:00Z');
+      clock = start;
+      await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(date)},${JSON.stringify(stored)}::jsonb)`;
+      await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
+        VALUES (${editionKey(date)},'alice',${game},'6.1',${clock},'[[0,"1"],[10,"undo"]]'::jsonb)`;
+      const send = async (action, events) => (await post({ date, game, action, events })).json();
+      const fresh = await send('start');
+      assert.deepEqual(fresh.events, []);
+      assert.equal(fresh.rulesVersion, 7);
+      const run = new Run(registry[game], fresh.seed, item.level);
+      const { shortest } = require('../src/play/rules/MessageMatch.ts');
+      const events = [];
+      while (!run.result) {
+        for (const i of shortest(run.state).path) {
+          events.push([run.now + 500, String(i)]);
+          run.action(...events.at(-1));
+          if (events.length === 1) {
+            run.advance(90000);
+            clock = start + run.now;
+            await send('pause', events);
+            clock += 600000;
+            const resumed = await send('start');
+            assert.equal(resumed.elapsed, 90000);
+            assert.deepEqual(resumed.events, events);
+          }
+        }
+        run.advance(run.due);
+      }
+      clock = start + run.now + 600000;
+      const completed = await send('finish', events);
+      assert.equal(completed.result.raw, run.result.score);
+      assert.equal(completed.result.accuracy, 1);
+      assert.deepEqual(await send('start'), completed);
     }
     const strategy = require('./strategy.cjs');
     await strategy.testCampaign(post, (day) => { clock = day; });

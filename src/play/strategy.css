@@ -120,9 +120,9 @@
   --panel: #1d555d;
   --ink: #152941;
 }
-@media (max-height: 780px) and (min-width: 650px) {
+@media (max-height: 930px) and (min-width: 650px) {
   .strategy-game.wildframe {
-    width: min(100%, clamp(530px, 82vh, 650px));
+    width: min(100%, clamp(510px, 160svh - 700px, 720px));
     gap: 8px;
     padding: 14px;
   }
@@ -621,6 +621,16 @@
 .wildframe .outlook {
   text-align: left;
 }
+.wildframe .risk-note {
+  color: var(--gold);
+  font-weight: 650;
+  min-height: 1.3em;
+}
+@media (max-width: 400px) {
+  .wildframe .risk-note { min-height: 2.6em; }
+}
+.wildframe .risk-win { color: var(--glow); }
+.wildframe .risk-loss { color: #ffae9b; }
 .expedition-tier { color:var(--gold);letter-spacing:.12em;font:600 .92em var(--display);text-transform:uppercase; }
 .travel-plan { padding-left:20px; }
 .travel-plan [aria-current] {font-weight:bold;color:#8a3025;}

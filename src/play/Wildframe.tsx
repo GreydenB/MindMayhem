@@ -4,13 +4,23 @@ import type { GameProps } from '../types/game';
 import { usePlay } from './Arena';
 import { lens, subject } from './art/wild/photo';
 import { LandscapeShot } from './art/Wildlife';
-import { habitats, rules, species } from './rules/Wildframe';
+import { atRisk, habitats, rules, species } from './rules/Wildframe';
 import './strategy.css';
+
+function riskNote(s: ReturnType<typeof rules.init>) {
+  const quality = s.shots[s.index];
+  if (s.wager && quality > s.wager) return `You beat ${s.wager}. Capture now for +5.`;
+  if (s.wager) return `Risk taken · Beat ${s.wager} or lose 35–90 points.`;
+  if (!atRisk(s)) return '';
+  if (quality === Math.max(...s.guide.quality)) return 'Best possible shot. Passing guarantees a penalty.';
+  return `Risky pass · Beat ${quality} for +5 or lose 35–90 points.`;
+}
 
 export function Wildframe(props: GameProps) {
   const { run, s, send } = usePlay(props, rules, { c: 'capture', p: 'pass' });
   const { guide, shots, index, place } = s;
   const review = s.phase === 'review';
+  const print = s.album[run.round];
   const [selected, select] = useState<number>();
   const viewer = useRef<HTMLDialogElement>(null);
   const shot = { seed: run.seed, place, index, quality: shots[index] };
@@ -45,7 +55,7 @@ export function Wildframe(props: GameProps) {
                 </b>
                 <span>{habitats[photo.place]}</span>
                 <small>
-                  Quality {photo.quality} · Strategy {photo.merit}/200
+                  Quality {photo.quality} · Score {photo.merit}/200
                 </small>
               </figcaption>
             </figure>
@@ -112,20 +122,30 @@ export function Wildframe(props: GameProps) {
             Passed · <b>Captured</b> · Later shots
           </small>
           <div className="insight" role="status">
-            <strong>Strategy · {s.album[run.round].merit} / 200</strong>
-            <p>
-              {s.note} {s.tip || 'Each choice matched the best expected value.'}
-            </p>
+            <strong>Habitat score · {print.merit} / 200</strong>
+            <span>
+              Planning {print.planning}/90 · Photo {print.photoPoints}/105
+              {print.risk !== 0 && (
+                <b className={print.risk > 0 ? 'risk-win' : 'risk-loss'}>
+                  {' · Risk '}{print.risk > 0 ? '+' : '−'}{Math.abs(print.risk)}
+                </b>
+              )}
+            </span>
+            <p>{s.note}</p>
           </div>
           <details className="outlook">
-            <summary>How much is a pass worth?</summary>
+            <summary>How is my score calculated?</summary>
             <p>
               With one shot left, use its average quality. With more shots, compare each possible quality with
               the value of another pass. Average the better values using their chances.
             </p>
             <p>
-              Each round starts at 200 strategy points. Giving up one point of expected quality costs three
-              strategy points.
+              Planning starts at 90. Capturing below the value of waiting costs two points per quality point.
+              Photo points scale to 105 for the best quality in this light.
+            </p>
+            <p>
+              Passing a shot above the value of waiting puts it at risk. Beat the highest such shot for +5.
+              A tie costs 35 points. Each quality point below it costs two more, up to a total penalty of 90.
             </p>
           </details>
           <button className="commit" onClick={() => send('next')}>
@@ -147,6 +167,7 @@ export function Wildframe(props: GameProps) {
               ))}
             </div>
             <small>Quality and chance per sighting · The last shot is automatic</small>
+            <small className="risk-note" role="status">{riskNote(s)}</small>
           </div>
           <div className="strategy-actions">
             <button className="pass" onClick={() => send('pass')}>

@@ -81,6 +81,7 @@ export interface PlayRecord {
 }
 
 export interface UserProgress {
+  tutorials?: string[];
   username: string | null;
   displayName: string | null;
   records: PlayRecord[];

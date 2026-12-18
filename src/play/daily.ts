@@ -1,7 +1,7 @@
 import { categoriesOf, CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
-const rulesVersion = 6,
+const rulesVersion = 7,
   scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
@@ -11,7 +11,7 @@ const minimumRules: Record<string, number> = {
   parallax: 6,
   kiln: 6,
   stormwatch: 6,
-  wildframe: 6,
+  wildframe: 7,
   reasonable: 5,
   'polar-drift': 5,
   'plot-line': 5,
@@ -20,7 +20,7 @@ const minimumRules: Record<string, number> = {
   'sous-chef': 5,
   'breaker-box': 5,
   shapesmith: 5,
-  'stray-dispatch': 5,
+  'stray-dispatch': 7,
   oddity: 5,
 };
 export function canReplay(m: Manifest, game: string) {

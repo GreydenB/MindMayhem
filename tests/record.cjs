@@ -22,6 +22,18 @@ const record = (id, gameId = 'janus', rawScore = 700, accuracy = 0.74, tierPlaye
   fcr: 900000,
 });
 function localTests() {
+  const { hasSeenTutorial, markTutorialSeen, clearTutorials } = require('../src/engine/storage.ts');
+  const fresh = { username: null, gameTiers: { expedition: 1 }, records: [] };
+  assert(!hasSeenTutorial(fresh, 'expedition'));
+  assert(!hasSeenTutorial(fresh, 'janus'));
+  markTutorialSeen(null, 'brain-shift');
+  assert(hasSeenTutorial(fresh, 'janus'));
+  assert(!hasSeenTutorial({ ...fresh, username: 'another' }, 'janus'));
+  assert(hasSeenTutorial({ ...fresh, tutorials: ['oddity'] }, 'oddity'));
+  assert(hasSeenTutorial({ ...fresh, gameTiers: { wildframe: 2 } }, 'wildframe'));
+  assert(hasSeenTutorial({ ...fresh, records: [record('played', 'checkmate')] }, 'checkmate'));
+  clearTutorials(null);
+  assert(!hasSeenTutorial(fresh, 'janus'));
   const none = profile([]);
   assert.equal(none.overallFcr, null);
   assert(Object.values(none.categories).every((c) => c.fcr === null));
@@ -115,6 +127,14 @@ module.exports = async (sql, setClock) => {
   assert.deepEqual(a.training, b.training);
   assert.deepEqual(a.preferences, []);
   assert.equal(a.overallFcr, null);
+  assert.deepEqual(a.tutorials, []);
+  assert.equal((await post({ action: 'tutorials', games: ['unknown'] })).status, 400);
+  await Promise.all(['janus', 'oddity', 'janus'].map((id) => post({ action: 'tutorials', games: [id] })));
+  const seen = await read();
+  assert.deepEqual(seen.tutorials.sort(), ['janus', 'oddity']);
+  assert.equal(seen.totalPlays, 0);
+  assert.equal(seen.overallFcr, null);
+  assert((await read('alice')).tutorials.includes('shapesmith'), 'Daily Five history survives a device change');
   assert.equal((await post({ action: 'preferences', preferences: ['unknown'] })).status, 400);
   assert((await post({ action: 'preferences', preferences: ['strategy', 'memory'] })).ok);
   assert.deepEqual((await read()).preferences, ['memory', 'strategy']);
@@ -131,6 +151,7 @@ module.exports = async (sql, setClock) => {
   );
   assert.equal((await post({ record: record('fake', 'wildframe') })).status, 422);
   const start = await (await post({ action: 'begin', gameId: 'wildframe' })).json();
+  assert((await read()).tutorials.includes('wildframe'));
   assert.equal(start.tier, 1);
   const run = new Run(registry.wildframe, start.seed, start.tier);
   const events = [];

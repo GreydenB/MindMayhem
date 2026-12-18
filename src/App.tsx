@@ -341,8 +341,7 @@ export default function App() {
     return (
       <Daily
         games={GAME_COMPONENTS}
-        gameTiers={progress.gameTiers}
-        username={progress.username}
+        progress={progress}
         signIn={handleSignInUsername}
         sound={progress.soundEnabled}
         toggleSound={toggleSound}
@@ -364,7 +363,7 @@ export default function App() {
 
     return (
       <GameShell
-        player={progress.username ?? undefined}
+        progress={progress}
         game={game}
         Component={Component}
         currentTier={currentTier}

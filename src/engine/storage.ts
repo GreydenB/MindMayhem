@@ -1,4 +1,5 @@
 import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
+import { GAME_MAP } from './categories.js';
 import { curate, preferences } from './training.js';
 import { computeFcrProfile, utcDay } from './scoring.js';
 import type { LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
@@ -50,32 +51,54 @@ function tutorialKeyFor(username: string | null): string {
   return `${TUTORIAL_PREFIX}${username ?? '__guest__'}`;
 }
 
-export function hasSeenTutorial(username: string | null, gameId: string): boolean {
-  const canonical = migrateGameId(gameId);
+const sessionTutorials = new Map<string | null, Set<string>>();
+
+function localTutorials(username: string | null) {
+  const seen = sessionTutorials.get(username) ?? new Set<string>();
+  sessionTutorials.set(username, seen);
   try {
-    const raw = localStorage.getItem(tutorialKeyFor(username));
-    if (!raw) return false;
-    const seen = JSON.parse(raw) as unknown;
-    return Array.isArray(seen) && seen.map((id) => migrateGameId(String(id))).includes(canonical);
+    const saved = JSON.parse(localStorage.getItem(tutorialKeyFor(username)) ?? '[]');
+    if (Array.isArray(saved)) {
+      for (const id of saved) {
+        const game = migrateGameId(String(id));
+        if (Object.hasOwn(GAME_MAP, game)) seen.add(game);
+      }
+    }
+  } catch {
+    // Keep this session's history when the browser blocks storage.
+  }
+  return seen;
+}
+
+export function hasSeenTutorial(progress: UserProgress, gameId: string): boolean {
+  const id = migrateGameId(gameId);
+  if (localTutorials(progress.username).has(id) || progress.tutorials?.includes(id)) return true;
+  if (progress.records.some((record) => record.gameId === id)) return true;
+  // Every new cloud profile includes a default tier 1 for Expedition.
+  if ((progress.gameTiers[id] ?? 0) >= (id === 'expedition' ? 2 : 1)) return true;
+  if (progress.username) return false;
+  try {
+    return !!localStorage.getItem('forethought.daily.guest-play.' + id);
   } catch {
     return false;
   }
 }
 
 export function markTutorialSeen(username: string | null, gameId: string): void {
-  const canonical = migrateGameId(gameId);
+  const game = migrateGameId(gameId);
+  const seen = localTutorials(username);
+  if (seen.has(game)) return;
+  seen.add(game);
   try {
-    const raw = localStorage.getItem(tutorialKeyFor(username));
-    const list = raw ? (JSON.parse(raw) as unknown[]) : [];
-    const next = new Set(Array.isArray(list) ? list.map((id) => migrateGameId(String(id))) : []);
-    next.add(canonical);
-    localStorage.setItem(tutorialKeyFor(username), JSON.stringify([...next]));
+    localStorage.setItem(tutorialKeyFor(username), JSON.stringify([...seen]));
   } catch {
-    // ignore storage errors
+    // The in-memory flag still applies.
   }
+  if (username) void profileRequest(username, { action: 'tutorials', games: [game] }).catch(() => {});
 }
 
 export function clearTutorials(username: string | null): void {
+  sessionTutorials.delete(username);
   try {
     localStorage.removeItem(tutorialKeyFor(username));
   } catch {
@@ -93,6 +116,7 @@ export function loadProgress(usernameOverride?: string | null): UserProgress {
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     return {
       username,
+      tutorials: Array.isArray(parsed.tutorials) ? parsed.tutorials.map(migrateGameId) : [],
       preferences: preferences(parsed.preferences),
       training: parsed.training,
       preferencesPending: parsed.preferencesPending,
@@ -154,8 +178,17 @@ export async function fetchCloudProfile(
   if (res.status === 404) throw new MissingProfile();
   if (!res.ok) throw new Error('Profile sync is unavailable. Your saved games are safe.');
   const data = await res.json();
+  const tutorials = new Set<string>((data.tutorials ?? []).map(migrateGameId));
+  const local = localTutorials(data.username);
+  if (data.isNew && mode === 'transfer') {
+    for (const game of localTutorials(null)) local.add(game);
+  }
+  // Retry offline guide visits and migrate flags from before profiles stored them.
+  const games = [...local].filter((game) => !tutorials.has(game));
+  if (games.length) void profileRequest(data.username, { action: 'tutorials', games }).catch(() => {});
   return {
     ...data,
+    tutorials: [...tutorials, ...games],
     records: migrateRecords(data.records).map((r) => ({ ...r, synced: true })),
     gameTiers: migrateTiers(data.gameTiers),
     preferences: preferences(data.preferences),

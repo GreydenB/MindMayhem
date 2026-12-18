@@ -92,6 +92,8 @@ export function GameTutorial({
     : game.id === 'roll-call' ? 'Open today’s album' : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for FCR`;
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [phase]);
+  // Opening the guide counts even if the player goes straight back to the rules.
+  useEffect(() => { markTutorialSeen(username, game.id); }, [username, game.id]);
   useEffect(() => {
     if (!auto || !showing || last) return;
     const timer = window.setTimeout(() => {
@@ -109,14 +111,12 @@ export function GameTutorial({
   function ready() {
     setAuto(false);
     setPhase('ready');
-    markTutorialSeen(username, game.id);
   }
   function advance() {
     if (last) ready();
     else goTo(index + 1);
   }
   function playForReal() {
-    markTutorialSeen(username, game.id);
     onPlay();
   }
 

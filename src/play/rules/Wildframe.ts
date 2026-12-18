@@ -48,7 +48,15 @@ export function continuation(g: Guide, count: number) {
     v = g.quality.reduce((sum, x, j) => sum + (Math.max(x, v) * g.weights[j]) / 100, 0);
   return v;
 }
-export type Photo = { place: number; quality: number; index: number; merit: number };
+export type Photo = {
+  place: number;
+  quality: number;
+  index: number;
+  planning: number;
+  photoPoints: number;
+  risk: number;
+  merit: number;
+};
 type Shoot = {
   place: number;
   guide: Guide;
@@ -56,10 +64,26 @@ type Shoot = {
   index: number;
   album: Photo[];
   phase: 'ready' | 'review' | 'album';
-  loss: number;
+  wager: number;
   note: string;
-  tip: string;
 };
+// Compare a pass only with the odds available at the time. The gamble
+// settles against the print kept, never against an unseen future draw.
+export function atRisk(s: Shoot) {
+  return s.shots[s.index] > continuation(s.guide, s.shots.length - s.index - 1) + 1e-8;
+}
+
+function scorePrint(s: Shoot): Photo {
+  const { place, index, shots, guide, wager } = s;
+  const quality = shots[index];
+  const waiting = continuation(guide, shots.length - index - 1);
+  const planning = Math.max(0, 90 - Math.round(2 * Math.max(0, waiting - quality)));
+  // Even a narrow lighting range has a shot worth full photo credit.
+  const photoPoints = Math.round((105 * quality) / Math.max(...guide.quality));
+  const risk = !wager ? 0 : quality > wager ? 5 : -Math.min(90, 35 + 2 * (wager - quality));
+  const merit = Math.max(0, planning + photoPoints + risk);
+  return { place, index, quality, planning, photoPoints, risk, merit };
+}
 export const rules: Rules<Shoot> = {
   chime: 660,
   init(r) {
@@ -77,9 +101,8 @@ export const rules: Rules<Shoot> = {
       shots,
       index: 0,
       phase: 'ready',
-      loss: 0,
+      wager: 0,
       note: '',
-      tip: '',
       album: r.state?.album ?? [],
     };
   },
@@ -93,7 +116,10 @@ export const rules: Rules<Shoot> = {
         avgResponseMs: undefined,
         metrics: [
           { label: 'Photo quality', value: mean.toFixed(1) },
-          { label: 'Strategy', value: (r.points / 10).toFixed(1) + '%' },
+          {
+            label: 'Risks won',
+            value: s.album.filter((p) => p.risk > 0).length + ' / ' + s.album.filter((p) => p.risk).length,
+          },
         ],
       });
     }
@@ -105,37 +131,22 @@ export const rules: Rules<Shoot> = {
     }
     if (input !== 'pass' && input !== 'capture') return;
     const n = s.shots.length - s.index - 1;
-    const value = continuation(s.guide, n);
     const x = s.shots[s.index];
     const take = input === 'capture';
-    const regret = Math.max(0, take ? value - x : x - value);
-    s.loss += regret;
-    r.judge(regret < 1e-8, 0);
-    s.note =
-      (take ? 'Captured ' : 'Passed ') +
-      x +
-      ' with ' +
-      n +
-      ' left. Waiting was worth ' +
-      value.toFixed(1) +
-      ' on average.';
-    if (regret >= 1e-8 && !s.tip)
-      s.tip =
-        'At shot ' +
-        (s.index + 1) +
-        (take ? ', waiting was better by ' : ', keeping the shot was better by ') +
-        regret.toFixed(1) +
-        '.';
     if (!take) {
+      if (atRisk(s)) s.wager = Math.max(s.wager, x);
       s.index++;
       if (n > 1) return;
-      s.note += ' The final photo was automatic.';
     }
-    // Only the expected opportunity cost affects points. The contact sheet
-    // and the actual quality of a forced last shot are purely descriptive.
-    const merit = Math.max(0, 200 - Math.round(3 * s.loss));
-    r.points += merit;
-    s.album = [...s.album, { place: s.place, index: s.index, quality: s.shots[s.index], merit }];
+    const print = scorePrint(s);
+    s.note = take
+      ? `Captured ${x}. Waiting was worth ${continuation(s.guide, n).toFixed(1)} on average.`
+      : `The last shot (${print.quality}) was automatic.`;
+    if (s.wager)
+      s.note += print.risk > 0 ? ` You beat the ${s.wager} you passed.` : ` You needed to beat ${s.wager}.`;
+    r.judge(print.risk >= 0 && print.planning === 90, 0);
+    r.points += print.merit;
+    s.album = [...s.album, print];
     s.phase = 'review';
   },
 };

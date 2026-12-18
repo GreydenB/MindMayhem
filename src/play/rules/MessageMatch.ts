@@ -6,11 +6,14 @@ type Route = Rider & {
   posts: number[];
   budget: number;
   priority: number;
-  history: Rider[];
+  capacity: number;
   solved: boolean;
-  misses: number;
 };
-function ride({ node, mail, spent, bonus }: Rider, posts: number[], priority: number, edge: Road): Rider {
+export function speedBonus(elapsed: number) {
+  return Math.max(0, 20 - Math.floor(elapsed / 3000));
+}
+
+function ride({ node, mail, spent, bonus, posts, priority, capacity }: Route, edge: Road): Rider {
   const next = edge[0] === node ? edge[1] : edge[0],
     index = posts.indexOf(next),
     updated = mail.slice();
@@ -20,7 +23,7 @@ function ride({ node, mail, spent, bonus }: Rider, posts: number[], priority: nu
       updated[id] = 2;
       if (priority === id) bonus = 10 * mail.filter((x) => x !== 2).length;
     }
-    if (!(index % 2) && mail[id] === 0 && mail.filter((x) => x === 1).length < 4) updated[id] = 1;
+    if (!(index % 2) && mail[id] === 0 && mail.filter((x) => x === 1).length < capacity) updated[id] = 1;
   }
   return { node: next, mail: updated, spent: spent + edge[2], bonus };
 }
@@ -43,7 +46,7 @@ function search(s: Route, minimumBonus: number) {
       if (curr.mail.every((x) => x === 2)) return curr;
       for (const e of s.edges)
         if (curr.node === e[0] || curr.node === e[1]) {
-          const move = ride(curr, s.posts, s.priority, e);
+          const move = ride(curr, e);
           if (minimumBonus && move.mail[s.priority] === 2 && move.bonus < minimumBonus) continue;
           const bucket = (buckets[move.spent] ??= []);
           bucket.push({ ...curr, ...move, path: [...curr.path, move.node] });
@@ -83,13 +86,11 @@ export const rules: Rules<Route> = {
       budget: 0,
       node: 0,
       mail: range(n).map(() => 0),
-      history: [],
+      capacity: r.level <= 2 ? 3 : r.level <= 6 ? 2 : 1,
       spent: 0,
       bonus: 0,
       solved: false,
-      misses: 0,
     };
-    r.wait(60000);
     const optimum = shortest(s);
     s.budget = optimum.spent + Math.max(1, 4 - Math.floor(r.level / 2));
     // Offer the star only when a feasible alternative delivers sooner at extra cost.
@@ -108,51 +109,38 @@ export const rules: Rules<Route> = {
   act(r, input) {
     const s = r.state;
     if (s.solved) return;
-    if (input === 'undo' || input === 'reset') {
-      const old = input === 'undo' ? s.history.pop() : s.history.splice(0)[0];
-      if (old) Object.assign(s, old);
-      return;
-    }
     const i = choice(input, 9),
       e = s.edges.find(([a, b]) => (a === s.node && b === i) || (b === s.node && a === i));
-    if (!e || i < 0) return;
-    if (s.spent + e[2] > s.budget) {
-      s.misses++;
-      r.judge(false, 0, s.misses >= 6 ? 'Out of energy · next map' : 'Low energy · undo a ride');
-      if (s.misses >= 6) {
-        const delivered = s.mail.filter((x) => x === 2).length;
-        if (delivered > 0) r.points += 35 * delivered;
-        s.solved = true;
-        r.wait(920);
-      }
-      return;
-    }
-    const { node, spent, mail, bonus } = s;
-    s.history.push({ node, spent, mail, bonus });
-    Object.assign(s, ride(s, s.posts, s.priority, e));
+    if (!e || i < 0 || s.spent + e[2] > s.budget) return;
+    const { mail } = s;
+    Object.assign(s, ride(s, e));
+    const energy = s.budget - s.spent;
+    const post = s.posts.indexOf(i);
     if (s.mail.every((x) => x === 2)) {
       s.solved = true;
-      r.judge(true, 220 + 10 * (s.budget - s.spent) + s.bonus, 'All delivered');
-      r.wait(920);
-    } else if (s.mail.some((v, k) => v !== mail[k]))
-      r.flash(
+      // Harder routes need enough base points to reach the higher tier targets without rushing.
+      const base = 220 + 18 * Math.max(0, r.level - 4);
+      const speed = speedBonus(r.elapsed);
+      r.judge(
         true,
-        s.mail.includes(1) && s.mail.filter((x) => x === 1).length > mail.filter((x) => x === 1).length
-          ? 'Collected'
-          : 'Delivered',
+        base + 10 * energy + s.bonus + speed,
+        'All delivered' + (speed ? ' · +' + speed + ' speed' : ''),
       );
+      r.wait(1200);
+    } else if (!s.edges.some(([a, b, cost]) => (a === i || b === i) && cost <= energy)) {
+      s.solved = true;
+      const partial = 35 * s.mail.filter((x) => x === 2).length;
+      r.points += partial;
+      r.judge(false, 0, 'Out of energy · +' + partial);
+      r.wait(1600);
+    } else if (post >= 0 && s.mail[post >> 1] !== mail[post >> 1]) {
+      r.flash(true, post % 2 ? 'Delivered' : 'Collected');
+    } else if (post >= 0 && post % 2 === 0 && s.mail[post >> 1] === 0) {
+      r.flash(false, 'Satchel full · return later');
+    }
   },
   alarm(r) {
-    const s = r.state;
-    if (!s.solved) {
-      const delivered = s.mail.filter((x) => x === 2).length;
-      if (delivered > 0) r.points += 35 * delivered;
-      s.solved = true;
-      r.judge(false, 0, 'Time up · next map');
-      r.wait(920);
-      return;
-    }
-    if (r.round === 3) r.finish('All four kingdoms received their mail.');
+    if (r.round === 3) r.finish(`${r.correct} of 4 maps fully delivered.`);
     else r.next();
   },
 };

@@ -17,7 +17,8 @@ function read(entry: Entry): Save | undefined {
   if (
     saved &&
     saved.seed === entry.guestSeed &&
-    saved.version === entry.version &&
+    // Completed results stand even when a rules update invalidates an unfinished input log.
+    (saved.version === entry.version || !!saved.result) &&
     Array.isArray(saved.events) &&
     Number.isSafeInteger(saved.elapsed)
   )

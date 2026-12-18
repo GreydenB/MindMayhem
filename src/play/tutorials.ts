@@ -52,7 +52,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.odds', 'Every new sighting has a 20% chance at each of these five scores. Even a single random shot averages 60 here.'],
     ['.pass', 'Nine chances remain, so waiting is worth more than 40. Pass. If just one chance remained, passing would keep it automatically.'],
     ['.commit', 'This shot scores 100, the highest possible. Capture it now.', 400, 'pass'],
-    ['.contact-sheet', 'The gold shot goes into your scrapbook. Later scores are revealed for curiosity. Only the odds you knew at the time count toward strategy.', 800, 'capture'],
+    ['.contact-sheet', 'The gold shot scores 195. Later shots never change your score. Passing a strong shot and beating it earns 5 extra points, but tying or losing costs 35–90.', 800, 'capture'],
   ),
   'breaker-box': demo(
     ['[aria-label="Gate 2"]', 'Read the gates from left to right. From 7 to 13 is a jump of 6. From 25 to 31 is also 6.'],
@@ -78,10 +78,11 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   ),
   'stray-dispatch': demo(
     ['[aria-label^="Post 2 "]', 'Start at the rider. Tap the adjacent starred letter. The road costs 1 energy.'],
-    ['[aria-label^="Post 3 "]', 'The triangle is in the satchel. Ride right again to pick up the diamond for 1 more energy.', 300, '1'],
+    ['.mail-slots', 'The triangle takes one slot. Higher tiers have fewer slots. If the satchel fills up, deliver a letter before coming back for another.', 300, '1'],
+    ['[aria-label^="Post 3 "]', 'Ride right again to pick up the diamond for 1 more energy. Every ride is final.', 500],
     ['[aria-label^="Post 5 "]', 'Ride back one post, then down to the diamond tower. Delivery happens automatically.', 700, '2', '1'],
     ['[aria-label^="Post 4 "]', 'One letter left. The road to the triangle tower costs 3. There’s enough energy to ride straight there.', 1100, '4'],
-    ['.arena-response span', 'Both delivered. On a tight budget, add up the road costs before you move. Undo lets you try another route.', 1500, '3'],
+    ['.arena-response span', 'Both delivered. Finishing quickly earns up to 20 extra points. After a minute the bonus runs out, but you can keep planning.', 1500, '3'],
   ),
   'pirates-journey': demo(
     ['.court-jester', 'Start at the jester. Plan a route to the golden arch in the top right. If there’s a key, visit it first.'],

@@ -11,10 +11,10 @@ import '../games.css';
 import { tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
 import { hasSeenTutorial, startSession } from '../engine/storage';
-import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
+import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from '../types/game';
 
 interface GameShellProps {
-  player?: string;
+  progress: UserProgress;
   game: GameMeta;
   Component: React.ComponentType<GameProps>;
   currentTier: number;
@@ -31,7 +31,7 @@ interface GameShellProps {
 }
 
 export const GameShell: React.FC<GameShellProps> = ({
-  player,
+  progress,
   game,
   Component,
   currentTier,
@@ -49,7 +49,8 @@ export const GameShell: React.FC<GameShellProps> = ({
   const [lastRecord, setLastRecord] = useState<PlayRecord | null>(null);
   const [tierDelta, setTierDelta] = useState<-1 | 0 | 1>(0);
   const [newTier, setNewTier] = useState(currentTier);
-  const tutorialSeen = phase === 'briefing' && hasSeenTutorial(player ?? null, game.id);
+  const player = progress.username ?? undefined;
+  const tutorialSeen = phase === 'briefing' && hasSeenTutorial(progress, game.id);
 
   React.useLayoutEffect(() => {
     window.scrollTo(0, 0);

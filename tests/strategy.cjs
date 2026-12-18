@@ -317,7 +317,9 @@ for (const t of [1, 5, 10]) {
     else if (s.phase === 'review') act(r, 'next');
     else act(r, s.shots[s.index] >= continuation(s.guide, s.shots.length - s.index - 1) ? 'capture' : 'pass');
   }
-  assert.equal(r.result.score, 1000);
+  assert(r.result.score > 0 && r.result.score <= 975);
+  assert.equal(r.result.score, r.state.album.reduce((sum, p) => sum + p.merit, 0));
+  assert.equal(r.result.accuracy, r.result.score / 1000);
   assert.equal(r.state.album.length, 5);
 }
 const merits = [20, 100].map((x) => {
@@ -331,7 +333,26 @@ const last = new Run(registry.wildframe, 'last', 1);
 while (last.state.phase === 'ready') act(last, 'pass');
 assert.equal(last.state.album[0].quality, last.state.shots.at(-1));
 assert.equal(last.state.index, last.state.shots.length - 1);
-console.log('Wildframe optimal policy, undisclosed shots and forced capture OK');
+const shoot = (shots, actions) => {
+  const r = new Run(registry.wildframe, 'risk', 1);
+  r.state.shots = shots;
+  for (const action of actions) act(r, action);
+  return r.state.album[0];
+};
+const safe = shoot([100, 40], ['capture']);
+const won = shoot([80, 100], ['pass']);
+const tied = shoot([80, 80], ['pass']);
+const lost = shoot([80, 20], ['pass']);
+assert.equal(safe.merit, 195);
+assert.equal(won.merit, 200);
+assert.equal(tied.risk, -35);
+assert.equal(lost.risk, -90);
+assert(lost.merit < tied.merit && tied.merit < shoot([80, 20], ['capture']).merit);
+assert.equal(shoot([80, 100, 20], ['pass', 'capture']).merit, won.merit);
+assert.equal(shoot([100, 80, 100], ['pass', 'pass']).risk, -35);
+assert.equal(shoot([40, 100], ['pass']).merit, safe.merit);
+assert(shoot([20, 100], ['capture']).planning < 90);
+console.log('Wildframe planning, risk payouts, unseen shots and forced capture OK');
 
 // Render both poses at a small scale, then return to the first one. A cached
 // background must never retain pixels from the previous pose.
@@ -611,7 +632,7 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 6);
+    assert.equal(fresh.rulesVersion, 7);
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level);
     while (!r.result) {
@@ -633,5 +654,5 @@ exports.testDaily = async (post, sql, setClock) => {
     assert.equal(result.result.raw, r.result.score);
     assert.deepEqual(await send('start'), result);
   }
-  console.log('Stored v5 Shapesmith attempt and v6 Parallax replayed through Daily API OK');
+  console.log('Stored v5 Shapesmith attempt and current Parallax replayed through Daily API OK');
 };

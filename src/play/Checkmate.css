@@ -1,5 +1,7 @@
 .checkmate .arena-prompt {
-  display: none;
+  color: #fff1ce;
+  font-weight: 600;
+  margin-bottom: 6px;
 }
 .chess-stage {
   display: grid;
@@ -11,7 +13,7 @@
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  width: min(100% - 20px, 63svh, 500px);
+  width: min(100% - 20px, 63svh, 100svh - 300px, 500px);
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
@@ -135,4 +137,8 @@
   color: #f4e6ff;
   font: 600 0.88rem var(--font-sans);
   box-shadow: 0 3px #181330;
+}
+@media (max-height: 540px) {
+  .chess-board { width: min(100% - 20px, 100svh - 148px); }
+  .chess-stage { gap: 20px; }
 }

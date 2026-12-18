@@ -1,120 +1,169 @@
+import { memo } from 'react';
+import { MailCheck, Timer, Zap } from 'lucide-react';
 import type { GameProps } from '../types/game';
+import { miniatures } from '../components/Miniatures';
 import { Arena, usePlay } from './Arena';
+import { PostalValley } from './art/PostalValley';
 import { range } from './engine';
-import { rules } from './rules/MessageMatch';
+import { rules, speedBonus } from './rules/MessageMatch';
 import './MessageMatch.css';
-export function Courier() {
+
+const seals = [
+  { name: 'diamond', color: '#cd344e', light: '#ff8b6b', shape: 'M0 -12 10 0 0 12 -10 0Z' },
+  { name: 'triangle', color: '#285fc5', light: '#6dcaff', shape: 'M0 -11 11 9H-11Z' },
+  { name: 'circle', color: '#007963', light: '#49dcb9', shape: 'M0 -10a10 10 0 1 0 .01 0' },
+  { name: 'cross', color: '#8238ae', light: '#da8aff', shape: 'M-4 -11H4V-4H11V4H4V11H-4V4H-11V-4H-4Z' },
+];
+const x = (i: number) => 15 + (i % 3) * 35;
+const y = (i: number) => 15 + Math.floor(i / 3) * 35;
+type Route = ReturnType<typeof rules.init>;
+
+function Seal({ id }: { id: number }) {
+  const ink = seals[id];
   return (
-    <svg viewBox="0 0 110 100">
-      <path
-        fill="#68394a"
-        d="M27 48L6 51 2 79 18 61 21 94H30L35 71H61L69 96H78L74 60 85 39 100 45 107 35 89 19 80 9 77 23 61 45Z"
-      />
-      <path fill="#bf6a42" d="M22 50L65 44 84 20 106 36 87 33 69 66 22 60Z" />
-      <path d="M27 48L64 44 55 63 27 60 23 74 18 61Z" fill="#ed9151" />
-      <path d="M20 50L6 51 2 79 13 54ZM65 44L77 23 80 9 85 22 80 34Z" fill="#3e2740" />
-      <path d="M65 44L85 22 103 35 84 31 70 53Z" fill="#ffd187" />
-      <path d="M86 23L89 27 85 29 82 25Z" fill="#442646" />
-      <path d="M34 43L61 40 59 57 44 63 31 56Z" fill="#712450" />
-      <path fill="#ff9953" d="M41 18L15 40 53 37Z" />
-      <path fill="#234574" d="M43 18H56L64 43 48 63 40 46Z" />
-      <path fill="#ffcd91" d="M39 10H61L59 20 52 26 43 23Z" />
-      <path fill="#332549" d="M39 11L49 13 46 20 41 22ZM53 16H58V18H53Z" />
-      <path d="M24 33L41 18 42 34Z" fill="#eb5360" />
-      <path d="M53 26L58 40 47 58 42 39Z" fill="#48becc" />
-      <path fill="#3f436b" d="M36 13L49 1 70 13Z" />
-      <path d="M32 12L49 0 55 10Z" fill="#6294d5" />
-      <path d="M21 46L37 47V59L21 58Z" fill="#fff4d8" />
-      <path d="M21 46L29 53 37 47" stroke="#c04a50" strokeWidth="1.5" fill="none" />
-      <path stroke="#fff8d6" fill="none" strokeWidth="3" d="M53 25Q66 48 93 33" />
+    <g>
+      <circle r="18" cy="1.8" fill="#573448" />
+      <circle r="18" fill={ink.color} stroke="#ffdd8f" strokeWidth="2.2" />
+      <path fill={ink.light} d="M-16 0A16 16 0 0 1 15 -6L0 -10Z" />
+      <path fill="#fffbe8" d={ink.shape} />
+    </g>
+  );
+}
+
+function Post({ id, tower }: { id: number; tower: boolean }) {
+  const ink = seals[id];
+  return (
+    <svg viewBox="-50 -50 100 100" aria-hidden="true">
+      {tower ? (
+        <>
+          <path fill="#845062" d="M-37 32V12H37V32L21 39H-21Z" />
+          <path fill="#e19364" d="M-30 -14H30V28L19 33H-19L-30 28Z" />
+          <path fill="#fff0c7" d="M-19 -14H19V33H-19Z" />
+          <path fill="#b36f57" d="M19 -14H30V28L19 33Z" />
+          <path stroke="#6b4151" strokeWidth="4" d="M-25 6V18M25 6V18" />
+          <path stroke="#ffe1a0" strokeWidth="3" d="M-4 -34V-68" />
+          <path fill={ink.color} d="M-3 -68 26 -61 -3 -54Z" />
+          <path fill="#603955" d="M-38 -10V-16L-4 -49 38 -16V-10Z" />
+          <path fill={ink.color} d="M-38 -16 -4 -50 38 -16Z" />
+          <path fill={ink.light} d="M-38 -16 -4 -50 -14 -16Z" />
+          <path fill="#21183c55" d="M-4 -50 38 -16 19 -16Z" />
+          <path stroke="#ffe493" strokeWidth="4" d="M-38 -14H38" />
+          <g transform="translate(0 9) scale(1.03)"><Seal id={id} /></g>
+        </>
+      ) : (
+        <>
+          <path fill="#99504b" d="M-42 -26H42V32H-42Z" />
+          <path fill="#ffd699" d="M-42 -29H42V27H-42Z" />
+          <path fill="#fff1c5" d="M-42 27 0 -5 42 27Z" />
+          <path fill="#cb8052" d="M-42 -26 0 9 42 -26Z" />
+          <path fill="#fff9df" d="M-42 -29 0 3 42 -29Z" />
+          <g transform="translate(0 3)"><Seal id={id} /></g>
+        </>
+      )}
     </svg>
   );
 }
-const marks = ['◆', '▲', '●', '✚'],
-  inks = ['#b0384e', '#3257af', '#267058', '#8846ac'];
-const x = (i: number) => 15 + (i % 3) * 35,
-  y = (i: number) => 15 + Math.floor(i / 3) * 35;
+
+function Roads({ node, edges, energy }: Pick<Route, 'node' | 'edges'> & { energy: number }) {
+  return (
+    <svg className="post-roads" viewBox="0 0 500 500" aria-hidden="true">
+      {edges.map(([a, b, cost]) => {
+        const lit = (a === node || b === node) && energy >= cost;
+        const d = `M${5 * x(a)} ${5 * y(a)}L${5 * x(b)} ${5 * y(b)}`;
+        return (
+          <g key={a + '-' + b}>
+            <path d={d} stroke="#4b604f99" strokeWidth="18" />
+            <path d={d} stroke={lit ? '#ffdf77' : '#e0c490'} strokeWidth="13" />
+            <path d={d} stroke={lit ? '#ffffca' : '#ffebc4'} strokeWidth="6" strokeDasharray="9 4" />
+            <g transform={`translate(${2.5 * (x(a) + x(b))} ${2.5 * (y(a) + y(b))})`}>
+              <circle r="17" fill={lit ? '#fff0a7' : '#173a46'} stroke={lit ? '#994d31' : '#ffe6ac'} strokeWidth="2" />
+              <text y="8" textAnchor="middle" fontSize="23" fontWeight="700" fill={lit ? '#773521' : '#fff8dd'}>{cost}</text>
+            </g>
+          </g>
+        );
+      })}
+    </svg>
+  );
+}
+
+const RouteBoard = memo(function RouteBoard({
+  node, posts, edges, priority, mail, solved, budget, spent, send,
+}: Route & { send: (i: number) => void }) {
+  const energy = solved ? 0 : budget - spent;
+  const here = posts.indexOf(node);
+  const occupied = here >= 0 && mail[here >> 1] < (here % 2 ? 2 : 1);
+  return (
+    <div className="post-map">
+      <PostalValley east={edges.some(([a, b]) => a === 4 && b === 8)} />
+      <Roads node={node} edges={edges} energy={energy} />
+      {range(9).map((i) => {
+        const index = posts.indexOf(i);
+        const id = index >> 1;
+        const tower = index % 2 === 1;
+        const filled = index >= 0 && mail[id] < (tower ? 2 : 1);
+        const road = edges.find(([a, b]) => (a === i && b === node) || (b === i && a === node));
+        const star = filled && priority === id;
+        return (
+          <button
+            key={i}
+            style={{ left: x(i) + '%', top: y(i) + '%' }}
+            disabled={!road || road[2] > energy}
+            className={filled ? (tower ? 'castle' : 'letter') : 'waypoint'}
+            data-here={node === i}
+            data-ready={tower && mail[id] === 1}
+            onClick={() => send(i)}
+            aria-label={`Post ${i + 1} ${star ? 'priority ' : ''}${filled ? seals[id].name + (tower ? ' tower' : ' letter') : 'waypoint'}${road ? ' costs ' + road[2] : ''}`}
+          >
+            {filled && <Post id={id} tower={tower} />}
+            {star && <b>★</b>}
+          </button>
+        );
+      })}
+      <div className="rider" data-share={occupied} style={{ left: x(node) + '%', top: y(node) + '%' }}>
+        <svg viewBox="-55 -98 110 106" aria-hidden="true">{miniatures['stray-dispatch']}</svg>
+      </div>
+    </div>
+  );
+  // Every ride replaces the mail array, even when only the rider changes posts.
+}, (prev, next) => prev.mail === next.mail);
+
 export function MessageMatch(props: GameProps) {
   const { s, run, send } = usePlay(props, rules);
+  const carried = range(s.mail.length).filter((i) => s.mail[i] === 1);
+  const delivered = s.mail.filter((status) => status === 2).length;
+  const speed = s.solved && delivered < s.mail.length ? 0 : speedBonus(s.solved ? run.flashAt - run.since : run.elapsed);
   return (
     <Arena
       run={run}
       theme="mail-route"
-      status={'Map ' + (run.round + 1) + '/4 · ' + (s.budget - s.spent) + ' energy'}
+      status={
+        <span className="mail-stats">
+          <span>Map {run.round + 1}/4</span>
+          <span><Zap size={15} fill="currentColor" /> {s.budget - s.spent} energy</span>
+          <span><Timer size={15} /> +{speed} speed</span>
+        </span>
+      }
       prompt={
-        <>
-          Satchel ·{' '}
-          {s.mail.some((m) => m === 1) ? marks.filter((_, i) => s.mail[i] === 1).join(' ') : 'empty'}
-          <small>Stone 1　 Dirt 2　 Rough 3</small>
-        </>
+        <div className="dispatch">
+          <span>Satchel {carried.length}/{s.capacity}</span>
+          <div className="mail-slots">
+            {range(s.capacity).map((slot) => (
+              <svg key={slot} viewBox="-22 -22 44 44" role="img" aria-label={slot < carried.length ? seals[carried[slot]].name : 'Empty slot'}>
+                {slot < carried.length && <Seal id={carried[slot]} />}
+              </svg>
+            ))}
+          </div>
+          <span><MailCheck size={18} /> {delivered}/{s.mail.length} delivered</span>
+        </div>
       }
     >
-      <div className="post-map">
-        <svg viewBox="0 0 100 100">
-          {s.edges.map(([a, b, c]) => (
-            <g key={a + '-' + b}>
-              <path
-                d={`M${x(a)} ${y(a)}L${x(b)} ${y(b)}`}
-                stroke={['', '#ffedc8', '#ad7447', '#35674a'][c]}
-                strokeWidth="3"
-                strokeDasharray={c === 1 ? '2.5 .3' : c === 2 ? 'none' : '2 1'}
-              />
-              <g transform={`translate(${(x(a) + x(b)) / 2} ${(y(a) + y(b)) / 2})`}>
-                <circle r="3.6" fill="#244559" />
-                <text y="1.8" textAnchor="middle" fontSize="5" fill="white">
-                  {c}
-                </text>
-              </g>
-            </g>
-          ))}
-        </svg>
-        {range(9).map((i) => {
-          const index = s.posts.indexOf(i),
-            id = index >> 1,
-            tower = index % 2 === 1,
-            filled = index >= 0 && s.mail[id] < (tower ? 2 : 1),
-            road = s.edges.find(([a, b]) => (a === i && b === s.node) || (b === i && a === s.node));
-          return (
-            <button
-              key={i}
-              style={{ left: x(i) + '%', top: y(i) + '%', color: inks[id] }}
-              disabled={!road}
-              className={filled ? (tower ? 'castle' : 'letter') : ''}
-              onClick={() => send(i)}
-              aria-label={
-                'Post ' +
-                (i + 1) +
-                (filled ? (tower ? ' tower ' : ' letter ') + marks[id] : '') +
-                (road ? ' costs ' + road[2] : '')
-              }
-            >
-              {filled && tower && (
-                <svg className="turret" viewBox="0 0 100 50" aria-hidden="true">
-                  <path fill="currentColor" d="M0 48L15 13 30 43 50 1 70 43 85 13 100 48Z" />
-                  <path fill="#fff6" d="M0 48L15 13V48ZM27 48L50 1V48ZM70 48L85 13V48Z" />
-                  <path fill="#ffdc88" d="M0 45H100V50H0Z" />
-                </svg>
-              )}
-              {filled ? <span>{marks[id]}</span> : s.node !== i ? '·' : ''}
-              {filled && s.priority === id && <b>★</b>}
-            </button>
-          );
-        })}
-        <div
-          className="rider"
-          style={{
-            left: x(s.node) + (s.posts.indexOf(s.node) % 2 === 1 ? (x(s.node) > 50 ? -10 : 10) : 0) + '%',
-            top: y(s.node) + '%',
-          }}
-        >
-          <Courier />
-        </div>
-      </div>
-      <div className="tools">
-        <button disabled={!s.history.length} onClick={() => send('undo')}>
-          Undo
-        </button>
-        <button onClick={() => send('reset')}>Reset</button>
+      <RouteBoard {...s} send={send} />
+      <div className="mail-tip">
+        {carried.length === s.capacity
+          ? 'Satchel full · Deliver before collecting more'
+          : s.priority >= 0 && s.mail[s.priority] !== 2
+            ? '★ Deliver the starred letter early for extra points'
+            : 'Tap a glowing post · Roads cost the energy shown'}
       </div>
     </Arena>
   );

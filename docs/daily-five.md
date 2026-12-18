@@ -8,6 +8,10 @@ The Central rotation uses a new `YYYY-MM-DD@central` key for the stored lineup, 
 
 Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
 
+## Edition 7.1
+
+Message Match now uses a tier-based satchel, irreversible moves and a speed bonus. Each map lasts until delivery or until the rider cannot afford another road. Older unfinished Message Match attempts restart on the published map. Completed scores and compatible checkpoints in other games remain valid.
+
 ## Edition 4.1
 
 Jester’s Gambit moves all pieces together. Following a guard into a vacated square is safe. A head-on swap captures halfway through the 480 ms step, and a shared landing captures at the end. Playback, the court solver and server replay use the same collision test. Each seeded court blocks both routes along the perimeter. Generation verifies that no route avoids all patrols and that a timed escape exists.

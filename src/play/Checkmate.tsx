@@ -170,7 +170,7 @@ export function Checkmate(props: GameProps) {
       theme="checkmate"
       accent="#d4b3ff"
       status={`Puzzle ${run.round + 1}/${puzzleCount} · Misses ${s.errors}/${maxMisses}`}
-      prompt={null}
+      prompt={`Checkmate in ${s.puzzle.mateIn}`}
     >
       <div className="chess-stage">
         <div className="chess-board" role="grid" aria-label="Chess puzzle board">

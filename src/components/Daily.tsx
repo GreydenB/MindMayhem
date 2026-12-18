@@ -2,7 +2,7 @@ import { ResultCard } from './ResultCard';
 import { useState, useRef, useEffect, type ComponentType } from 'react';
 import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'lucide-react';
 import { guestAttempt, withGuestProgress } from './guestDaily';
-import type { GameProps, GameSessionOutput } from '../types/game';
+import type { GameProps, GameSessionOutput, UserProgress } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
 import { dailyZone, editionKey, type Day, type Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
@@ -13,13 +13,12 @@ import { hasSeenTutorial } from '../engine/storage';
 import './Daily.css';
 
 type Props = {
-  username: string | null;
+  progress: UserProgress;
   back: () => void;
   signIn: (name: string) => Promise<void>;
   sound: boolean;
   toggleSound: () => void;
   games: Record<string, ComponentType<GameProps>>;
-  gameTiers: Record<string, number>;
 };
 type Active = { id: string; challenge: Replay; flush: (result?: GameSessionOutput) => Promise<void> };
 class Conflict extends Error {}
@@ -49,7 +48,8 @@ function time(left: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-export function Daily({ username, back, signIn, games, gameTiers, sound, toggleSound }: Props) {
+export function Daily({ progress, back, signIn, games, sound, toggleSound }: Props) {
+  const { username, gameTiers } = progress;
   const [day, setDay] = useState<Day>(),
     [selected, select] = useState<string>(),
     [active, play] = useState<Active>();
@@ -329,7 +329,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
       />
     );
   }
-  const seen = game && hasSeenTutorial(username, game.id);
+  const seen = game && (slot?.started || hasSeenTutorial(progress, game.id));
   return (
     <main className="five">
       <header>
@@ -367,6 +367,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
             {CATEGORY_MAP[slot.category].name} · Daily Tier {slot.level} · {game.durationLabel}
           </small>
           <h1>{game.title}</h1>
+          <h2>How to play</h2>
           <ol>
             {game.howToPlay.map((step) => (
               <li key={step}>{step}</li>
@@ -381,7 +382,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
             <button
               className="btn btn-primary"
               disabled={busy}
-              onClick={() => (slot.started || seen ? begin(slot) : setShowTutorial(true))}
+              onClick={() => (seen ? begin(slot) : setShowTutorial(true))}
             >
               {slot.started
                 ? 'Resume attempt'
@@ -391,7 +392,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
                     ? 'Start official attempt'
                     : 'Start guest attempt'}
             </button>
-            {(seen || slot.started) && (
+            {seen && (
               <button className="btn btn-secondary" disabled={busy} onClick={() => setShowTutorial(true)}>
                 <BookOpen size={15} /> Replay Tutorial
               </button>
