@@ -142,6 +142,25 @@ const symbols: Record<string, ReactNode> = {
   expedition: mount(<Tent/>),
   stormwatch: mount(<Observatory/>),
   wildframe: mount(<FieldCamera />),
+  parallax: mount(
+    <svg viewBox="-50 -3 100 102">
+      <path fill="#763a42" d="M-22 86L-13 34H15L23 86 9 92H-10Z" />
+      <path fill="#ffdc9c" d="M-21 79L-12 31H14L21 79 10 85H-10Z" />
+      <path fill={ivory} d="M-10 85L-6 32H7L10 85Z" />
+      <path fill="#cc7e5e" d="M10 85L7 32H14L21 79Z" />
+      <path fill="#bd3541" d="M-21 32L-16 22 0 10 17 22 22 32 8 37H-8Z" />
+      <path fill={coral} d="M-21 32L-16 22 0 10 -8 37Z" />
+      <path fill="#542949" d="M-6 92V79A6 6 0 0 1 6 79V92M-15 67V59L-10 58V68M11 68V58L16 57V66Z" />
+      {[0, 1, 2, 3].map((i) => (
+        <g key={i} transform={`translate(0 46) rotate(${i * 90 + 32})`}>
+          <path fill="#723843" d="M-2 0V-44H13L9 -12H2V0Z"/>
+          <path fill="#fff5be" d="M2 -42H10L9 -31H2ZM2 -29H9L7 -15H2Z"/>
+        </g>
+      ))}
+      <circle cy="46" r="8" fill="#56334a" />
+      <Jewel y={46} color={gold} />
+    </svg>
+  ),
   kiln: mount(<Vessel kind={2}/>),
   checkmate: mount(<ChessPiece piece="K" />),
   'snap-twin': mount(<Gem id={5} />),
@@ -322,6 +341,7 @@ const palette: Record<string, number> = {
   expedition: 5,
   stormwatch: 2,
   wildframe: 3,
+  parallax: 3,
   kiln: 1,
   'snap-twin': 2,
   'shadow-trail': 6,

@@ -8,6 +8,7 @@ export type Slot = { category: CognitiveCategory; id: string; level: number; see
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
 // Each entry marks the last rule change that invalidated earlier input logs.
 const minimumRules: Record<string, number> = {
+  parallax: 6,
   kiln: 6,
   stormwatch: 6,
   wildframe: 6,
@@ -32,6 +33,7 @@ export function canReplay(m: Manifest, game: string) {
 }
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
 export const scale: Record<string, [number, number, number]> = {
+  parallax: [1, 9, 1000],
   kiln: [1, 8, 1000],
   stormwatch: [1, 9, 1000],
   wildframe: [1, 8, 1000],

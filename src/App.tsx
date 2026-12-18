@@ -70,6 +70,7 @@ import { FlightControl } from './play/FlightControl';
 import { BeaconRush } from './play/BeaconRush';
 import { Wired } from './play/Wired';
 
+import { Parallax } from './play/Parallax';
 import { Kiln } from './play/Kiln';
 import { Wildframe } from './play/Wildframe';
 import { Stormwatch } from './play/Stormwatch';
@@ -83,6 +84,7 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'pirates-journey': Jester,
   reasonable: RuneForge,
   checkmate: Checkmate,
+  parallax: Parallax,
   kiln: Kiln,
   stormwatch: Stormwatch,
   wildframe: Wildframe,

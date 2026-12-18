@@ -1,224 +1,429 @@
-import { memo, useId } from 'react';
+import { memo } from 'react';
+import { brass, carve } from './carve';
 import { range } from '../engine';
 
-// Each profile is the outline of the clay from lip to foot, in wheel coordinates.
-const forms: [number, number, number, string][] = [
-  [44, 27, 58, 'M-44 27Q-42 66 -14 76L-16 81Q0 87 16 81L14 76Q42 66 44 27Z'],
-  [20, 11, 58, 'M-20 11L-32 9L-21 20Q-9 30 -26 44Q-40 61 -18 85Q0 92 18 85Q39 59 24 43Q9 27 20 11Z'],
-  [19, 9, 55, 'M-19 9C-8 22 -11 29 -26 39Q-41 51 -18 85Q0 91 18 85Q41 51 26 39C11 29 8 22 19 9Z'],
-  [14, 12, 52, 'M-14 12L-13 17C-63 32 -37 79 -16 84Q0 90 16 84C37 79 63 32 13 17L14 12Z'],
-  [11, 9, 62, 'M-11 9L-8 29C-7 41 -39 48 -22 84Q0 91 22 84C39 48 7 41 8 29L11 9Z'],
-  [23, 15, 49, 'M-23 15L-18 24Q-44 33 -25 61L-14 77L-19 85Q0 90 19 85L14 77L25 61Q44 33 18 24L23 15Z'],
-  [10, 15, 60, 'M-10 15C1 39 -35 45 -32 64Q-31 85 -13 86H13Q31 85 32 64C35 45 -1 39 10 15Z'],
-  [32, 26, 53, 'M-32 26L-28 62Q-27 71 -16 76V80Q0 85 16 80V76Q27 71 28 62L32 26Z'],
-  [
-    10,
-    8,
-    62,
-    'M-10 8Q-6 15 -14 20Q-25 29 -14 39C-53 58 -27 88 -14 86H14C27 88 53 58 14 39Q25 29 14 20Q6 15 10 8Z',
-  ],
-  [35, 17, 39, 'M-35 17Q-34 50 -8 58L-5 74L-25 81V85Q0 90 25 85V81L5 74L8 58Q34 50 35 17Z'],
-  [13, 10, 54, 'M-13 10L-9 24Q-44 33 -31 70L-18 86H18L31 70Q44 33 9 24L13 10Z'],
-  [33, 20, 54, 'M-33 20L-29 28Q-44 34 -33 77L-25 85Q0 90 25 85L33 77Q44 34 29 28L33 20Z'],
-];
-// Pearl, glaze, pigment in the recesses, slip, painted motif.
-const pigments = [
-  ['#dafff7', '#32c4b3', '#104256', '#163762', '#fff4b4'],
-  ['#fff9ef', '#ffd4a6', '#a2524b', '#a93a41', '#ffe7a6'],
-  ['#fcfffe', '#f4edd2', '#917a90', '#284599', '#fff1bf'],
-  ['#ffede6', '#f87270', '#761f4e', '#fff0cb', '#ac3357'],
-  ['#ffefcd', '#ffa328', '#93284b', '#9d3054', '#ffe17e'],
-  ['#c9efff', '#346abc', '#161749', '#eff7f8', '#3878b5'],
-  ['#f7ffd7', '#95bf54', '#23575c', '#fbeca9', '#3b7765'],
-  ['#ffefe2', '#ef858f', '#88234f', '#412e6b', '#ffdb91'],
-  ['#fceaff', '#ac72d8', '#372762', '#fff2b7', '#733e76'],
-  ['#ffeab9', '#e36632', '#632048', '#2b304e', '#ffbd59'],
-  ['#abfff3', '#189a94', '#162956', '#fff1d5', '#217e89'],
-  ['#fffcc9', '#eecc89', '#98565a', '#425c94', '#fff8d3'],
-];
+const { sweep, face, line } = carve(0, 0.24, 46);
+const paints = [
+  ['#d2fff7', '#81fce4', '#2ec7c0', '#1a8099', '#28436c'],
+  ['#fff2cd', '#ffc29a', '#ff766c', '#cb335a', '#791f52'],
+  ['#ffedff', '#e1bbff', '#aa8afa', '#6e52c8', '#46337c'],
+  ['#fffbd3', '#ffde87', '#ffa945', '#e56342', '#9f3857'],
+  ['#d7faff', '#81dafa', '#457de1', '#3847aa', '#302765'],
+  ['#f3fff0', '#a7f8b2', '#46c88f', '#188476', '#274863'],
+] as const;
 
+type Profile = [height: number, radius: number][];
+// Each profile has a short cylindrical setting at its widest point.
+// The enamel and metalwork follow the same facets as the clay.
+const profiles: Profile[] = [
+  [
+    [35, 40],
+    [41, 41],
+    [53, 39],
+    [59, 39],
+    [73, 29],
+    [82, 17],
+  ],
+  [
+    [12, 18],
+    [24, 14],
+    [34, 17],
+    [46, 27],
+    [52, 27],
+    [67, 25],
+    [82, 16],
+  ],
+  [
+    [10, 20],
+    [24, 12],
+    [30, 13],
+    [44, 33],
+    [50, 33],
+    [68, 27],
+    [82, 15],
+  ],
+  [
+    [18, 20],
+    [25, 19],
+    [32, 32],
+    [46, 40],
+    [52, 40],
+    [70, 33],
+    [82, 19],
+  ],
+  [
+    [8, 14],
+    [17, 10],
+    [38, 12],
+    [54, 28],
+    [60, 28],
+    [72, 25],
+    [82, 16],
+  ],
+  [
+    [20, 23],
+    [25, 22],
+    [32, 34],
+    [41, 33],
+    [47, 33],
+    [68, 24],
+    [82, 15],
+  ],
+  [
+    [16, 14],
+    [24, 11],
+    [38, 14],
+    [52, 30],
+    [58, 30],
+    [72, 23],
+    [82, 13],
+  ],
+  [
+    [30, 32],
+    [36, 32],
+    [49, 30],
+    [55, 30],
+    [72, 19],
+    [78, 15],
+    [82, 14],
+  ],
+  [
+    [9, 11],
+    [18, 15],
+    [28, 18],
+    [39, 13],
+    [52, 30],
+    [58, 30],
+    [71, 25],
+    [82, 14],
+  ],
+  [
+    [14, 35],
+    [22, 34],
+    [33, 32],
+    [39, 32],
+    [48, 25],
+    [58, 7],
+    [74, 7],
+    [82, 19],
+  ],
+  [
+    [9, 13],
+    [23, 11],
+    [29, 13],
+    [41, 31],
+    [50, 35],
+    [56, 35],
+    [73, 26],
+    [82, 15],
+  ],
+  [
+    [25, 32],
+    [34, 28],
+    [42, 36],
+    [48, 36],
+    [70, 33],
+    [82, 24],
+  ],
+];
+type Point = [number, number, number];
+const ring = ([y, r]: number[]): Point => [y, r, r];
 export const Vessel = memo(function Vessel({ kind }: { kind: number }) {
-  const id = useId();
-  const ref = (name: string) => 'url(#' + id + name + ')';
-  const [lip, y, band, profile] = forms[kind];
-  const [shimmer, hue, deep, slip, paint] = pigments[kind];
-  const handle = kind === 1 ? 'M16 22C55 0 47 54 25 57' : 'M28 34C53 20 51 58 25 62';
+  const profile = profiles[kind],
+    glaze = paints[kind % paints.length];
+  const [lip, mouth] = profile[0];
+  const band = profile.findIndex(([y, r], i) => profile[i + 1]?.[1] === r && profile[i + 1][0] === y + 6);
+  const [level, radius] = profile[band];
+  const centre = level + 3;
+  const foot = profile.at(-1)![1];
+  const inset = paints[(kind + (kind >= 6 ? 3 : 2)) % paints.length];
+  const capped = kind === 5;
+  const handle = kind === 1 || kind === 7;
+  const onRim = (angle: number, y: number, r = radius): Point => [
+    r * Math.sin(angle),
+    y,
+    r * Math.cos(angle),
+  ];
+  const side = Math.PI / 6;
   return (
-    <svg className="vessel" viewBox="-51 0 102 97" aria-hidden="true">
-      <defs>
-        <linearGradient id={id + 'body'}>
-          <stop stopColor={deep} />
-          <stop offset=".12" stopColor={hue} />
-          <stop offset=".3" stopColor={shimmer} />
-          <stop offset=".54" stopColor={hue} />
-          <stop offset=".93" stopColor={deep} />
-          <stop offset="1" stopColor={hue} />
-        </linearGradient>
-        <linearGradient id={id + 'gold'}>
-          <stop stopColor="#be6039" />
-          <stop offset=".26" stopColor="#fff9ca" />
-          <stop offset=".43" stopColor="#ffcb57" />
-          <stop offset=".77" stopColor="#ba6431" />
-          <stop offset="1" stopColor="#ffe58b" />
-        </linearGradient>
-        <linearGradient id={id + 'lip'} x2=".2" y2="1">
-          <stop stopColor={deep} />
-          <stop offset=".67" stopColor={hue} />
-          <stop offset="1" stopColor={shimmer} />
-        </linearGradient>
-        <radialGradient id={id + 'shine'} cx=".32" cy=".26" r=".76">
-          <stop stopColor="#fffbe9" stopOpacity=".65" />
-          <stop offset=".4" stopColor="#fff9f1" stopOpacity="0" />
-          <stop offset=".88" stopColor="#281134" stopOpacity=".42" />
-          <stop offset="1" stopColor="#fff1ac" stopOpacity=".14" />
-        </radialGradient>
-        <clipPath id={id + 'cut'}>
-          <path d={profile} />
-        </clipPath>
-        <pattern id={id + 'flecks'} width="17" height="15" patternUnits="userSpaceOnUse">
-          <path fill="#2e0e28" opacity=".35" d="M1 2h.8v.9H1zM9 8h1v1H9zM4 13h.7v.7H4z" />
-          <path fill="#fff5c9" d="M3 6h.8v.8H3zM14 4h.7v1H14zM13 11h1v1H13z" />
-        </pattern>
-      </defs>
-      <ellipse cy="87" rx="32" ry="5" fill="#240d2980" />
-      {(kind === 1 || kind === 7) && (
-        <g fill="none">
-          <path d={handle} stroke={deep} strokeWidth="7" />
-          <path d={handle} stroke={ref('body')} strokeWidth="5" />
-          <path d={handle} stroke="#ffe298" strokeWidth="1.2" />
-        </g>
-      )}
-      <path fill={ref('body')} d={profile} />
-      <g clipPath={ref('cut')}>
-        <path d={'M-48 ' + (band - 18) + 'q48 12 96 0v21q-48 15 -96 0Z'} fill={slip} />
-        <g stroke={ref('gold')} strokeWidth="1.7" fill="none">
-          {[-20, -17, 4, 7].map((t) => (
-            <path key={t} d={'M-48 ' + (band + t) + 'q48 13 96 0'} />
+    <svg className="vessel" viewBox="-51 -3 102 101" aria-hidden="true">
+      <ellipse cy="88" rx={foot + 9} ry="6" fill="#250e434d" />
+      <g transform={handle ? 'translate(-5 0)' : undefined}>
+        {handle && (
+          <g fill="none" strokeLinejoin="bevel">
+            <path stroke={glaze[4]} strokeWidth="9" d="M10 34L33 25 46 33 43 51 17 64" />
+            <path stroke={glaze[2]} strokeWidth="6" d="M10 31L33 23 46 31 43 49 17 62" />
+            <path stroke={brass[1]} strokeWidth="2" d="M10 31L33 23 46 31 43 49 17 62" />
+            <path fill={brass[2]} d="M41 34L51 37 49 44 40 42Z" />
+          </g>
+        )}
+        {kind === 5 &&
+          [-1, 1].map((side) => (
+            <g key={side} transform={`scale(${side} 1)`}>
+              <path fill="none" stroke={brass[3]} strokeWidth="6" d="M21 33L34 24 42 31 38 46 27 52" />
+              <path fill="none" stroke={brass[1]} strokeWidth="3" d="M21 31L34 22 42 29 38 44 27 50" />
+            </g>
           ))}
-          <path d="M-38 76Q0 88 38 76" />
-        </g>
+        {sweep(
+          [
+            [78, foot - 2],
+            [84, foot + 4],
+            [88, foot + 4],
+          ].map(ring),
+          brass,
+          12,
+        )}
+        {sweep(profile.map(ring), glaze, 12)}
+        {kind === 1 && (
+          <g>
+            <path d="M-33 7L-12 11 -9 29 -19 26Z" fill={glaze[3]} />
+            <path d="M-33 7L-9 14 -19 26Z" fill={glaze[1]} />
+            <path d="M-34 5L-12 8 -10 15 -33 10Z" fill={brass[1]} />
+          </g>
+        )}
+        {kind !== 9 &&
+          range(6).map((i) => {
+            const a = (i - 2.5) * side;
+            // Gold chains and hanging enamel petals wrap the lower facets.
+            const drape = (offset: number, f: number): Point => {
+              const [bottom, r] = profile[band + 2];
+              return onRim(a + offset, level + 6 + (bottom - level - 6) * f, radius + (r - radius) * f);
+            };
+            const short = kind % 2 === 0;
+            return (
+              <g key={i}>
+                {line(
+                  brass[1],
+                  0.65,
+                  drape(-0.25, 0.05),
+                  drape(-0.12, 0.26),
+                  drape(0, 0.32),
+                  drape(0.12, 0.26),
+                  drape(0.25, 0.05),
+                )}
+                {face(
+                  brass[0],
+                  drape(0, 0.26),
+                  drape(0.076, 0.46),
+                  drape(0, short ? 0.73 : 0.94),
+                  drape(-0.076, 0.46),
+                )}
+                {face(brass[2], drape(0, 0.26), drape(0.076, 0.46), drape(0, short ? 0.73 : 0.94))}
+              </g>
+            );
+          })}
         {range(7).map((i) => {
-          const k = i - 3;
+          const a = (i - 3) * side,
+            left = a - side / 2,
+            right = a + side / 2;
+          const point = (t: number, y: number) => onRim(t, centre + y, radius + 0.25);
+          const w = i === 3 ? 6.7 : 3.9,
+            h = i === 3 ? 10 : 6;
+          const gem = (x: number, y: number): Point => onRim(a + x / radius, centre + y, radius + 0.6);
           return (
-            <g
-              key={i}
-              fill={paint}
-              transform={
-                'translate(' +
-                Math.sin(k * 0.43) * 34 +
-                ' ' +
-                (band - 0.8 - k * k * 0.58) +
-                ') scale(' +
-                Math.cos(k * 0.43) +
-                ' 1)'
-              }
-            >
-              {kind % 4 === 0 ? (
-                <path d="M-8 4Q0 -13 8 4Q0 -5 -8 4M-8 7Q0 -6 8 7Q0 1 -8 7M0 -9L2 -7 0 -5 -2 -7Z" />
-              ) : kind % 4 === 1 ? (
-                <path d="M0 9L-6 -3 -1 0 0 -9 2 0 7 -4Z" />
-              ) : kind % 4 === 2 ? (
-                <>
-                  {[0, 60, 120, 180, 240, 300].map((a) => (
-                    <path key={a} transform={'rotate(' + a + ')'} d="M0 -1Q-5 -5 0 -8Q5 -5 0 -1" />
-                  ))}
-                </>
-              ) : (
-                <path d="M-7 0L0 -9 7 0 0 9ZM-3 0L0 5 3 0 0 -5Z" fillRule="evenodd" />
+            <g key={i}>
+              {face(
+                brass[i < 3 ? 1 : i === 3 ? 2 : 3],
+                point(left, -3),
+                point(right, -3),
+                point(right, 3),
+                point(left, 3),
               )}
-              <circle r="1.8" fill="#ffb447" />
+              {line(brass[0], 0.9, point(left, -2.8), point(right, -2.8))}
+              {line(brass[4], 0.9, point(left, 1.4), point(right, 1.4))}
+              {face(brass[1], gem(0, -h - 1), gem(w + 1, 0), gem(0, h + 1), gem(-w - 1, 0))}
+              {face(inset[3], gem(0, -h + 1), gem(w - 1, 0), gem(0, h - 1), gem(-w + 1, 0))}
+              {face(inset[1], gem(0, -h + 1), gem(w - 1, 0), gem(-w + 1, 0))}
+              {face(inset[0], gem(0, -h + 1), gem(0, 0), gem(-w + 1, 0))}
+              {face(inset[2], gem(0, 0), gem(0, h - 1), gem(-w + 1, 0))}
+              {i < 6 && line(brass[0], 1.4, point(right, -1), point(right, 1))}
             </g>
           );
         })}
-        <path d={profile} fill={ref('flecks')} opacity=".62" />
-        <path d={profile} fill={ref('shine')} />
+        {sweep(
+          [
+            [lip - 2, mouth + 2],
+            [lip + 2, mouth + 2],
+            [lip + 4, mouth - 0.4],
+          ].map(ring),
+          brass,
+          12,
+        )}
+        {capped ? (
+          <>
+            {sweep(
+              [
+                [lip - 9, mouth * 0.41],
+                [lip - 4, mouth],
+                [lip - 2, mouth],
+              ].map(ring),
+              glaze,
+              12,
+            )}
+            {sweep(
+              [
+                [lip - 18, 1],
+                [lip - 13, 6],
+                [lip - 8, 3],
+              ].map(ring),
+              brass,
+              7,
+            )}
+          </>
+        ) : (
+          <>
+            <ellipse cy={lip - 2 + (46 - lip) * 0.029} rx={mouth - 2} ry={mouth * 0.2} fill={glaze[4]} />
+            <ellipse
+              cy={lip - 2 + (46 - lip) * 0.029 + mouth * 0.08}
+              rx={mouth * 0.71}
+              ry={mouth * 0.1}
+              fill={glaze[3]}
+            />
+          </>
+        )}
+        {[1, 2, 4, 6, 8, 10].includes(kind) &&
+          sweep(
+            [
+              [profile[1][0] - 1, profile[1][1] + 0.8],
+              [profile[1][0] + 1, profile[1][1] + 0.9],
+            ].map(ring),
+            brass,
+            12,
+          )}
+        {kind === 9 &&
+          sweep(
+            [
+              [62, 7],
+              [66, 12],
+              [70, 7],
+            ].map(ring),
+            brass,
+            10,
+          )}
         <path
-          d={
-            'M-12 ' +
-            (y + 1) +
-            'Q-7 ' +
-            (band - 13) +
-            ' -22 ' +
-            (band - 7) +
-            'L-18 ' +
-            (band + 8) +
-            'Q-13 ' +
-            (band - 13) +
-            ' -6 ' +
-            (y + 1) +
-            'Z'
-          }
-          fill="#fff"
-          opacity=".38"
+          fill="#fffdeb"
+          d="M0 -6L1 -1 5 0 1 1 0 6 -1 1 -5 0 -1 -1Z"
+          transform={`translate(${-mouth * 0.62} ${lip + 3 + mouth * 0.14})`}
         />
-        <ellipse
-          cx="-17"
-          cy={band - 12}
-          rx="2.7"
-          ry="4.5"
-          transform={'rotate(32 -17 ' + (band - 12) + ')'}
-          fill="#fffbe3"
-          opacity=".8"
+        <path
+          fill={glaze[0]}
+          d="M0 -5L2 0 0 5 -2 0Z"
+          transform={`translate(${-radius * 0.55} ${level - 3 + radius * 0.18})`}
         />
       </g>
-      <ellipse cy={y} rx={lip + 0.6} ry={lip * 0.2 + 1.3} fill={deep} />
-      <ellipse cy={y - 1} rx={lip} ry={lip * 0.2 + 1} fill={ref('gold')} />
-      <ellipse cy={y - 1.2} rx={lip - 2.5} ry={lip * 0.16} fill={ref('lip')} />
-      <path
-        fill="none"
-        stroke="#fffbe3"
-        strokeLinecap="round"
-        strokeWidth="1.1"
-        d={
-          'M' +
-          -lip * 0.93 +
-          ' ' +
-          y +
-          'q' +
-          lip * 0.25 +
-          ' ' +
-          lip * 0.15 +
-          ' ' +
-          lip * 0.7 +
-          ' ' +
-          lip * 0.17
-        }
-      />
-      {kind === 5 && (
-        <>
-          <path d="M-23 14L-13 7H13L23 14Q0 22 -23 14" fill={ref('body')} />
-          <ellipse cy="6" rx="6" ry="4" fill={ref('gold')} />
-        </>
-      )}
     </svg>
   );
 });
 
-// Warm brick vault and an oak wheel. The piece on display is the last job or
-// the current order under inspection.
-export function Workshop({ kind }: { kind: number }) {
+function Spark({ x, y, size = 1 }: { x: number; y: number; size?: number }) {
   return (
-    <div className="wheel">
-      <svg viewBox="0 0 240 153" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
-        <path fill="#723748" d="M0 0H240V153H0Z" />
-        <path
-          stroke="#5b2e42"
-          strokeWidth="3"
-          d="M0 18H240M0 40H240M0 62H240M0 84H240M32 0V18M210 0V18M16 18V40M222 18V40M43 40V62M230 40V62"
-        />
-        <path fill="#41203c" stroke="#ce6750" strokeWidth="13" d="M25 119V67A95 69 0 0 1 215 67V119Z" />
-        <path fill="#a4413a" d="M29 115V82L51 93 55 64 80 89 90 44 128 75 168 52 179 82 192 69 211 81V115Z" />
-        <g className="kiln-flames">
-          <path fill="#ff9046" d="M36 118L47 80 66 95 95 66 107 95 133 27 161 84 181 69 200 116Z" />
-          <path fill="#ffe192" d="M41 118L71 91 85 103 146 68 166 107 187 90 202 117Z" />
-        </g>
-        <path fill="#bc6445" d="M0 111H240V153H0Z" />
-        <path d="M0 130H240M0 146H240M35 111L0 142M202 111L240 151" stroke="#934938" strokeWidth="2" />
-        <ellipse cx="120" cy="133" rx="88" ry="16" fill="#742f37" />
-        <ellipse cx="120" cy="127" rx="87" ry="15" fill="#f6ba71" />
-        <ellipse cx="120" cy="127" rx="76" ry="12" fill="#d68751" stroke="#ffdc97" />
-      </svg>
-      <Vessel key={kind} kind={kind} />
-    </div>
+    <path
+      transform={`translate(${x} ${y}) scale(${size})`}
+      fill="#fff7b9"
+      d="M0 -9L2 -2 7 0 2 2 0 9 -2 2 -7 0 -2 -2Z"
+    />
   );
 }
+
+const Hearth = memo(function Hearth() {
+  return (
+    <svg
+      className="kiln-hearth"
+      viewBox="0 0 400 300"
+      preserveAspectRatio="xMidYMid slice"
+      aria-hidden="true"
+    >
+      <rect width="400" height="300" fill="#482948" />
+      {range(17).map((i) => (
+        <path key={i} d={`M${i * 25} 0v263`} stroke={i % 2 ? '#713c51' : '#68364d'} strokeWidth="23" />
+      ))}
+      {[-1, 1].map((s) => (
+        <g key={s} transform={`translate(${200 + s * 151} 0)`}>
+          <path
+            d="M-31 204V55Q-29 34 0 16Q29 34 31 55V204Z"
+            fill="#322965"
+            stroke="#ffb861"
+            strokeWidth="4"
+          />
+          <path d="M-29 121L6 71L30 88V204H-29Z" fill="#6655ab" />
+          <path d="M-29 109L6 147L30 113V204H-29Z" fill="#33295e" />
+          <path d="M-39 201H39V214H-39Z" fill="#f2925c" />
+          <path d="M-37 209H37V218H-37Z" fill="#964654" />
+          <path d="M-27 96H28M-27 161H28M1 97V200" stroke="#f1a855" strokeWidth="4" />
+          {s === -1 && <path fill="#ffde8a" d="M-6 38A18 18 0 1 0 15 66A18 18 0 0 1 -6 38Z" />}
+          <Spark x={16} y={55} />
+          <Spark x={-12} y={84} size={0.54} />
+          <Spark x={-19} y={71} size={0.4} />
+        </g>
+      ))}
+      <path
+        d="M72 255V98L109 27 157 0H243L291 27 328 98V255Z"
+        fill="#803750"
+        stroke="#4b2540"
+        strokeWidth="10"
+      />
+      {range(8).map((i) => (
+        <g key={i} transform={'translate(0 ' + i * 33 + ')'}>
+          <path
+            d={i === 0 ? 'M143 15H257' : i === 1 ? 'M115 15H285' : i === 2 ? 'M99 15H301' : 'M76 15H324'}
+            stroke={i % 2 ? '#b4504d' : '#a24853'}
+            strokeWidth="29"
+          />
+          <path d={i % 2 ? 'M156 0V34M249 0V34' : 'M201 0V34'} stroke="#71334c" strokeWidth="4" />
+        </g>
+      ))}
+      <path
+        d="M98 251V133Q98 51 200 17Q302 51 302 133V251"
+        stroke="#ffba65"
+        fill="#421c3d"
+        strokeWidth="15"
+      />
+      <path d="M98 251V133Q98 51 200 17Q302 51 302 133V251" stroke="#fff5a1" fill="none" strokeWidth="2" />
+      <path d="M83 133H115V145H83ZM285 133H317V145H285Z" fill="#ffd37e" />
+      <path d="M87 138L99 129 111 138 99 151ZM289 138L301 129 313 138 301 151Z" fill="#88efdd" />
+      <g className="kiln-flames">
+        <path d="M108 256L113 165 143 194 160 164 199 208 239 174 258 210 285 150 294 256Z" fill="#ff672d" />
+        <path d="M103 256L132 197 169 230 185 189 217 221 269 193 291 256Z" fill="#ffdc62" />
+      </g>
+      <path d="M0 244H400V300H0Z" fill="#bf6356" />
+      <path
+        d="M0 251H400M0 280H400M48 244L16 300M334 244L382 300"
+        fill="none"
+        stroke="#8b4552"
+        strokeWidth="4"
+      />
+      <path d="M61 260L95 238H305L339 260V274L293 293H107L61 274Z" fill="#592b48" />
+      <path d="M61 260L95 238H305L339 260 296 280H104Z" fill="#e3955c" />
+      <ellipse cx="200" cy="258" rx="117" ry="18" fill="#793849" stroke="#ffcc73" strokeWidth="3" />
+      <ellipse cx="200" cy="258" rx="102" ry="14" fill="#5b2944" stroke="#fda563" strokeWidth="1.6" />
+    </svg>
+  );
+});
+
+export const Workshop = memo(function Workshop({
+  kind,
+  firing,
+  finished,
+}: {
+  kind: number;
+  firing: boolean;
+  finished: boolean;
+}) {
+  return (
+    <div className="kiln-studio" data-firing={firing} data-finished={finished}>
+      <Hearth />
+      <Vessel kind={kind} />
+      <svg className="kiln-sparks" viewBox="0 0 400 300" aria-hidden="true">
+        {range(12).map((i) => (
+          <g key={i} style={{ animationDelay: (i % 5) * 0.15 + 's' }}>
+            <Spark
+              x={200 + (i % 2 ? 1 : -1) * (90 + ((i * 27) % 54))}
+              y={42 + ((i * 47) % 193)}
+              size={0.45 + (i % 4) * 0.19}
+            />
+          </g>
+        ))}
+      </svg>
+    </div>
+  );
+});

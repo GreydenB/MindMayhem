@@ -64,7 +64,7 @@ export const CATEGORY_MAP: Record<CognitiveCategory, CategoryMeta> = CATEGORIES.
 );
 
 export const GAMES: GameMeta[] = [
-  // ===================== REASONING (7) =====================
+  // ===================== REASONING (8) =====================
   {
     id: 'breaker-box',
     title: 'Waterworks',
@@ -162,6 +162,23 @@ export const GAMES: GameMeta[] = [
     controls: 'Tap a choice or use Left for Compatible and Right for Incompatible.',
     durationLabel: '3 levels',
     benchmarkScore: 900,
+    implemented: true,
+  },
+  {
+    id: 'parallax',
+    title: 'Parallax',
+    category: 'reasoning',
+    secondary: ['speed'],
+    cognitiveFocus: 'Spatial reasoning, mental rotation, visual perspective-taking & spatial relationships',
+    tagline: 'See a miniature village through a traveler’s eyes.',
+    howToPlay: [
+      'Find the traveler in gold. The arrow shows which way they face.',
+      'Picture the landmark ahead and what sits to either side. Choose the matching street view.',
+      'Follow the camera down to check your answer. Accuracy matters most. From tier 3, faster correct answers earn a growing bonus.',
+    ],
+    controls: 'Choose a view or press 1–4.',
+    durationLabel: '8 views',
+    benchmarkScore: 750,
     implemented: true,
   },
   {
@@ -582,13 +599,13 @@ export const GAMES: GameMeta[] = [
     title: 'Kiln',
     category: 'strategy',
     cognitiveFocus: 'Scheduling & opportunity costs',
-    tagline: 'Time the firings in a hillside pottery studio.',
+    tagline: 'Fire enchanted pottery in a moonlit workshop.',
     howToPlay: [
       'Read the order windows. A two-turn pot started on turn 3 finishes at the end of turn 4.',
-      'Tap a ready order to start firing. It must finish by its deadline. Busy kilns advance automatically.',
+      'Choose an available order to preview its turns, then tap Fire. All occupied turns must fit before or on its deadline.',
       'Wait to save space for a later commission. Earn as much as possible across three working days.',
     ],
-    controls: 'Tap an order to fire it or wait one turn.',
+    controls: 'Select an order, then fire it or wait one turn.',
     durationLabel: '3 days',
     benchmarkScore: 900,
     implemented: true,

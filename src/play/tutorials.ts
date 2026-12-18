@@ -25,12 +25,19 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.preview', 'With the sail fitted, Explore moves you three leagues. Check the food and energy cost, then explore twice.', 300, 'canoe'],
     ['.entry', 'Six leagues down, four to go. Sleep to start day two right away. Rest to recover energy, then explore twice to reach the city.', 800, 'explore', 'explore'],
   ),
+  parallax: demo(
+    ['.parallax-traveler', 'Find the traveler in gold by the fountain. Their arrow points up the street at the windmill.'],
+    ['.parallax-views button:first-child', 'Imagine standing there. The sails should be straight ahead, with the clock tower out of sight to your left. Choose view 1.'],
+    ['.parallax-views .match', 'The green frame shows the match. After every answer you’ll move down to the traveler’s viewpoint.', 400, '0'],
+    ['.parallax-world', 'Follow the path as the camera comes down. The mill gets larger and the fountain disappears behind you.', 1340],
+    ['.parallax-world', 'Here’s the view from the street. In practice, look for bridges, roof colors and trees to tell similar views apart.', 2100],
+  ),
   kiln: demo(
     ['[data-order="2"]', 'This carafe pays 85 coins. It arrives on turn 2 and needs two turns, so you must fire it on turns 2 and 3.'],
     ['[data-order="4"]', 'Look ahead. The pitcher needs turns 3 through 5. The carafe would block it. Can you earn more with smaller orders first?'],
-    ['[data-order="1"]', 'Fire the crock for 60. A one-turn job leaves the kiln free again on turn 2.'],
-    ['[data-order="0"]', 'Now fire the moon jar for 35. Together with the pitcher, that’s 155 coins. The crock and carafe would pay 145.', 500, '1'],
-    ['[data-order="4"]', 'Start the pitcher on turn 3. Busy turns advance automatically. You can also wait for a more valuable order.', 900, '0'],
+    ['[data-order="1"]', 'Select the crock to preview its gold turn, then tap Fire. It pays 60 and leaves the kiln free on turn 2.'],
+    ['[data-order="0"]', 'Select the moon jar and fire it for 35. With the pitcher, that earns 155 coins. The crock and carafe would pay 145.', 500, '1'],
+    ['[data-order="4"]', 'Start the pitcher on turn 3. Orange turns are still firing. They turn green as they finish. Use Wait when you want to save space for a later order.', 900, '0'],
     ['.kiln-summary', 'All remaining orders have closed. This schedule earns the maximum. At higher tiers, you can load two kilns in one turn.', 1300, '4'],
   ),
   stormwatch: demo(

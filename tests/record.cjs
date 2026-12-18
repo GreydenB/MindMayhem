@@ -203,6 +203,33 @@ module.exports = async (sql, setClock) => {
   assert.equal((await (await post({ record: roll })).json()).record.rawScore, album.result.score);
   assert((await (await post({ record: roll })).json()).duplicate);
   assert.equal((await read()).records.length, 409);
+
+  const player = 'testparallax';
+  await read(player);
+  const session = await (await post({ action: 'begin', gameId: 'parallax' }, player)).json();
+  const tour = new Run(registry.parallax, session.seed, session.tier);
+  const photos = [];
+  while (!tour.result) {
+    photos.push([tour.now + 1500, String(tour.state.town.answer)]);
+    tour.action(...photos.at(-1));
+    tour.advance(tour.due);
+  }
+  setClock(Date.now() + tour.now);
+  const journey = {
+    record: {
+      gameId: 'parallax',
+      proof: { seed: session.seed, events: photos, elapsed: tour.now },
+    },
+  };
+  assert.equal((await post(journey, player)).status, 200);
+  assert((await (await post(journey, player)).json()).duplicate);
+  const after = await read(player);
+  assert.equal(after.gameTiers.parallax, 2);
+  assert.equal(after.totalPlays, 1);
+  assert.equal(after.categoryFcr.reasoning, after.overallFcr);
+  assert.equal(after.categoryFcr.speed, after.overallFcr);
+  assert.equal(after.records[0].rawScore, 1000);
+
   console.log(
     'Server FCR replay, forged input rejection, duplicate writes, 407-play migration, preferences and day rollover OK',
   );

@@ -1,225 +1,638 @@
 .strategy-game.pottery {
-  --panel: #713c4a;
-  --ink: #2e1b32;
-  --glow: #ffd08a;
-  width: min(100%, 790px);
-  gap: 10px;
+  --panel: #563451;
+  --ink: #251c3b;
+  --glow: #ffcf7e;
+  --line: #ffd4874d;
+  width: min(100%, 1064px);
+  color: #fff2e5;
+  padding: clamp(10px, 1.5vw, 18px);
+  container-type: inline-size;
+  margin: 4px auto 14px;
+  font-variant-numeric: tabular-nums;
+}
+.pottery header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  padding-inline: 4px;
+}
+.pottery header span {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.pottery header span:last-child {
+  justify-content: end;
+  color: #ffdc91;
+}
+.kiln-turn {
+  min-width: 116px;
+}
+.kiln-turn div {
+  height: 4px;
+  border-radius: 4px;
+  overflow: hidden;
+  background: #150d2c80;
+  margin-top: 5px;
+}
+.kiln-turn i {
+  display: block;
+  height: 100%;
+  background: #ffcf79;
+  transform-origin: left;
+  transform: scaleX(0);
+}
+.kiln-turn [data-running='true'] i {
+  animation: kiln-burn var(--turn-time) linear forwards;
+}
+@keyframes kiln-burn {
+  to {
+    transform: scaleX(1);
+  }
+}
+.kiln-layout {
+  display: grid;
+  grid-template-columns: minmax(280px, 39%) minmax(0, 1fr);
+  gap: 18px;
+}
+.kiln-counter {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  min-width: 0;
 }
 .kiln-studio {
-  display: grid;
-  grid-template-columns: 42% 1fr;
-  overflow: hidden;
-  border-radius: 13px;
-  background: #421e2d;
-  border: 1px solid #ffd19555;
-}
-.wheel {
-  display: grid;
   position: relative;
+  aspect-ratio: 4/3;
+  width: 100%;
+  border-radius: 14px;
+  overflow: hidden;
   isolation: isolate;
-  place-items: center;
-  min-height: 145px;
-  background: #8c4741;
+  border: 1px solid var(--line);
+  background: #442344;
 }
-.wheel > svg {
+.kiln-studio svg {
   position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
 }
-.wheel .vessel {
-  width: 96%;
-  height: 90%;
-  bottom: 8%;
-  filter: drop-shadow(0 4px 5px #28082570);
+.kiln-studio:after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 65%, #ffe998, #ff8e4085 31%, transparent 65%);
+  z-index: -1;
 }
-.kiln-ledger {
+.kiln-hearth {
+  z-index: -2;
+}
+.kiln-flames {
+  transform-origin: 50% 87%;
+  opacity: 0.46;
+  transform: scaleY(0.6);
+}
+.kiln-studio .vessel {
+  width: 88%;
+  height: 96%;
+  inset: auto 6% 5%;
+  filter: drop-shadow(0 5px 6px #35173172);
+}
+.kiln-sparks g {
+  opacity: 0.52;
+}
+.kiln-studio[data-firing='true'] .kiln-flames {
+  opacity: 1;
+  transform: scaleY(1.2);
+}
+.kiln-focus,
+.kiln-summary {
   display: grid;
   align-content: center;
-  gap: 9px;
-  padding: 12px 16px;
-  text-align: left;
-}
-.kiln-ledger > strong {
-  font: 550 1.45em var(--display);
-  color: var(--gold);
-}
-.firing {
-  display: grid;
-  gap: 2px;
-}
-.firing span,
-.kiln-next {
-  display: flex;
-  align-items: center;
   gap: 5px;
 }
-.firing span {
-  color: #ffd6a5;
+.kiln-focus strong,
+.kiln-summary strong {
+  font: 550 1.32em var(--display);
+  color: var(--gold);
 }
-.firing b {
-  margin-left: auto;
-  color: #fff6df;
+.kiln-focus strong svg {
+  vertical-align: middle;
+  margin-right: 6px;
 }
-.firing small {
-  color: #ebcfcc;
+.kiln-focus em,
+.kiln-row em {
+  font-size: 0.9em;
+  color: #ffd284;
+  font-style: normal;
 }
-.firing progress {
-  width: 100%;
-  height: 7px;
-  accent-color: #f8ba63;
+.kiln-ovens {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 2px 10px;
+  justify-content: center;
 }
-.kiln-next {
-  background: #26192d7d;
-  border-radius: 10px;
-  text-align: left;
-  padding: 6px 6px 6px 12px;
-  font-size: 0.93em;
-  gap: 12px;
-  justify-content: space-between;
+.kiln-ovens span {
+  font-size: 0.87em;
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  color: #f7cdbd;
+}
+.kiln-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1.25fr;
+  gap: 8px;
+}
+.kiln-buttons .commit:disabled {
+  opacity: 0.66;
 }
 .kiln-next b {
   color: var(--gold);
-  margin-right: 7px;
+  margin-right: 4px;
 }
-.kiln-next .wait {
-  white-space: nowrap;
-  flex-shrink: 0;
+.kiln-next {
+  color: #ffdbc0;
+  font-size: 0.88em;
+  line-height: 1.3;
 }
-.orders {
+.kiln-schedule {
+  --ticket: 184px;
+  --status: 114px;
+  min-width: 0;
+  border-radius: 13px;
+  padding: 10px;
+  background: #19122b85;
+  border: 1px solid var(--line);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  align-self: start;
+}
+.pottery :is(button.kiln-row, .kiln-columns) {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-.orders button {
-  display: grid;
-  grid-template-columns: 30% 1fr auto;
+  grid-template-columns: var(--ticket) minmax(0, 1fr) var(--status);
+  align-items: center;
+  padding: 3px 4px;
   gap: 6px;
-  padding: 5px 12px 5px 6px;
-  border-radius: 12px;
-  text-align: left;
-  line-height: 1.25;
+  border: 1px solid transparent;
+  font: 500 0.92em/1.25 var(--display);
+  min-height: 0;
+  color: #fff3dc;
 }
-.orders button:not(:disabled) {
-  background: linear-gradient(110deg, #c75d392b, #ffc26c21);
-  border-color: #ffd691b8;
-}
-.orders button[data-state='Upcoming'] {
-  opacity: 1;
-  border-style: dashed;
-  background: #200e2829;
-}
-.orders button[data-state='Firing'] {
-  opacity: 1;
-  border-color: #fbab57;
-}
-.orders .vessel {
-  width: 100%;
-  height: clamp(68px, 9vw, 90px);
-  filter: drop-shadow(0 4px 4px #1b0c1f66);
-}
-.orders span {
-  display: grid;
-  gap: 3px;
-}
-.orders span:last-child {
-  text-align: center;
-  color: var(--gold);
-}
-.orders button small {
-  font: 450 0.84em var(--font-sans);
-  color: #f5dcd4;
-}
-.orders button em {
-  font-style: normal;
-  color: #ffcd8d;
-  font-size: 0.83em;
-}
-.orders button strong {
-  padding: 5px 9px;
-  background: #ffd392;
-  border-radius: 7px;
-  color: #49202c;
+.pottery .kiln-columns {
   font-size: 0.86em;
+  color: #ead8e5;
 }
-.wares {
-  flex-wrap: wrap;
-  justify-content: center !important;
+.kiln-columns b:first-child {
+  text-align: left;
+  padding-left: 6px;
 }
-.wares svg {
-  width: 15%;
-  max-width: 95px;
+.kiln-columns .kiln-track span {
+  padding: 4px 0;
 }
-@media (max-width: 650px) {
-  .orders {
+.kiln-columns [aria-current] {
+  background: #ffd491;
+  color: #432343;
+  border-radius: 4px;
+}
+.pottery button.kiln-row {
+  border-radius: 8px;
+  min-height: 49px;
+  --status-color: #e1cdeb;
+}
+.pottery button.kiln-row:disabled {
+  cursor: default;
+  opacity: 1;
+}
+.pottery button.kiln-row[data-state='Available'] {
+  --status-color: #8ce8ed;
+  background: #2f536344;
+}
+.pottery button.kiln-row[data-state='Completed'] {
+  --status-color: #96f5bd;
+  background: #28846c22;
+}
+.pottery button.kiln-row[data-state='Firing'] {
+  --status-color: #ffc178;
+  background: #f1703d24;
+}
+.pottery button.kiln-row[data-state='Expired'] {
+  --status-color: #ffa7ab;
+  background: #9332591a;
+}
+.kiln-row[data-state='Expired'] .kiln-ticket {
+  opacity: 0.72;
+}
+.pottery .kiln-schedule button.kiln-row[aria-pressed='true'] {
+  background: #ffcb7626;
+  border-color: #ffda84;
+}
+.kiln-ticket {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  text-align: left;
+  white-space: nowrap;
+}
+.kiln-ticket b {
+  font-weight: 550;
+}
+.kiln-ticket .vessel {
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.kiln-ticket small,
+.kiln-status small {
+  display: block;
+  font: 500 0.9em/1.25 var(--font-sans);
+  color: #ebdef3;
+}
+.kiln-status {
+  color: var(--status-color);
+  font-weight: 550;
+  font-size: 0.95em;
+}
+.kiln-track {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  gap: 2px;
+}
+.kiln-track i {
+  position: relative;
+  background: #130d275c;
+  height: 22px;
+  border-radius: 3px;
+}
+.kiln-track [data-slot='window'] {
+  background: #806387;
+}
+.kiln-track [data-slot='fired'] {
+  background: #4bbba0;
+}
+.kiln-track [data-slot='heating'] {
+  background: #ee8547;
+}
+.kiln-track [data-slot='preview'] {
+  background: #ffde8f;
+}
+.kiln-track [data-deadline='true'] {
+  border-right: 2px solid #ff9f9d;
+}
+.kiln-track [data-current='true']:after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+  outline: 1px solid #ffda91;
+  border-radius: 3px;
+  background: #ffe6951f;
+}
+.kiln-schedule footer {
+  display: flex;
+  gap: 15px;
+  justify-content: center;
+  align-items: center;
+  color: #ebdeed;
+  font-size: 0.8em;
+  padding-top: 6px;
+}
+.kiln-schedule footer span:before {
+  content: '';
+  display: inline-block;
+  vertical-align: middle;
+  width: 10px;
+  height: 10px;
+  border-radius: 2px;
+  margin-right: 5px;
+  background: #806387;
+}
+.kiln-schedule footer span:nth-child(2):before {
+  background: #ff9f9d;
+  width: 3px;
+}
+.kiln-schedule footer span:nth-child(3):before {
+  background: #ffde8f;
+}
+@container (max-width:960px) {
+  .kiln-layout {
+    gap: 10px;
+  }
+  .kiln-schedule {
+    --ticket: 149px;
+    --status: 94px;
+    padding: 6px;
+  }
+  .kiln-ticket .vessel {
+    width: 31px;
+    height: 32px;
+  }
+  .pottery :is(button.kiln-row, .kiln-columns) {
+    font-size: 0.87em;
+    gap: 3px;
+  }
+  .pottery button.kiln-row {
+    min-height: 45px;
+  }
+}
+@container (max-width:735px) {
+  .kiln-layout {
     grid-template-columns: 1fr;
-    gap: 6px;
   }
-  .orders button {
-    grid-template-columns: 24% 1fr auto;
+  .kiln-counter {
+    display: grid;
+    grid-template-columns: 42% 1fr;
+    gap: 7px 10px;
+    align-items: center;
   }
-  .orders .vessel {
-    height: 62px;
+  .kiln-studio {
+    max-height: 170px;
+    aspect-ratio: 1.22;
   }
-  .orders span {
-    gap: 2px;
+  .kiln-focus,
+  .kiln-summary {
+    font-size: 0.96em;
+    text-align: left;
+    gap: 4px;
   }
-  .orders button[data-state='Closed'],
-  .orders button[data-state='Collected'] {
-    order: 2;
+  .kiln-ovens {
+    justify-content: start;
   }
-  .kiln-ledger {
-    font-size: 0.92em;
-    padding: 8px;
-    gap: 7px;
+  .kiln-buttons,
+  .kiln-next,
+  .kiln-counter > .commit {
+    grid-column: 1/-1;
   }
-  .kiln-ledger > strong {
-    font-size: 1.2em;
-  }
-  .firing span {
+  .kiln-buttons button {
+    font-size: 0.98em;
+    padding-inline: 4px;
     gap: 3px;
   }
   .kiln-next {
-    font-size: 0.89em;
+    font-size: 0.85em;
+  }
+  .kiln-schedule {
+    --ticket: 138px;
+    --status: 86px;
+    gap: 2px;
+    padding: 4px;
+  }
+  .pottery button.kiln-row {
+    min-height: 42px;
+  }
+  .kiln-track {
+    gap: 1px;
+  }
+  .kiln-track i {
+    height: 18px;
+  }
+  .kiln-schedule footer {
+    padding: 3px 0;
+  }
+}
+@container (max-width:438px) {
+  /* Keep the two longest order books within a phone screen where possible. */
+  .kiln-schedule:has([data-order='10']) {
+    gap: 1px;
+  }
+  .pottery .kiln-schedule:has([data-order='10']) button.kiln-row {
+    min-height: 36px;
+    padding-block: 2px;
+  }
+  .kiln-schedule {
+    --ticket: 106px;
+    --status: 68px;
+    padding: 3px;
+  }
+  .pottery :is(button.kiln-row, .kiln-columns) {
+    font-size: 12px;
+    gap: 3px;
+    padding-inline: 2px;
+  }
+  .pottery button.kiln-row {
+    min-height: 40px;
+  }
+  .kiln-ticket .vessel {
+    display: none;
+  }
+  .kiln-ticket small {
+    font-size: 11px;
+  }
+  .kiln-status small {
+    font-size: 10px;
+    white-space: nowrap;
+  }
+  .kiln-columns .kiln-track {
+    font-size: 10px;
+  }
+  .kiln-focus strong,
+  .kiln-summary strong {
+    font-size: 1.1em;
+  }
+  .kiln-ovens span {
+    font-size: 0.86em;
+  }
+  .kiln-track [data-current='true']:after {
+    inset: -4px 0;
+  }
+}
+/* On short screens only the ledger scrolls. Keep both the turn meter
+   and the column labels visible when inspecting the last order. */
+@media (max-height: 820px) and (orientation: portrait), (max-height: 600px) and (orientation: landscape) {
+  .playing .pottery .kiln-schedule {
+    max-height: max(240px, calc(100svh - 340px));
+    overflow-y: auto;
+    scrollbar-width: thin;
+    scroll-padding-top: 36px;
+  }
+  .playing .pottery .kiln-schedule > * {
+    flex-shrink: 0;
+  }
+  .playing .pottery .kiln-columns {
     position: sticky;
-    top: 4px;
+    top: -4px;
     z-index: 2;
-    background: #361d30;
-  }
-  .wheel {
-    min-height: 118px;
+    background: #2c1d38;
   }
 }
-.demo-board .kiln-studio {
-  height: 114px;
+@media (max-height: 600px) and (min-width: 620px) and (orientation: landscape) {
+  .playing .strategy-game.pottery {
+    padding: 8px;
+    gap: 6px;
+  }
+  .playing .kiln-layout {
+    grid-template-columns: 42% minmax(0, 1fr);
+    gap: 8px;
+  }
+  .playing .kiln-counter {
+    display: grid;
+    grid-template-columns: 43% 1fr;
+    gap: 6px;
+    align-content: start;
+    align-items: center;
+    font-size: 12px;
+  }
+  .playing .pottery .kiln-schedule {
+    max-height: max(202px, calc(100svh - 150px));
+    padding: 4px;
+    --ticket: 103px;
+    --status: 68px;
+  }
+  .playing .kiln-status small {
+    font-size: 10px;
+  }
+  .playing .pottery .kiln-row {
+    min-height: 39px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .playing .pottery .kiln-columns {
+    font-size: 10px;
+    gap: 3px;
+  }
+  .playing .kiln-buttons,
+  .playing .kiln-next,
+  .playing .kiln-counter > .commit {
+    grid-column: 1/-1;
+  }
+  .playing .kiln-ticket .vessel,
+  .playing .kiln-buttons svg {
+    display: none;
+  }
+  .playing .kiln-focus strong {
+    font-size: 1.12em;
+  }
+  .playing .kiln-ovens {
+    justify-content: start;
+  }
+  .playing .kiln-focus {
+    text-align: left;
+  }
+  .playing .kiln-studio {
+    max-height: 154px;
+  }
+  .playing .kiln-buttons button {
+    padding-inline: 2px;
+  }
 }
-.demo-board .wheel {
-  min-height: 0;
+@container (max-width:330px) {
+  .kiln-schedule {
+    --ticket: 88px;
+    --status: 57px;
+  }
+  .pottery :is(button.kiln-row, .kiln-columns) {
+    font-size: 11px;
+    gap: 1px;
+    padding-inline: 1px;
+  }
+  .kiln-columns .kiln-track {
+    font-size: 9px;
+  }
+  .kiln-schedule footer {
+    gap: 9px;
+  }
+  .kiln-ticket small {
+    font-size: 10px;
+  }
+  .kiln-turn {
+    min-width: 86px;
+  }
+  .kiln-status small {
+    font-size: 9px;
+  }
+  .pottery header {
+    font-size: 0.92em;
+    gap: 2px;
+  }
+  .pottery header span {
+    gap: 3px;
+  }
+  .kiln-buttons svg {
+    display: none;
+  }
 }
-.demo-board .orders {
-  grid-template-columns: 1fr;
+.demo-board[data-target^='[data-order'] .pottery :is(header, .kiln-counter) {
+  display: none;
 }
-.demo-board .orders button {
-  grid-template-columns: 62px 1fr auto;
-  order: initial;
-  padding: 2px 8px;
+.demo-board[data-target^='[data-order'] .pottery .kiln-layout {
+  display: block;
 }
-.demo-board .orders .vessel {
-  height: 57px;
+.demo-board[data-target='.kiln-summary'] .pottery .kiln-schedule {
+  display: none;
+}
+.demo-board .pottery .kiln-row {
+  font-size: 15px;
+  min-height: 50px;
+}
+.demo-board .pottery .kiln-row .vessel {
+  height: 41px;
+  width: 41px;
+}
+.demo-board .pottery .kiln-schedule {
+  --ticket: 166px;
+  --status: 90px;
 }
 @media (prefers-reduced-motion: no-preference) {
-  .kiln-flames {
-    transform-origin: bottom;
-    transform-box: fill-box;
-    animation: fireglow 1.3s infinite alternate;
-    filter: drop-shadow(0 0 9px #ff8237);
+  .kiln-studio[data-firing='true']:after {
+    animation: kiln-aura 1.2s ease-in-out infinite alternate;
   }
-  .wheel .vessel {
-    animation: kiln-appear 0.26s ease-out;
+  .kiln-studio[data-firing='true'] .kiln-flames {
+    animation: kiln-flare 0.72s ease-in-out infinite alternate;
+  }
+  .kiln-studio[data-firing='true'] .kiln-sparks g {
+    animation: kiln-embers 1.7s ease-out infinite;
+  }
+  .kiln-studio[data-finished='true'] .kiln-sparks g {
+    animation: kiln-shine 0.9s ease-out both;
+  }
+  .kiln-studio[data-finished='true'] .vessel {
+    animation: kiln-finish 0.8s ease-out;
+  }
+  .kiln-row[data-state='Completed'] .vessel {
+    animation: kiln-finish 0.8s ease-out;
   }
 }
-@keyframes kiln-appear {
-  from {
-    translate: 0 -6px;
-    opacity: 0.68;
+@keyframes kiln-aura {
+  to {
+    filter: brightness(1.32);
+    transform: scale(1.18);
+  }
+}
+@keyframes kiln-flare {
+  to {
+    opacity: 0.78;
+    transform: scaleY(0.86);
+  }
+}
+@keyframes kiln-embers {
+  0% {
+    transform: translateY(45px);
+    opacity: 0;
+  }
+  40% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-42px);
+  }
+}
+@keyframes kiln-shine {
+  0% {
+    opacity: 0;
+  }
+  45% {
+    opacity: 1;
+    filter: drop-shadow(0 0 4px #fff);
+  }
+  100% {
+    opacity: 0.5;
+    transform: translateY(-22px);
+  }
+}
+@keyframes kiln-finish {
+  40% {
+    transform: translateY(-3%) scale(1.04);
+    filter: drop-shadow(0 0 15px #fff4a3) brightness(1.21);
   }
 }

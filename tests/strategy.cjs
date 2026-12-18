@@ -17,6 +17,7 @@ assert.equal(CATEGORIES.length, 6);
 assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
 for (const [id, primary, secondary] of [
   ['pirates-journey', 'reasoning', 'strategy'],
+  ['parallax', 'reasoning', 'speed'],
   ['checkmate', 'reasoning', 'strategy'],
   ['pack-and-fold', 'speed', 'reasoning'],
   ['shadow-trail', 'memory', 'speed'],
@@ -32,6 +33,98 @@ for (const [id, primary, secondary] of [
 const pool = new Set(range(300).flatMap((i) => manifest('pool' + i).slots.map((s) => s.category)));
 assert.equal(pool.size, 6);
 console.log('Strategy discovery and shared category progress OK');
+
+{
+  const { questions, reveal } = require('../src/play/rules/Parallax.ts');
+  const { evaluateNextTier } = require('../src/engine/scoring.ts');
+  const { curate } = require('../src/engine/training.ts');
+  const { camera, project } = require('../src/play/art/parallax/camera.ts');
+  const { buildVillage } = require('../src/play/art/parallax/town.ts');
+  for (const focus of ['reasoning', 'speed']) {
+    const shuffle = random('parallax-' + focus);
+    const draw = () => shuffle.int(10000) / 10000;
+    assert(range(50).some(() => curate(computeFcrProfile([]), [focus], [], draw).includes('parallax')));
+  }
+  for (const tier of range(10).map((i) => i + 1)) {
+    const play = (delay, miss = false) => {
+      const seed = 'town-' + tier,
+        r = new Run(registry.parallax, seed, tier),
+        events = [];
+      const locations = new Set();
+      for (let i = 0; i < questions; i++) {
+        const { town } = r.state;
+        assert.equal(r.round, i);
+        if (i < 4) locations.add(town.theme);
+        const event = [r.now + delay, String((town.answer + Number(miss)) % 4)];
+        events.push(event);
+        r.action(...event);
+        r.action(r.now + 1, String(town.answer));
+        assert.equal(r.attempts, i + 1);
+        assert.equal(r.due, event[0] + reveal);
+        r.advance(r.due);
+      }
+      assert.equal(locations.size, 4);
+      assert.equal(r.result.avgResponseMs, delay);
+      const copy = new Run(registry.parallax, seed, tier, events);
+      copy.advance(r.now);
+      assert.deepEqual(copy.result, r.result);
+      return r.result;
+    };
+    const fast = play(1200),
+      slow = play(17000),
+      missed = play(1400, true);
+    assert.equal(fast.score, 1000);
+    assert.equal(missed.score, 0);
+    if (tier <= 2) assert.equal(slow.score, fast.score);
+    else assert(slow.score >= 800 && slow.score < fast.score);
+    if (tier < 10) assert.equal(evaluateNextTier(tier, fast, GAME_MAP.parallax).nextTier, tier + 1);
+    assert.equal(evaluateNextTier(tier, missed, GAME_MAP.parallax).nextTier, Math.max(1, tier - 1));
+
+    for (let i = 0; i < 300; i++) {
+      const { town } = new Run(registry.parallax, 'vista' + i, tier).state;
+      const views = town.people.slice(0, 4);
+      const targets = views.map((p) => town.plots[p.plot]);
+      assert.equal(new Set(targets.map((p) => (p.kind === 'cottage' ? p.roof : p.kind))).size, 4);
+      assert(town.answer >= 0 && town.answer < 4);
+      for (const [index, person] of views.entries()) {
+        const eye = camera(town, index, 1);
+        close(eye.eye[0], person.x);
+        close(eye.eye[2], person.z);
+        const target = targets[index];
+        const above = camera(town, index, 0);
+        for (const h of [0, target.kind === 'clock' || target.kind === 'chapel' ? 7 : 5]) {
+          const [u, v, w] = project(above, target.x, h, target.z);
+          assert(Math.abs(u / w) < 1 && Math.abs(v / w) < 1);
+        }
+        for (const other of views.slice(index + 1)) {
+          assert(Math.cos(other.yaw - person.yaw) < 0.96);
+          assert(Math.hypot(other.x - person.x, other.z - person.z) > 1.4);
+        }
+        const [x, y, d] = project(eye, target.x, 2.5, target.z);
+        assert(d > 3 && Math.abs(x / d) < 0.19 && Math.abs(y / d) < 0.5);
+        const dx = target.x - person.x,
+          dz = target.z - person.z;
+        for (const building of town.plots) {
+          const ux = building.x - person.x,
+            uz = building.z - person.z;
+          // Verify the center sightline, excluding the target and any buildings behind it.
+          if (ux * dx + uz * dz <= 0 || ux * dx + uz * dz >= dx * dx + dz * dz) continue;
+          assert(
+            Math.abs(dx * uz - dz * ux) / Math.hypot(dx, dz) > 2.55,
+            'blocked plot at ' + tier + ' / ' + i,
+          );
+        }
+      }
+      if (i === 0) {
+        const mesh = buildVillage(town);
+        assert(mesh.data.length > 0 && mesh.data.every(Number.isFinite));
+        assert.deepEqual(buildVillage(town).data, mesh.data);
+        assert.equal(mesh.offsets.length, town.people.length + 1);
+      }
+    }
+  }
+  console.log('Parallax sightlines, meshes, timed scoring, replay, adaptive tiers and training OK');
+}
 
 function inlay(r, extra, delay) {
   while (!r.result) {
@@ -106,6 +199,59 @@ const idle = new Run(registry.kiln, 'work', 1);
 while (!idle.state.review) act(idle, 'wait');
 assert(idle.state.tip && !idle.state.earned);
 console.log('Kiln exhaustive one- and two-oven calendars and campaign play OK');
+
+{
+  const { workshopRules, decision, timeline } = require('../src/play/kilnTimeline.ts');
+  for (const tier of [1, 6, 7, 10]) {
+    const seed = 'studio' + tier;
+    const ui = new Run(workshopRules, seed, tier),
+      oracle = new Run(registry.kiln, seed, tier);
+    const events = [];
+    while (!ui.result) {
+      const s = ui.state,
+        turn = decision(s);
+      const free = s.ovens.map((o) => o.free).sort((a, b) => a - b);
+      const index = s.review ? -1 : schedule(s.orders, s.end)(free, s.used).pick;
+      const input = s.review ? 'next' : index < 0 ? 'wait' : String(index);
+      events.push([ui.now + 200, input]);
+      ui.action(...events.at(-1));
+      oracle.action(...events.at(-1));
+      assert.deepEqual(ui.state, oracle.state);
+      if (input === 'next') continue;
+      const next = decision(s);
+      for (let t = turn; t <= next; t++) {
+        const rows = timeline(s, t);
+        for (const { job, order, finish, done, left, status } of rows) {
+          if (!job) {
+            assert.equal(
+              status,
+              t < order.start ? 'Upcoming' : t + order.length - 1 > order.due ? 'Expired' : 'Available',
+            );
+          } else {
+            assert(job.start >= order.start && finish <= order.due);
+            assert.equal(done + left, order.length);
+            assert.equal(left, Math.max(0, finish + 1 - t));
+            assert.equal(status, left ? 'Firing' : 'Completed');
+          }
+        }
+        const active = rows.filter((row) => row.status === 'Firing');
+        if (t < next && input !== 'wait' && !s.review) assert.equal(active.length, s.ovens.length);
+        if (t === next) assert(s.review ? active.length === 0 : active.length < s.ovens.length);
+      }
+      const replay = new Run(workshopRules, seed, tier, events);
+      assert.deepEqual(timeline(replay.state, next), timeline(s, next));
+    }
+    assert.deepEqual(ui.result, oracle.result);
+    assert.equal(ui.result.score, 1000);
+  }
+  const idle = new Run(workshopRules, 'guide', 1);
+  act(idle, '1');
+  act(idle, 'wait');
+  const crock = timeline(idle.state, decision(idle.state))[1];
+  assert.equal(crock.finish, 1);
+  assert.equal(crock.status, 'Completed');
+  console.log('Kiln per-turn states, wait, dual firing, resume and score equivalence OK');
+}
 
 function expected(f, mask) {
   return f.rows
@@ -449,7 +595,7 @@ exports.testDaily = async (post, sql, setClock) => {
   ).json();
   assert.equal(ended.result.raw, score);
 
-  for (const game of ['kiln', 'stormwatch', 'wildframe']) {
+  for (const game of ['kiln', 'stormwatch', 'wildframe', 'parallax']) {
     const day = range(240)
       .map((i) => manifest(new Date(Date.UTC(2028, 0, i + 1)).toISOString().slice(0, 10)))
       .find((m) => m.slots.some((s) => s.id === game));
@@ -469,6 +615,7 @@ exports.testDaily = async (post, sql, setClock) => {
     while (!r.result) {
       const s = r.state;
       let input;
+      if (game === 'parallax') input = String(s.town.answer);
       if (game === 'kiln') input = s.review ? 'next' : 'wait';
       if (game === 'stormwatch')
         input = s.phase === 'update' ? 'update' : s.phase === 'review' ? 'next' : s.mask ? 'commit' : '0';
@@ -476,14 +623,14 @@ exports.testDaily = async (post, sql, setClock) => {
         input = s.phase === 'album' ? 'finish' : s.phase === 'ready' ? 'capture' : 'next';
       events.push([r.now + 100, input]);
       act(r, input);
+      if (game === 'parallax') r.advance(r.due);
       setClock(start + r.now);
       if (events.length === 2) {
         await send('save', events);
         const checkpoint = await send('start');
-        assert.deepEqual(
-          new Run(registry[game], checkpoint.seed, slot.level, checkpoint.events).state,
-          r.state,
-        );
+        const resumed = new Run(registry[game], checkpoint.seed, slot.level, checkpoint.events);
+        resumed.advance(checkpoint.elapsed);
+        assert.deepEqual(resumed.state, r.state);
       }
       assert(events.length < 150);
     }
@@ -491,5 +638,5 @@ exports.testDaily = async (post, sql, setClock) => {
     assert.equal(result.result.raw, r.result.score);
     assert.deepEqual(await send('start'), result);
   }
-  console.log('Stored v5 Shapesmith attempt and all three v6 Strategy games replayed through Daily API OK');
+  console.log('Stored v5 Shapesmith attempt and v6 Strategy games plus Parallax replayed through Daily API OK');
 };
