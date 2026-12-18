@@ -8,6 +8,7 @@ const { schedule, ordersFor } = require('../src/play/rules/Kiln.ts');
 const { spend, strategies, forecast, revised } = require('../src/play/rules/Stormwatch.ts');
 const { continuation, guides, habitats, species } = require('../src/play/rules/Wildframe.ts');
 const { compose, subject } = require('../src/play/art/wild/photo.ts');
+const { softwareFrame } = require('../src/play/art/wild/renderer.ts');
 const { depart, move, dawn, complete, dayMs, expeditionScore, options } = require('../src/play/journal.ts');
 const close = (a, b) => assert(Math.abs(a - b) < 1e-7, a + ' vs ' + b);
 const act = (r, input) => r.action(r.now + 100, String(input));
@@ -186,6 +187,28 @@ assert.equal(last.state.album[0].quality, last.state.shots.at(-1));
 assert.equal(last.state.index, last.state.shots.length - 1);
 console.log('Wildframe optimal policy, undisclosed shots and forced capture OK');
 
+// Render both poses at a small scale, then return to the first one. A cached
+// background must never retain pixels from the previous pose.
+function checkPrintMotion(scene, name) {
+  let pixels;
+  const draw = softwareFrame(
+    {
+      canvas: { width: 160, height: 96 },
+      createImageData: (width, height) => ({ width, height, data: new Uint8ClampedArray(width * height * 4) }),
+      putImageData: (image) => {
+        pixels = Buffer.from(image.data);
+      },
+    },
+    scene,
+  );
+  draw(0);
+  const first = pixels;
+  draw(1);
+  assert(!first.equals(pixels), name + ' moves in the frame');
+  draw(0);
+  assert(first.equals(pixels), name + ' leaves no trails');
+}
+
 // The art is a function of the saved opportunity, independent of scoring
 // and of how often the viewfinder or scrapbook is mounted.
 const roster = [
@@ -202,6 +225,7 @@ for (const [place, [habitat, ...animals]] of roster.entries()) {
     const shot = { seed: 'field notes', place, index, quality: 80 };
     sightings.add(species[subject(shot)]);
     const scene = compose(shot);
+    checkPrintMotion(scene, species[subject(shot)]);
     assert.equal(scene.length % 27, 0);
     assert(scene.every(Number.isFinite));
     assert(

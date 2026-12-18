@@ -48,7 +48,7 @@ export class Mesh {
       p[2] = center[2] + u * sy + z * cy;
     }
   }
-  blob(p: Point, r: Point, ink: Paint, tilt = 0, n = 10, bands = 6) {
+  blob(p: Point, r: Point, ink: Paint, tilt = 0, n = 8, bands = 4) {
     let prev: Point[] = [];
     const ct = Math.cos(tilt),
       st = Math.sin(tilt);

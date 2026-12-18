@@ -1,4 +1,4 @@
-// One shared WebGL surface for the current viewfinder and the still prints.
+// One shared WebGL surface for the current viewfinder and animated prints.
 // Low-poly shading is baked once. The vertex shader blends two articulated
 // poses with breathing motion, so a frame costs a single draw call.
 function createStudio() {
@@ -37,43 +37,86 @@ function createStudio() {
   if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
   gl.useProgram(program);
   gl.enable(gl.DEPTH_TEST);
-  gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-  for (const [i, key] of ['point', 'delta', 'pigment'].entries()) {
-    const loc = gl.getAttribLocation(program, key);
-    gl.enableVertexAttribArray(loc);
-    gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
-  }
+  const locations = ['point', 'delta', 'pigment'].map((key) => gl.getAttribLocation(program, key));
+  for (const loc of locations) gl.enableVertexAttribArray(loc);
   const u = gl.getUniformLocation(program, 'pose');
-  let previous: Float32Array | undefined;
-  return (ctx: CanvasRenderingContext2D, data: Float32Array, t: number) => {
-    if (gl.isContextLost()) return false;
-    const { width, height } = ctx.canvas;
-    if (canvas.width !== width || canvas.height !== height) {
-      canvas.width = width;
-      canvas.height = height;
-      gl.viewport(0, 0, width, height);
-    }
-    if (data !== previous) {
-      gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
-      previous = data;
-    }
-    gl.uniform1f(u, t);
-    gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
-    ctx.drawImage(canvas, 0, 0);
-    return true;
+  // Keep a buffer per visible shot. Switching between album prints should
+  // never upload their geometry again.
+  return (ctx: CanvasRenderingContext2D, data: Float32Array) => {
+    const buffer = gl.createBuffer();
+    if (!buffer) return;
+    gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+    gl.bufferData(gl.ARRAY_BUFFER, data, gl.STATIC_DRAW);
+    return {
+      draw(t: number) {
+        if (gl.isContextLost()) return false;
+        const { width, height } = ctx.canvas;
+        if (canvas.width !== width || canvas.height !== height) {
+          canvas.width = width;
+          canvas.height = height;
+          gl.viewport(0, 0, width, height);
+        }
+        gl.bindBuffer(gl.ARRAY_BUFFER, buffer);
+        for (const [i, loc] of locations.entries())
+          gl.vertexAttribPointer(loc, 3, gl.FLOAT, false, 36, i * 12);
+        gl.uniform1f(u, t);
+        gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+        gl.drawArrays(gl.TRIANGLES, 0, data.length / 9);
+        ctx.drawImage(canvas, 0, 0);
+        return true;
+      },
+      dispose: () => gl.deleteBuffer(buffer),
+    };
   };
 }
 let studio: ReturnType<typeof createStudio> | null;
-export function render(ctx: CanvasRenderingContext2D, data: Float32Array, t: number) {
+export function prepare(ctx: CanvasRenderingContext2D, data: Float32Array) {
   if (studio === undefined) studio = createStudio() ?? null;
-  if (studio && studio(ctx, data, t)) return true;
-  // Same 3D triangles and z test for browsers without hardware WebGL.
-  const { width: w, height: h } = ctx.canvas;
-  const image = ctx.createImageData(w, h);
-  const depth = new Float32Array(w * h).fill(2);
-  const pixels = image.data;
+  const scene = studio?.(ctx, data);
+  let fallback: ReturnType<typeof softwareFrame> | undefined;
+  return {
+    accelerated: !!scene,
+    draw(t: number) {
+      if (scene?.draw(t)) return;
+      fallback ??= softwareFrame(ctx, data);
+      fallback(t);
+    },
+    dispose: () => scene?.dispose(),
+  };
+}
+
+// Keep both the colour and depth of the scenery so grass can still
+// overlap a moving animal even on devices without WebGL.
+export function softwareFrame(ctx: CanvasRenderingContext2D, data: Float32Array) {
+  const { width, height } = ctx.canvas;
+  const still: number[] = [],
+    moving: number[] = [];
   for (let i = 0; i < data.length; i += 27) {
+    const moves = (k: number) => data[i + k + 3] || data[i + k + 4] || data[i + k + 5];
+    (moves(0) || moves(9) || moves(18) ? moving : still).push(i);
+  }
+  const background = ctx.createImageData(width, height);
+  const groundDepth = new Float32Array(width * height).fill(2);
+  rasterize(data, still, 0, background, groundDepth);
+  const image = ctx.createImageData(width, height);
+  const depth = new Float32Array(width * height);
+  return (t: number) => {
+    image.data.set(background.data);
+    depth.set(groundDepth);
+    rasterize(data, moving, t, image, depth);
+    ctx.putImageData(image, 0, 0);
+  };
+}
+
+function rasterize(
+  data: Float32Array,
+  triangles: number[],
+  t: number,
+  image: ImageData,
+  depth: Float32Array,
+) {
+  const { width: w, height: h, data: pixels } = image;
+  for (const i of triangles) {
     const x = (k: number) => (1 + data[i + k] + t * data[i + k + 3]) * w * 0.5;
     const y = (k: number) => (1 - data[i + k + 1] - t * data[i + k + 4]) * h * 0.5;
     const ax = x(0),
@@ -104,6 +147,4 @@ export function render(ctx: CanvasRenderingContext2D, data: Float32Array, t: num
         pixels[4 * j + 3] = 255;
       }
   }
-  ctx.putImageData(image, 0, 0);
-  return false;
 }

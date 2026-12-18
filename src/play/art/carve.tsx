@@ -37,11 +37,13 @@ export function carve(yaw = 0, pitch = 0.12, pivot = 0) {
   function face(color: string, ...vertices: Vertex[]) {
     return polygon(vertices.map(project), color);
   }
-  function sweep(rings: Ring[], paint: Paint, steps = 10) {
+  function sweep(rings: Ring[], paint: Paint, steps = 10, axis: 'y' | 'z' = 'y') {
     const layers = rings.map(([y, w, d, x = 0, z = 0]) =>
       Array.from({ length: steps }, (_, i) => {
         const theta = ((i + 0.5) * Math.PI * 2) / steps;
-        return project([x + w * Math.sin(theta), y, z + d * Math.cos(theta)]);
+        const a = x + w * Math.sin(theta),
+          b = z + d * Math.cos(theta);
+        return project(axis === 'y' ? [a, y, b] : [a, -b, y]);
       }),
     );
     const mesh: ReactNode[] = [];

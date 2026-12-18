@@ -1,5 +1,5 @@
 import { Mesh, sides, type Point } from './mesh';
-import { grazer, prowler, elephant, hare, eye, type Pose } from './mammals';
+import { grazer, prowler, elephant, hare, head, type Pose } from './mammals';
 
 const midnight = 0x18203a,
   cream = 0xfff0bd;
@@ -52,27 +52,16 @@ function toucan(m: Mesh, p: Pose) {
       [3, 2.4, 2],
       0x69bacc,
     );
-    for (let k = 0; k < 3; k++)
-      m.tube(
-        [
-          [-4, 9, s * (6 + k * 2)],
-          [7, 5, s * (6 + k * 2)],
-        ],
-        [1.6, 0.6],
-        0x559bad,
-      );
   }
   m.blob([-7, 39, 0], [33, 19 + 0.45 * p.sway, 18], midnight, 0.77);
   m.blob([5, 35, 0], [17, 14, 15], 0xe34c38);
   m.blob([9, 50, 0], [18, 23, 19], cream, 0.4);
   for (const s of sides) {
     m.blob([-12, 37, s * 11], [28, 12, 11], 0x182a48, 0.53);
-    for (let i = 0; i < 4; i++)
-      m.blob([-23 + i * 5, 36 + i * 2, s * 19], [16, 4, 3], i % 2 ? 0x344167 : 0x243559, 0.58, 8, 4);
   }
   m.joint([6, 62, 0], p.turn * 0.58, 0.08 + p.nod + p.sway * 0.055, () => {
     m.blob([9, 65, 0], [22, 21, 20], midnight);
-    m.blob([18, 61, 0], [15, 16, 18], cream, 0.3);
+    head(m, [16, 63, 0], [17, 17, 21], cream, 'slit', true);
     const bill: Point[] = [
       [22, 67, 0],
       [41, 71, 0],
@@ -112,11 +101,6 @@ function toucan(m: Mesh, p: Pose) {
       [13, 13.6],
       midnight,
     );
-    for (const s of sides) {
-      m.blob([14, 67, s * 16], [9, 9, 5], 0xff991c);
-      m.blob([15, 68, s * 19], [6, 6, 3], 0x50cde1);
-      eye(m, [16, 68, s * 20], 4.2, s);
-    }
   });
 }
 function sloth(m: Mesh, p: Pose) {
@@ -128,24 +112,19 @@ function sloth(m: Mesh, p: Pose) {
         z = s * 10;
       const paw: Point = [x + f * (14 + p.step * 0.32), 78, z * 0.38];
       m.tube([[x, 38, z], [x + f * 17, 49, z * 1.5], paw], [12, 9, 5], s === 1 ? 0x79523f : 0x543949);
-      for (let i = -1; i <= 1; i++)
-        m.tube(
-          [
-            [paw[0] + i * 3, 74, paw[2]],
-            [paw[0] + i * 3, 81, 0],
-            [paw[0] + i * 3, 76, -paw[2]],
-          ],
-          [2, 1.4, 0.2],
-          cream,
-        );
+      m.tube(
+        [
+          [paw[0], 74, paw[2]],
+          [paw[0], 81, 0],
+          [paw[0], 76, -paw[2]],
+        ],
+        [4, 3, 1],
+        cream,
+      );
     }
   m.joint([12, 36, 9], 0.82 + p.turn * 0.4, p.nod * 0.7 + p.sway * 0.08, () => {
     m.blob([20, 36, 9], [21, 21, 21], 0x795142);
-    m.blob([28, 38, 9], [15, 17, 18], 0xfde6b4);
-    for (const s of sides) {
-      m.blob([38, 39, 9 + s * 9], [4, 5, 8], 0x6a4338, 0, 9, 5);
-      eye(m, [41, 41, 9 + s * 7], 2.65, s);
-    }
+    head(m, [28, 38, 9], [15, 17, 18], 0xfde6b4, 'shadow');
     m.blob([44, 36, 9], [3.6, 3, 4], midnight);
     m.tube(
       [
@@ -181,15 +160,6 @@ function wader(m: Mesh, p: Pose, pink: boolean) {
   );
   for (const s of sides) {
     m.blob([-12, 57, s * 8], [26, 11, 10], pink ? 0xf6586b : 0x577795, 0.14);
-    for (let i = 0; i < 5; i++)
-      m.blob(
-        [-28 + i * 6, 58 + (i % 2) * 3, s * 15],
-        [11, 4, 3],
-        i % 2 ? body : pink ? 0xffb699 : 0xadc1ca,
-        0.36,
-        7,
-        4,
-      );
   }
   const top = 100 + p.lift * 17 + p.sway * 2;
   const bend = p.lift * 8;
@@ -204,7 +174,7 @@ function wader(m: Mesh, p: Pose, pink: boolean) {
   ];
   m.tube(neck, [10, 7, 5, 4.9, 5, 5, 5.4], light, 10);
   m.joint([23, top, 0], p.turn * 0.72, p.nod, () => {
-    m.blob([28, top, 0], [10, 8.6, 8.7], light);
+    head(m, [28, top, 0], [11, 9, 9], light, 'slit', true);
     if (pink) {
       m.tube(
         [
@@ -243,10 +213,6 @@ function wader(m: Mesh, p: Pose, pink: boolean) {
         midnight,
       );
     }
-    for (const s of sides) {
-      m.blob([31, top + 1, s * 7.5], [3.2, 3.2, 1.6], pink ? cream : 0xffb448);
-      eye(m, [32, top + 1, s * 8], 1.95, s);
-    }
   });
 }
 function alligator(m: Mesh, p: Pose) {
@@ -266,14 +232,14 @@ function alligator(m: Mesh, p: Pose) {
     10,
   );
   for (const s of sides) {
-    for (let i = -7; i <= 4; i++) {
+    for (let i = -6; i <= 4; i += 2) {
       const h = 23 - i * i * 0.23;
       m.tube(
         [
           [i * 8 - 7, h - 4, s * 6],
           [i * 8 - 8, h + 3, s * 6],
         ],
-        [5, 0.45],
+        [6.8, 0.45],
         scute,
         4,
       );
@@ -293,7 +259,7 @@ function alligator(m: Mesh, p: Pose) {
     }
   }
   m.joint([32, 10, 0], p.turn * 0.6, 0.06 + p.sway * 0.025, () => {
-    m.blob([47, 11, 0], [21, 12, 16], green);
+    head(m, [48, 15, 0], [21, 11, 17], green, 'slit', true);
     m.tube(
       [
         [47, 8, 0],
@@ -307,17 +273,13 @@ function alligator(m: Mesh, p: Pose) {
     m.blob([68, 11, 0], [26, 4, 12], scute);
     m.blob([69, 15, 0], [26, 6, 13], green);
     for (const s of sides) {
-      m.blob([53, 20, s * 10], [8, 6, 6], scute);
-      m.blob([56, 21, s * 14], [3, 3, 2.6], 0xf3bf4c);
-      eye(m, [57, 21, s * 15.5], 1.8, s);
-      m.blob([86, 18, s * 5], [3, 2, 2], scute);
-      for (let i = 0; i < 8; i++)
+      for (let i = 2; i < 8; i += 2)
         m.tube(
           [
             [57 + i * 4, 15, s * (13 - i * 0.54)],
             [57 + i * 4, 10, s * (13 - i * 0.54)],
           ],
-          [1.8, 0.2],
+          [2.2, 0.2],
           cream,
           5,
         );

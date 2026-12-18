@@ -1,60 +1,63 @@
 import { useLayoutEffect, useRef } from 'react';
 import { habitats, species } from '../rules/Wildframe';
 import { compose, subject, type Shot } from './wild/photo';
-import { render } from './wild/renderer';
+import { prepare } from './wild/renderer';
 
-export type Negatives = Map<number, HTMLCanvasElement>;
+type Props = { shot: Shot; thumbnail?: boolean; paused?: boolean };
 
-export function LandscapeShot({
-  shot,
-  still,
-  negatives,
-}: {
-  shot: Shot;
-  still: boolean;
-  negatives: Negatives;
-}) {
+export function LandscapeShot({ shot, thumbnail = false, paused = false }: Props) {
   const canvas = useRef<HTMLCanvasElement>(null);
   const { seed, place, index, quality } = shot;
+  const suspended = useRef(paused);
+  useLayoutEffect(() => {
+    suspended.current = paused;
+  }, [paused]);
+
   useLayoutEffect(() => {
     const surface = canvas.current!;
+    const width = surface.clientWidth * Math.min(2, window.devicePixelRatio);
+    // Matching print sizes let the five animation loops reuse one WebGL surface.
+    surface.width = thumbnail ? 480 : 5 * Math.round(Math.min(1440, Math.max(800, width)) / 5);
+    surface.height = (surface.width * 3) / 5;
     const ctx = surface.getContext('2d', { alpha: false })!;
-    const print = negatives.get(place);
-    if (print) {
-      if (print !== surface) {
-        surface.width = print.width;
-        surface.height = print.height;
-        ctx.drawImage(print, 0, 0);
-      }
-      return;
+    const frame = prepare(ctx, compose({ seed, place, index, quality }));
+    const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+    let request = 0,
+      visible = false,
+      last = 0;
+    const interval = 1000 / (frame.accelerated ? (thumbnail ? 16 : 24) : thumbnail ? 10 : 15);
+
+    // The saved shot fixes the subject, light and composition. Only the
+    // animal's pose changes, on the same clock in the print and enlargement.
+    function draw(time: number) {
+      const phase = time * (0.0012 + 0.00012 * (place % 3)) + place + index;
+      frame.draw(reduced.matches ? 0.5 : 0.5 + 0.39 * Math.sin(phase) + 0.1 * Math.sin(phase * 2.7));
+      last = time;
     }
-    // Keep the exact exposed animation frame. If a replay begins in the
-    // scrapbook, the shot seed reconstructs its composition instead.
-    if (!still || !surface.width) {
-      const width = Math.min(1440, Math.max(800, surface.clientWidth * Math.min(2, window.devicePixelRatio)));
-      surface.width = 5 * Math.round(width / 5);
-      surface.height = (surface.width * 3) / 5;
-      const data = compose({ seed, place, index, quality });
-      const accelerated = render(ctx, data, 0.5);
-      if (!still && accelerated && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        let frame: number,
-          prev = 0;
-        const start = performance.now();
-        function animate(time: number) {
-          if (!document.hidden && time - prev >= 1000 / 24) {
-            const phase = (time - start) * (0.0012 + 0.00012 * (place % 3));
-            const pose = 0.5 + 0.39 * Math.sin(phase) + 0.1 * Math.sin(phase * 2.7);
-            if (!render(ctx, data, pose)) return;
-            prev = time;
-          }
-          frame = requestAnimationFrame(animate);
-        }
-        frame = requestAnimationFrame(animate);
-        return () => cancelAnimationFrame(frame);
-      }
+    function animate(time: number) {
+      if (!suspended.current && time - last >= interval) draw(time);
+      request = requestAnimationFrame(animate);
     }
-    if (still) negatives.set(place, surface);
-  }, [seed, place, index, quality, still, negatives]);
+    function play() {
+      cancelAnimationFrame(request);
+      if (visible && !document.hidden && !reduced.matches) request = requestAnimationFrame(animate);
+    }
+    draw(performance.now());
+    const observer = new IntersectionObserver(([entry]) => {
+      visible = entry.isIntersecting;
+      play();
+    });
+    observer.observe(surface);
+    reduced.addEventListener('change', play);
+    document.addEventListener('visibilitychange', play);
+    return () => {
+      observer.disconnect();
+      reduced.removeEventListener('change', play);
+      document.removeEventListener('visibilitychange', play);
+      cancelAnimationFrame(request);
+      frame.dispose();
+    };
+  }, [seed, place, index, quality, thumbnail]);
   return (
     <canvas
       ref={canvas}
