@@ -28,7 +28,9 @@ node tools/lakes/render.mjs --preview --left --yaw=104 menu jade honey
 ## Scene construction
 
 - `mesh.mjs` builds triangle meshes in metres with Y pointing up. Objects inherit their parent transform.
-- `architecture.mjs` builds the structures and shore geometry. Water is at Y = 0.
+- `architecture.mjs` supplies shared meshes such as arches, windows, towers, boats and pines. Water is at Y = 0.
+- `town.mjs` builds cottages, churches, market halls and fortifications.
+- `lakeside.mjs` lays out the game environments. Each road and its verge share terrain vertices. In the theme settings, -1 selects the west bank, 1 the east bank and 0 omits the bridge.
 - `highlands.mjs` builds the dashboard's clifftop citadel, waterfall and terraced harbor town.
 - `valley.mjs` defines lighting, materials, seeded landforms, planting and placement on both banks. Keep the central lake clear for game panels.
 - `renderer.mjs` rasterizes the world from the camera, a directional light and a mirrored camera beneath the lake. It combines depth, flat normals, ambient occlusion, atmospheric haze, water and light from windows.

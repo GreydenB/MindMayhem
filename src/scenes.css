@@ -25,7 +25,7 @@
   .theater-page.briefing .landscape .panorama { bottom:-9vw; }
 }
 @media (max-width:580px) and (orientation:portrait) {
-  .theater-page.briefing .landscape .panorama { bottom:-15vw; }
+  .theater-page.briefing .landscape .panorama { bottom:-22vw; }
 }
 .theater-page.playing .landscape::before {
   content:"";position:absolute;inset:0;z-index:1;

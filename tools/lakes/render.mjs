@@ -24,8 +24,8 @@ for (const name of list.length ? list : Object.keys(themes)) {
     ? {
         yaw,
         pitch: 30,
-        span: theme.menu ? 85 : 62,
-        center: [side * 37, theme.menu ? 11 : 12.9, theme.menu ? 6 : 4],
+        span: theme.menu ? 85 : 56,
+        center: theme.menu ? [side * 37, 11, 6] : [side * 38, 4, 11],
       }
     : { yaw };
   // For close-ups, remove the distant ridges so the orbit can see the back of each structure.

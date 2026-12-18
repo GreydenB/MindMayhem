@@ -74,7 +74,7 @@ function skyLamp(theme) {
 }
 
 function materials(faces, t, eye, light) {
-  const air = mix(t.sky[1], t.sky[2], 0.69);
+  const air = mix(t.sky[1], t.sky[2], t.menu ? 0.69 : 0.41);
   return faces.map((f) => {
     const n = dot(eye, f.normal) < 0 ? f.normal.map((i) => -i) : f.normal;
     const key = Math.max(0, dot(light, n)),
@@ -206,7 +206,7 @@ export function render(faces, t, width, { yaw = 0, pitch = 23, span = 96, center
   const p = rad(pitch),
     a = rad(yaw),
     eye = [sin(a) * cos(p), sin(p), cos(a) * cos(p)];
-  const sun = unit(t.light ?? [-0.99, 0.96, 0.76]);
+  const sun = unit(t.light ?? [Math.sign(t.sun[0]), 1.12, 0.73]);
   const cam = view(width, height, span, center, eye);
   cam.detail = span !== 96;
   cam.render(faces);
