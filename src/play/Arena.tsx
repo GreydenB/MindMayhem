@@ -17,23 +17,24 @@ export const compass: Keys = {
   a: '3',
 };
 export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
-  const { challenge } = props;
+  const { challenge, demo } = props;
+  const replay = demo ?? challenge;
   const [run] = useState(() => {
     const instance = new Run(
       rules,
-      challenge?.seed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
+      replay?.seed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
       props.initialTier,
-      challenge?.events,
+      replay?.events,
     );
     // Resolve expired study windows before the first paint of a resumed session.
-    if (challenge) instance.advance(challenge.elapsed);
+    if (replay) instance.advance(replay.elapsed);
     return instance;
   });
   const [, paint] = useReducer((x) => x + 1, 0);
-  const start = useRef(performance.now() - (challenge?.elapsed ?? 0));
+  const start = useRef(performance.now() - (replay?.elapsed ?? 0));
   const done = useRef(false);
   const tick = (input?: string) => {
-    if (done.current) return;
+    if (demo || done.current) return;
     const time = Math.max(0, Math.floor(performance.now() - start.current));
     const prev = run.flashAt;
     run.advance(time);
@@ -56,6 +57,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
   const current = useRef({ tick, keys });
   current.current = { tick, keys };
   useEffect(() => {
+    if (demo) return;
     const press = (e: KeyboardEvent) => {
       if (e.altKey || e.ctrlKey || e.metaKey || e.target instanceof HTMLInputElement) return;
       const value = current.current.keys[e.key.toLowerCase()];
@@ -75,7 +77,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       window.clearTimeout(id);
       window.removeEventListener('keydown', press);
     };
-  }, [run]);
+  }, [run, demo]);
   return {
     run,
     s: run.state,

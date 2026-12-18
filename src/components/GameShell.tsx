@@ -1,18 +1,8 @@
 import React, { useState } from 'react';
 
-import {
-  Maximize,
-  Minimize,
-  ArrowLeft,
-  ArrowUpRight,
-  Play,
-  RotateCcw,
-  Volume2,
-  VolumeX,
-  BookOpen,
-} from 'lucide-react';
+import { ArrowUpRight, Play, RotateCcw, BookOpen } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
-import { Landscape } from './Landscape';
+import { GameTheater } from './GameTheater';
 import { Portal } from './Portal';
 import { Emblem } from './Emblem';
 import { GameTutorial } from './GameTutorial';
@@ -20,7 +10,7 @@ import '../scenes.css';
 import '../games.css';
 import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
-import { hasSeenTutorial, markTutorialSeen } from '../engine/storage';
+import { hasSeenTutorial } from '../engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
 
 interface GameShellProps {
@@ -50,12 +40,6 @@ export const GameShell: React.FC<GameShellProps> = ({
   onRecordResult,
   onBack,
 }) => {
-  const [expanded, setExpanded] = useState(false);
-  React.useEffect(() => {
-    const update = () => setExpanded(!!document.fullscreenElement);
-    document.addEventListener('fullscreenchange', update);
-    return () => document.removeEventListener('fullscreenchange', update);
-  }, []);
   const [phase, setPhase] = useState<'briefing' | 'tutorial' | 'playing' | 'results'>('briefing');
   const [runKey, setRunKey] = useState(0);
   const [activeRunTier, setActiveRunTier] = useState(currentTier);
@@ -63,12 +47,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   const [lastRecord, setLastRecord] = useState<PlayRecord | null>(null);
   const [tierDelta, setTierDelta] = useState<-1 | 0 | 1>(0);
   const [newTier, setNewTier] = useState(currentTier);
-  const [tutorialSeen, setTutorialSeen] = useState(() => hasSeenTutorial(player ?? null, game.id));
-  const [isTutorialReplay, setIsTutorialReplay] = useState(false);
-
-  React.useEffect(() => {
-    setTutorialSeen(hasSeenTutorial(player ?? null, game.id));
-  }, [player, game.id]);
+  const tutorialSeen = phase === 'briefing' && hasSeenTutorial(player ?? null, game.id);
 
   React.useLayoutEffect(() => {
     window.scrollTo(0, 0);
@@ -89,26 +68,9 @@ export const GameShell: React.FC<GameShellProps> = ({
     setPhase('playing');
   };
 
-  const handleStart = () => {
-    if (!tutorialSeen) {
-      sound.click();
-      setIsTutorialReplay(false);
-      setPhase('tutorial');
-      return;
-    }
-    launchPlay();
-  };
-
-  const handleReplayTutorial = () => {
+  const openTutorial = () => {
     sound.click();
-    setIsTutorialReplay(true);
     setPhase('tutorial');
-  };
-
-  const finishTutorialAndPlay = () => {
-    markTutorialSeen(player ?? null, game.id);
-    setTutorialSeen(true);
-    launchPlay();
   };
 
   const handleFinish = (output: GameSessionOutput) => {
@@ -121,42 +83,35 @@ export const GameShell: React.FC<GameShellProps> = ({
     setPhase('results');
   };
 
-  return (
-    <div className={`theater-page ${phase} game-${game.id}`}>
-      <Landscape game={game.id} />
-      <header className="play-header">
-        <button className="back-link" aria-label="Back to Games" onClick={leave}>
-          <ArrowLeft /> <span>Games</span>
-        </button>
-        <div className="play-title">
-          <strong>{game.title}</strong>
-          <span>
-            {catMeta.name} <i /> Tier {displayTier}
-          </span>
-        </div>
-        <div className="play-options">
-          <button onClick={onToggleSound} aria-label={soundEnabled ? 'Mute sound' : 'Enable sound'}>
-            {soundEnabled ? <Volume2 /> : <VolumeX />}
-          </button>
-          {document.fullscreenEnabled && (
-            <button
-              aria-label={expanded ? 'Exit fullscreen' : 'Fullscreen'}
-              onClick={() => {
-                if (document.fullscreenElement) void document.exitFullscreen();
-                else void document.documentElement.requestFullscreen().catch(() => {});
-              }}
-            >
-              {expanded ? <Minimize /> : <Maximize />}
-            </button>
-          )}
-        </div>
-      </header>
+  if (phase === 'tutorial') {
+    return (
+      <GameTutorial
+        game={game}
+        Component={Component}
+        username={player ?? null}
+        tier={currentTier}
+        soundEnabled={soundEnabled}
+        onToggleSound={onToggleSound}
+        onPlay={launchPlay}
+        onBackToRules={() => setPhase('briefing')}
+      />
+    );
+  }
 
-      <main className="shell-wrap">
+  return (
+    <GameTheater
+      game={game}
+      phase={phase}
+      subtitle={<>{catMeta.name} <i /> Tier {displayTier}</>}
+      backLabel="Games"
+      onBack={leave}
+      soundEnabled={soundEnabled}
+      onToggleSound={onToggleSound}
+    >
         {phase === 'briefing' && (
           <div className="field-guide">
             <div className="briefing-art">
-              <Portal game={game.id} />
+              <Portal game={game.id} tier={currentTier} />
               <div>
                 <div className="guide-category">
                   {catMeta.name} · {game.durationLabel}
@@ -176,17 +131,19 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               <div className="guide-controls">{game.controls}</div>
               <div className="briefing-actions">
-                <button className="btn btn-primary begin" onClick={handleStart}>
+                <button className="btn btn-primary begin" onClick={tutorialSeen ? launchPlay : openTutorial}>
                   <Play size={16} fill="currentColor" />{' '}
-                  {game.id === 'roll-call'
-                    ? 'Open today’s album'
-                    : tutorialSeen
-                      ? 'Start Tier ' + currentTier
-                      : 'Start Tutorial & Play Tier ' + currentTier}
+                  {!tutorialSeen
+                    ? 'Start Tutorial'
+                    : game.id === 'roll-call'
+                      ? 'Open today’s album'
+                      : 'Start Tier ' + currentTier}
                 </button>
-                <button type="button" className="btn btn-secondary replay-tutorial" onClick={handleReplayTutorial}>
-                  <BookOpen size={15} /> {tutorialSeen ? 'Replay Tutorial' : 'Open Tutorial'}
-                </button>
+                {tutorialSeen && (
+                  <button type="button" className="btn btn-secondary replay-tutorial" onClick={openTutorial}>
+                    <BookOpen size={15} /> Replay Tutorial
+                  </button>
+                )}
               </div>
               <small>
                 Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to
@@ -194,17 +151,6 @@ export const GameShell: React.FC<GameShellProps> = ({
               </small>
             </div>
           </div>
-        )}
-
-        {phase === 'tutorial' && (
-          <GameTutorial
-            game={game}
-            tier={currentTier}
-            isReplay={isTutorialReplay}
-            onFinishTutorial={finishTutorialAndPlay}
-            onSkipTutorial={finishTutorialAndPlay}
-            onBackToRules={() => setPhase('briefing')}
-          />
         )}
 
         {phase === 'playing' && (
@@ -304,7 +250,7 @@ export const GameShell: React.FC<GameShellProps> = ({
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
                 {game.id !== 'roll-call' && (
-                  <button className="btn btn-primary" onClick={handleStart}>
+                  <button className="btn btn-primary" onClick={launchPlay}>
                     <RotateCcw size={15} /> Play Tier {newTier}
                   </button>
                 )}
@@ -315,7 +261,6 @@ export const GameShell: React.FC<GameShellProps> = ({
             </div>
           </div>
         )}
-      </main>
-    </div>
+    </GameTheater>
   );
 };

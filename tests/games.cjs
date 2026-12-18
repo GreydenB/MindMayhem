@@ -442,25 +442,25 @@ function solveTeaGardens(r) {
   }
   console.log('OrderUp OK');
 }
-{
-  const { rules, ...helpers } = require('../src/play/rules/Waterworks.ts');
-  for (let t = 1; t <= 10; t++) {
-    const r = new Run(rules, 'demo' + t, t);
-    while (!r.result) {
-      const s = r.state;
-      assert.equal(s.missing.length, new Set(s.missing).size);
-      for (const i of s.missing) {
-        const j = s.tray.indexOf(s.seq[i]);
-        assert(j >= 0);
-        r.action(r.now, 'v' + j);
-        r.action(r.now, String(i));
-      }
-      r.action(r.now, 'test');
-      assert(s.flow);
-      r.advance(r.due);
+function solveWaterworks(r) {
+  while (!r.result) {
+    const s = r.state;
+    assert.equal(s.missing.length, new Set(s.missing).size);
+    for (const i of s.missing) {
+      const j = s.tray.indexOf(s.seq[i]);
+      assert(j >= 0);
+      r.action(r.now, 'v' + j);
+      r.action(r.now, String(i));
     }
-    assert.equal(r.correct, 5);
+    r.action(r.now, 'test');
+    assert(s.flow);
+    r.advance(r.due);
   }
+  assert.equal(r.correct, 5);
+}
+{
+  const { rules } = require('../src/play/rules/Waterworks.ts');
+  for (let t = 1; t <= 10; t++) solveWaterworks(new Run(rules, 'demo' + t, t));
   console.log('Waterworks OK');
 }
 {
@@ -847,6 +847,37 @@ assert.equal(Object.keys(album.history).length, 100);
 console.log('100 albums OK');
 const { manifest, normalize, scale } = require('../src/play/daily.ts'),
   { registry } = require('../src/play/registry.ts');
+{
+  const { GAME_TUTORIALS } = require('../src/play/tutorials.ts');
+  const { GAMES } = require('../src/engine/categories.ts');
+  const playable = GAMES.filter((game) => game.implemented).map((game) => game.id);
+  assert.deepEqual(Object.keys(GAME_TUTORIALS).sort(), playable.sort());
+  for (const [id, frames] of Object.entries(GAME_TUTORIALS)) {
+    assert(frames.length >= 2, id);
+    const { seed, events, elapsed } = frames.at(-1).replay;
+    if (id === 'roll-call') {
+      const example = review(0, seed, 1);
+      assert.equal(names[example.study[0]], 'Tomas');
+      const recalled = events.reduce((a, [, input]) => respond(a, Number(input), 0), example);
+      assert.equal(recalled.correct, 1);
+      continue;
+    }
+    // Check the scripted moves against the live rules, including delayed
+    // transitions like the ghost disappearing or Black's automatic reply.
+    const run = new Run(registry[id], seed, 1);
+    for (const [ms, input] of events) {
+      run.action(ms, input);
+      assert.equal(run.attempts, run.correct, id + ' demo: ' + run.feedback);
+    }
+    run.advance(elapsed);
+    if (id === 'steam-and-pour') {
+      assert(run.state.blocks.every((b) => b.need === b.power));
+    } else {
+      assert(run.correct > 0 && run.correct === run.attempts, id);
+    }
+  }
+  console.log('Guided demos OK', playable.length);
+}
 const ids = new Set(),
   days = new Set();
 for (let i = 0; i < 400; i++) {
@@ -874,7 +905,7 @@ for (let i = 0; i < 400; i++) {
   }
 }
 assert(days.size > 350);
-assert.equal(ids.size, 28);
+assert.deepEqual(ids, new Set(Object.keys(registry)));
 assert(!ids.has('roll-call'));
 console.log('Manifest and registry OK', days.size);
 async function dailyTest() {
@@ -961,6 +992,9 @@ async function dailyTest() {
           r.advance(45000);
           break;
         }
+        case 'breaker-box':
+          solveWaterworks(r);
+          break;
         case 'plot-line': {
           const helpers = require('../src/play/rules/OrderUp.ts');
           let none = 0;
@@ -1118,7 +1152,7 @@ async function dailyTest() {
     const unchanged = previous.slots.find((s) => s.category === 'memory');
     assert.equal((await (await legacyStart(unchanged.id)).json()).seed, unchanged.seed);
     // Never reinterpret a previous formation or an immediate-movement court.
-    for (const rulesVersion of [1, 2, 3]) {
+    for (const rulesVersion of [1, 2, 3, 4, 5]) {
       const date = '2026-10-0' + (rulesVersion + 1);
       const legacy = {
         ...m,
@@ -1130,7 +1164,7 @@ async function dailyTest() {
       await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(legacy)}::jsonb)`;
       for (const game of ['vanguard', court.id]) {
         assert(legacy.slots.some((s) => s.id === game));
-        if (rulesVersion === 3 && game === 'vanguard') {
+        if (rulesVersion >= (game === 'vanguard' ? 5 : 4)) {
           assert.equal((await post({ date, game, action: 'start' })).status, 200);
           continue;
         }

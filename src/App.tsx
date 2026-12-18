@@ -271,6 +271,7 @@ export default function App() {
     return (
       <Daily
         games={GAME_COMPONENTS}
+        gameTiers={progress.gameTiers}
         username={progress.username}
         signIn={handleSignInUsername}
         sound={progress.soundEnabled}

@@ -1,514 +1,225 @@
-export interface TutorialPractice {
-  prompt: string;
-  sample: string;
-  options: string[];
-  answer: number;
-  explanation: string;
+import type { PlayEvent, Replay } from './engine';
+
+export interface DemoFrame {
+  target: string;
+  caption: string;
+  replay: Pick<Replay, 'seed' | 'events' | 'elapsed'>;
 }
 
-export interface GameTutorialSpec {
-  objective: string;
-  steps: string[];
-  practice: TutorialPractice;
+// Each line points at a real control on a tier-one board. Apply the inputs
+// before showing the frame. Replaying from the same seed also makes Back exact.
+type Step = [target: string, caption: string, elapsed?: number, ...inputs: string[]];
+function demo(...steps: Step[]): DemoFrame[] {
+  const events: PlayEvent[] = [];
+  return steps.map(([target, caption, elapsed = 0, ...inputs]) => {
+    for (const input of inputs) events.push([elapsed, input]);
+    return { target, caption, replay: { seed: 'guide', elapsed, events: events.slice() } };
+  });
 }
 
-export const GAME_TUTORIALS: Record<string, GameTutorialSpec> = {
-  'breaker-box': {
-    objective: 'Complete the missing numbers in each aqueduct gate from left to right.',
-    steps: [
-      'Spot the arithmetic rule between neighboring gates (constant step, alternating step, or rising difference).',
-      'Select a valve from the tray, then tap an empty "?" gate to fit it in.',
-      'Hit Release to test your sequence. Up to 4 failed tests are allowed per channel before moving on.',
-    ],
-    practice: {
-      prompt: 'Which valve completes the channel below?',
-      sample: '4  →  9  →  14  →  [ ? ]  →  24',
-      options: ['18', '19', '20'],
-      answer: 1,
-      explanation: 'Each gate adds +5 (14 + 5 = 19, and 19 + 5 = 24).',
-    },
-  },
-  shapesmith: {
-    objective: 'Rotate and fit every cut mosaic stone into its matching frame slot.',
-    steps: [
-      'Select a stone in the tray and turn it in 45° steps using Q/E, Left/Right arrows, or the rotate buttons.',
-      'Drag the rotated stone onto its matching silhouette (or tap the matching space).',
-      'Each frame advances automatically after 5 wrong placements.',
-    ],
-    practice: {
-      prompt: 'Before dragging a stone into a seam, what must match?',
-      sample: 'Stone angle + seam outline',
-      options: [
-        'Only its color needs to match',
-        'Both its rotation angle (0° alignment) and matching frame slot',
-        'Pieces lock regardless of rotation',
-      ],
-      answer: 1,
-      explanation: 'Both the angle and the exact slot must line up before a stone locks.',
-    },
-  },
-  'plot-line': {
-    objective: 'Seat every dish using the order slip clues — quickly for a speed bonus.',
-    steps: [
-      'Drag or tap meals from the kitchen onto numbered seats. Tapping two filled plates swaps them.',
-      'Faster valid serves earn up to +90 speed bonus points.',
-      'Up to 5 failed Serve checks are allowed per table before advancing. In advanced tables, choose Impossible if clues contradict.',
-    ],
-    practice: {
-      prompt: 'Clues: "Pizza is left of Soup" and "Taco is next to Soup". Which 3-seat order fits?',
-      sample: 'Seats: [ 1 ]  [ 2 ]  [ 3 ]',
-      options: ['Soup · Pizza · Taco', 'Pizza · Soup · Taco', 'Taco · Pizza · Soup'],
-      answer: 1,
-      explanation: 'Pizza sits left of Soup, and Taco sits directly adjacent to Soup.',
-    },
-  },
-  'stray-dispatch': {
-    objective: 'Pick up every letter and deliver it to its matching tower within the energy budget.',
-    steps: [
-      'Tap connected posts along roads showing stone (1), dirt (2), or rough (3) energy costs.',
-      'You automatically pick up a letter at its matching post and deliver it at its colored tower.',
-      'Each map has a 60-second limit and allows up to 6 low-energy bumps before advancing. Use Undo/Reset freely to optimize!',
-    ],
-    practice: {
-      prompt: 'If a direct road costs 3 energy and a 2-hop stone detour costs 1 + 1, which saves energy?',
-      sample: 'Direct = 3 energy   |   Detour = 1 + 1 energy',
-      options: ['Take the 2-hop stone detour (cost 2)', 'Take the direct rough road (cost 3)', 'Both use the same energy'],
-      answer: 0,
-      explanation: 'Lower road costs beat fewer hops whenever total energy stays within budget.',
-    },
-  },
-  'pirates-journey': {
-    objective: 'Plot your full route past moving guards to grab the key and reach the golden arch.',
-    steps: [
-      'Trace each guard’s patrol arrows mentally — every guard moves 1 tile per step, even on Wait steps.',
-      'Queue moves with arrows/WASD (or tap adjacent tiles) and Space to wait one turn, then press Execute.',
-      'You may step onto a square a guard just vacated, but never share a square or cross head-on.',
-    ],
-    practice: {
-      prompt: 'A guard is on square B moving to C next turn. Can you safely step onto B on that same turn?',
-      sample: 'Turn N: Guard moves B → C',
-      options: [
-        'Yes — following into a vacated square is safe',
-        'No — you will be captured on B',
-        'Only if you hold the key',
-      ],
-      answer: 0,
-      explanation: 'Guards leave B as you enter B. Only landing together or swapping head-on captures you.',
-    },
-  },
-  reasonable: {
-    objective: 'Deduce the secret compatibility law connecting pairs of runes.',
-    steps: [
-      'Inspect shape, color, inner symbol, and number on both runes and check the history log.',
-      'You have unlimited comparisons to test hypotheses — get 5 right in a row to reveal the rule.',
-      'Stuck on a tough rule? Use Give Up at any time to reveal the law and move to the next level.',
-    ],
-    practice: {
-      prompt: 'Example 1 (Compatible): Red Star 4 & Red Moon 4. Example 2 (Incompatible): Blue Star 4 & Red Star 4. Which fits?',
-      sample: 'Log shows Same Color = Compatible',
-      options: ['Green Bolt 2 & Green Leaf 7 → Compatible', 'Green Bolt 2 & Blue Bolt 2 → Compatible', 'Neither works'],
-      answer: 0,
-      explanation: 'Both runes share Green, matching the "same color" evidence while the counterexample had matching symbol & number without matching color.',
-    },
-  },
-  checkmate: {
-    objective: 'Find White’s forced checkmate sequence against the Black king.',
-    steps: [
-      'Every puzzle is White to move, aiming for checkmate in 2 or 3 moves.',
-      'Tap a White piece to see legal moves, then tap the destination square. Black automatically plays the best defense.',
-      'Up to 4 non-winning attempts are allowed per board before advancing. Use Hint if you need a nudge on which piece starts.',
-    ],
-    practice: {
-      prompt: 'Why is a checking move (forcing the king) often strongest in Mate-in-3 puzzles?',
-      sample: 'White Rook delivers check along the back rank',
-      options: [
-        'Checks severely restrict Black’s legal replies and maintain tempo',
-        'Black cannot capture checking pieces',
-        'Any check ends the game immediately',
-      ],
-      answer: 0,
-      explanation: 'Checks force Black to respond to the king threat instead of escaping or counterattacking.',
-    },
-  },
-  'polar-drift': {
-    objective: 'Steer sugar cubes across a rotating garden maze to reach every teacup.',
-    steps: [
-      'Movement keys always keep their true garden direction — watch the arrows rotate when the board turns!',
-      'Deliver every sugar cube across 3 gardens to score.',
-      'Avoid bumping hedges too often: 8 hedge bumps (or running out of time on a garden) advances to the next garden.',
-    ],
-    practice: {
-      prompt: 'When the tea garden rotates 90° clockwise, which edge does the upward arrow (W) point toward on screen?',
-      sample: 'Garden turned 90° clockwise',
-      options: ['Top edge (unchanged)', 'Right edge of the screen', 'Bottom edge of the screen'],
-      answer: 1,
-      explanation: 'The keypad labels rotate with the garden, so 90° clockwise sends W toward the right.',
-    },
-  },
-  'wake-memory': {
-    objective: 'Spot which potion bottle changed after the shutters reopen.',
-    steps: [
-      'Memorize every bottle’s color, silhouette, liquid fill level, and label before the shutters close.',
-      'Tap the single bottle that altered when the shelf opens again.',
-      'Remember the updated shelf — each change carries forward into the next flash!',
-    ],
-    practice: {
-      prompt: 'After you spot Bottle #3 turned from round to tall, what should you memorize for the next shutter close?',
-      sample: 'Shelf keeps updating each turn',
-      options: [
-        'Only the very first shelf from turn 1',
-        'The new updated shelf including tall Bottle #3',
-        'Only the color of Bottle #1',
-      ],
-      answer: 1,
-      explanation: 'Each change stays permanent for the rest of the 45-second round.',
-    },
-  },
-  'snap-twin': {
-    objective: 'Compare each arriving jewel strictly with the immediately preceding jewel.',
-    steps: [
-      'Study the very first jewel, then quickly press ← (Different) or → (Match) for each new one.',
-      'Both shape AND color must match to count as a Match.',
-      'Keep your streak alive — fast, accurate answers build speed multipliers over 45 seconds.',
-    ],
-    practice: {
-      prompt: 'Previous: Gold Hexagon. Current: Blue Hexagon. What is the right answer?',
-      sample: 'Shape matches · Color differs',
-      options: ['Match (→)', 'Different (←)', 'Skip'],
-      answer: 1,
-      explanation: 'Both shape AND color must be identical for a Match.',
-    },
-  },
-  'pack-and-fold': {
-    objective: 'Choose the safe tile that avoids all buildings once the glass blueprint folds.',
-    steps: [
-      'Watch any 90° or 180° rotation arrow shown before folding the overlay across the town.',
-      'Pick a clear diamond where neither folded palaces (2×2) nor bridges (2×1) will overlap it.',
-      'You get one pick per kingdom across the 45-second timer.',
-    ],
-    practice: {
-      prompt: 'If a palace sits 2 squares left of the vertical fold line, where does it land after folding across the center?',
-      sample: 'Mirror across the fold crease',
-      options: [
-        '2 squares right of the fold line',
-        'Stays on the left side untouched',
-        'Moves down 2 squares',
-      ],
-      answer: 0,
-      explanation: 'Folding mirrors positions symmetrically across the crease line.',
-    },
-  },
-  'split-even': {
-    objective: 'Estimate rapidly which star sector holds more planets before both vanish.',
-    steps: [
-      'Ignore planet sizes — only the total count of planets matters.',
-      'After the eclipse hides both sides, pick Left (←) or Right (→).',
-      'Trust rapid visual grouping ("subitizing") rather than counting one by one.',
-    ],
-    practice: {
-      prompt: 'Left has 2 giant planets. Right has 5 tiny planets. Which side wins?',
-      sample: 'Left: 2 large   |   Right: 5 small',
-      options: ['Left (larger mass)', 'Right (more planets)', 'Tie'],
-      answer: 1,
-      explanation: 'Only total planet count matters — planet radius is just a distraction!',
-    },
-  },
-  'sous-chef': {
-    objective: 'Memorize the joinery work order, close it, and execute every step at the bench.',
-    steps: [
-      'Read each action + wooden piece in strict sequence, then tap Close order (faster reads earn a small bonus).',
-      'Select the action tool first, then tap the matching wooden piece.',
-      'Carry out steps in exact order — 3 misses on an order advances automatically to the next order.',
-    ],
-    practice: {
-      prompt: 'Order says: "1. Sand the stool   2. Drill the plank". What is your very first click on the bench?',
-      sample: 'Tools on top · Wood pieces below',
-      options: [
-        'Tap "Sand", then tap "Stool"',
-        'Tap "Stool", then tap "Drill"',
-        'Tap "Drill", then tap "Plank"',
-      ],
-      answer: 0,
-      explanation: 'Always follow the work order from step 1 downward, picking Tool then Piece.',
-    },
-  },
-  'marsh-hop': {
-    objective: 'Recall the exact sequence of lantern doors the ghost opens.',
-    steps: [
-      'Track each door in exact chronological order as it opens across the courtyard.',
-      'On higher trails, the ghost can leap across non-adjacent doors.',
-      'Tap the doors in the same order. One wrong door ends that trail and advances.',
-    ],
-    practice: {
-      prompt: 'Doors opened in order: Top-Left → Center → Bottom-Right. Which do you tap second?',
-      sample: '1st: Top-Left   2nd: Center   3rd: Bottom-Right',
-      options: ['Top-Left', 'Center', 'Bottom-Right'],
-      answer: 1,
-      explanation: 'Replay the doors in exact forward order: Center is second.',
-    },
-  },
-  'shadow-trail': {
-    objective: 'Track arriving portal artifacts and name what appeared N steps ago.',
-    steps: [
-      'Check the N-back label above the portal (e.g., 2 turns ago or 3 turns ago).',
-      'Tap or press 1–4 for the artifact from N steps earlier while folding the newest arrival into memory.',
-      'Keep your mental queue sliding smoothly for all 45 seconds.',
-    ],
-    practice: {
-      prompt: 'Sequence so far (2-back): Orb → Crown → Chalice. What appeared 2 turns ago?',
-      sample: 'Prompt: "2 turns ago"',
-      options: ['Orb', 'Crown', 'Chalice'],
-      answer: 0,
-      explanation: 'With Chalice just arriving, 1 turn ago was Crown and 2 turns ago was Orb.',
-    },
-  },
-  'tricks-recall': {
-    objective: 'Memorize which blueprint tiles flash and tap every target cell once they go dark.',
-    steps: [
-      'Watch the glowing cells briefly illuminate; order of clicking does not matter.',
-      'Click every target cell accurately. Finishing with 0 misses grows the next grid!',
-      'Two misses on a single blueprint advances immediately to the next round.',
-    ],
-    practice: {
-      prompt: 'If 5 tiles flashed, does it matter which one of the 5 you tap first?',
-      sample: '5 lit cells across a 4×4 grid',
-      options: [
-        'No — any order works as long as all 5 are right',
-        'Yes — top to bottom only',
-        'Yes — clockwise only',
-      ],
-      answer: 0,
-      explanation: 'In Tricks Recall, only the set of positions matters, not click order.',
-    },
-  },
-  'bellhop-tally': {
-    objective: 'Follow which cup holds the balls and update a running mental count per color.',
-    steps: [
-      'Watch balls drop into the middle cup, then track every swap so you can spot the loaded cup for +18.',
-      'Between rounds, answer surprise inventory checks (e.g. "At least 4 Red?").',
-      'Remember: if enough balls exist, that quantity leaves the total immediately afterward!',
-    ],
-    practice: {
-      prompt: 'You have 5 Blue balls. A check asks "Remove 3 Blue?" and you say Yes. How many Blue remain?',
-      sample: 'Initial: 5 Blue   |   Check: 3 Blue',
-      options: ['2 Blue remain', '5 Blue remain', '3 Blue remain'],
-      answer: 0,
-      explanation: 'Because 5 >= 3, 3 balls are removed, leaving 2 Blue in the cup.',
-    },
-  },
-  'low-tide': {
-    objective: 'Examine a fresh specimen every turn without repeating one for the active patient.',
-    steps: [
-      'Check the active patient badge at the top before tapping — trays shuffle after every examination.',
-      'On higher tiers, you juggle 2 or 3 patients simultaneously, each with an independent history.',
-      'Picking an already-examined specimen ends that round immediately.',
-    ],
-    practice: {
-      prompt: 'Patient A already saw the Skull. Patient B is brand new. Can you tap the Skull for Patient B?',
-      sample: 'Active patient: Patient B',
-      options: [
-        'Yes — each patient has their own separate history',
-        'No — specimens are shared globally',
-        'Only after shuffling twice',
-      ],
-      answer: 0,
-      explanation: 'Histories are tracked separately per patient within a round.',
-    },
-  },
-  'roll-call': {
-    objective: 'Build lasting face-name memory across a daily spaced-repetition album.',
-    steps: [
-      'Study any new portraits first, then match each portrait to its name (or vice versa).',
-      'Quick, confident answers extend how many days until a face returns for review.',
-      'A fresh album opens each day at local midnight.',
-    ],
-    practice: {
-      prompt: 'How do fast, correct recalls affect your daily album?',
-      sample: 'Response <= 5.2s vs slow/missed',
-      options: [
-        'They boost confidence and space the review further into the future',
-        'They delete the person from your album',
-        'Timing makes no difference',
-      ],
-      answer: 0,
-      explanation: 'Fast accurate answers grow spaced-repetition intervals.',
-    },
-  },
-  vanguard: {
-    objective: 'Identify the direction of the center car’s nose inside a shifting flock.',
-    steps: [
-      'Look straight at the center car’s pointed nose (broad rear wing sits opposite the nose).',
-      'Surrounding flanker cars often point the opposite way to trick your eyes — ignore them!',
-      'Beat both the per-formation bar and the 45s clock: your score depends on BOTH how many you get right and your accuracy.',
-    ],
-    practice: {
-      prompt: 'Surrounded by 4 cars pointing LEFT, the single center car’s pointed nose faces UP. What do you press?',
-      sample: 'Flankers ←   |   Center ↑',
-      options: ['Left Arrow', 'Up Arrow', 'Down Arrow'],
-      answer: 1,
-      explanation: 'Always follow only the center car’s pointed nose.',
-    },
-  },
-  'pond-watch': {
-    objective: 'Keep eyes on gold-crate carriers as robots bounce and transfer cargo.',
-    steps: [
-      'Lock onto every robot starting with a gold crate before the crates vanish.',
-      'Watch flashing transfer beams closely when robots hand cargo off to another robot.',
-      'Tap all final carriers and Confirm across 4 checks.',
-    ],
-    practice: {
-      prompt: 'Robot 1 starts with a crate, bounces off Robot 3 without a beam, then flashes a beam to Robot 4. Who holds it?',
-      sample: 'Transfer occurs only on a beam',
-      options: ['Robot 1', 'Robot 3', 'Robot 4'],
-      answer: 2,
-      explanation: 'Regular collisions never swap cargo — only crate-transfer beams move a crate.',
-    },
-  },
-  monolith: {
-    objective: 'Recall the positions of numbered holds from lowest number to highest.',
-    steps: [
-      'Wait briefly while holds light up with ascending numbers.',
-      'Once hidden, tap the holds strictly in ascending numeric order (e.g., 2 → 7 → 14).',
-      'Finishing a pitch adds 100 m; one wrong hold ends that pitch immediately.',
-    ],
-    practice: {
-      prompt: 'Numbers flashed: 19, 4, 11. What order do you click them in?',
-      sample: 'Lowest → Highest',
-      options: ['19 → 11 → 4', '4 → 11 → 19', '4 → 19 → 11'],
-      answer: 1,
-      explanation: 'Even when numbers skip values, always tap from lowest to highest.',
-    },
-  },
-  oddity: {
-    objective: 'Spot the single unique symbol that has no identical twin on the board.',
-    steps: [
-      'Every glyph appears twice except one — check shape, color, hollowness, and inner dot.',
-      'Tap the lone symbol as quickly as possible during the 45-second run.',
-      'Up to 3 wrong taps on one board advances automatically to the next board.',
-    ],
-    practice: {
-      prompt: 'Two hollow blue stars share a dot, while one solid-filled blue star has no dot. Which is the oddity?',
-      sample: 'Compare all 4 features',
-      options: ['The solid-filled blue star without a dot', 'Either hollow blue star', 'All three match'],
-      answer: 0,
-      explanation: 'Every paired symbol matches on all four attributes; only one is unique.',
-    },
-  },
-  'train-of-thought': {
-    objective: 'Keep the sphere balanced on the tilting beam while catching target seals.',
-    steps: [
-      'Drag the slider or use A/D to counter gravity and gusts before the ball rolls off.',
-      'Press Match (or Space) ONLY when the large seal matches the target shown.',
-      'Ignore non-matching seals — false alarms and ball drops cost points.',
-    ],
-    practice: {
-      prompt: 'What happens if you press Space when the big seal differs from the target?',
-      sample: 'Divided attention + inhibition',
-      options: [
-        'Nothing',
-        'A false-alarm miss is recorded and costs points',
-        'It stabilizes the sphere',
-      ],
-      answer: 1,
-      explanation: 'Only press Match when the displayed seal matches the active target.',
-    },
-  },
-  'steam-and-pour': {
-    objective: 'Keep all city districts powered by routing a limited reserve.',
-    steps: [
-      'Compare each district’s green demand bar against its supplied units.',
-      'Tap + to send reserve energy where needed, and − to reclaim excess power from over-supplied blocks.',
-      'During shortages, rotate power toward buildings with the lowest stability first.',
-    ],
-    practice: {
-      prompt: 'District A has +2 extra supply while District B is short by 1. What should you do?',
-      sample: 'Reserve empty · District A surplus',
-      options: [
-        'Tap − on District A, then + on District B',
-        'Tap + on District A',
-        'Wait for stability to hit zero',
-      ],
-      answer: 0,
-      explanation: 'Reclaiming surplus with − frees reserve capacity to rescue starving districts.',
-    },
-  },
-  janus: {
-    objective: 'Answer the active window’s question before the golden bar expires.',
-    steps: [
-      'Top window asks: Does the word have an EVEN number of letters? (e.g., 4 or 6 letters = Yes)',
-      'Bottom window asks: Does it start with a vowel (A, E, I, O, U)?',
-      'React with ← (Yes) or → (No) as rules switch between cards.',
-    ],
-    practice: {
-      prompt: 'The word "ORBIT" (5 letters) appears in the BOTTOM window. Yes or No?',
-      sample: 'Bottom window = Starts with vowel (A, E, I, O, U)',
-      options: ['Yes (←) — "O" is a vowel', 'No (→) — 5 is odd', 'No (→) — "R" is consonant'],
-      answer: 0,
-      explanation: 'In the Bottom window you check only the starting letter ("O" is a vowel), ignoring letter count!',
-    },
-  },
-  crosswire: {
-    objective: 'Count how many tiles appear — ignore the number printed inside them.',
-    steps: [
-      'Tap buttons 1–4 or press number keys 1–4 matching how many tiles are on screen.',
-      'If you see two tiles both showing the digit "4", the answer is 2.',
-      'Tile colors are purely decorative — stay fast for streak multipliers.',
-    ],
-    practice: {
-      prompt: 'You see: [ 4 ]  [ 4 ]  [ 4 ]. Which key do you press?',
-      sample: 'Count tiles · Ignore digits',
-      options: ['Press 4', 'Press 3', 'Press 1'],
-      answer: 1,
-      explanation: 'There are 3 tiles on screen, regardless of the digit 4 printed on them.',
-    },
-  },
-  'split-axis': {
-    objective: 'Read the instrument card below the radar, then classify heading or altitude.',
-    steps: [
-      'Wait for the radar and check the colored badge directly underneath it: Heading OR Altitude.',
-      'Heading asks North vs South (plane nose). Altitude asks Above vs Below 10,000 ft.',
-      'Both tasks share the exact same two buttons (North/Above vs South/Below) and ←/→ keys.',
-    ],
-    practice: {
-      prompt: 'Radar shows plane pointing North at 8,500 ft. Badge below says "Altitude". Which button?',
-      sample: 'Plane ↑ (North)   |   8,500 ft   |   Badge: Altitude',
-      options: ['North / Above', 'South / Below', 'Wait for switch'],
-      answer: 1,
-      explanation: 'Altitude is 8,500 ft (below 10,000 ft), so choose South / Below even though it points North!',
-    },
-  },
-  windward: {
-    objective: 'Use the light color to switch which property you compare.',
-    steps: [
-      'Red (or Blue in alt palette): tap the BRIGHTEST light.',
-      'Green (or Amber in alt palette): tap the LARGEST light.',
-      'Let only the active color rule your pick across the 45-second rush.',
-    ],
-    practice: {
-      prompt: 'Four GREEN lights appear: one tiny bright glow and one huge dim glow. Which do you tap?',
-      sample: 'Color = Green (Largest)',
-      options: ['The huge dim light', 'The tiny bright light', 'Whichever is centered'],
-      answer: 0,
-      explanation: 'Green means LARGEST size — ignore brightness completely!',
-    },
-  },
-  constellations: {
-    objective: 'Wire different valid circuits from the amber source to the teal receiver.',
-    steps: [
-      'Drag or tap pairs of posts to lay wires meeting the active rule above the board.',
-      'Find 3 distinct circuits on each board to rotate to a fresh board (duplicates score 0).',
-      'Z undoes a wire, R resets the board, and Enter submits your circuit.',
-    ],
-    practice: {
-      prompt: 'You already submitted Path A→B→D. If you click D→B→A next, does it count as a second unique circuit?',
-      sample: 'Same edges in reverse order',
-      options: [
-        'No — the set of wired edges must be genuinely different',
-        'Yes — reverse order counts as new',
-        'Yes — after waiting 2 seconds',
-      ],
-      answer: 0,
-      explanation: 'Circuits are compared by their exact wired connections, not drawing order.',
-    },
-  },
+export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
+  'breaker-box': demo(
+    ['[aria-label="Gate 2"]', 'Read the gates from left to right. From 7 to 13 is a jump of 6. From 25 to 31 is also 6.'],
+    ['.valves button:last-child', 'Add 6 to 13 to get 19. Select the 19 valve in the tray.'],
+    ['[aria-label="Gate 3"]', 'Tap the first gap to fit 19. That leaves one more gap after 31.', 500, 'v3'],
+    ['[aria-label="Gate 6"]', 'Select 37 and tap the last gate. To fix a placement, tap the filled gate again.', 900, '2', 'v0'],
+    ['.tools .action', 'Every jump is now 6. Press Release to test the whole channel.', 1300, '5'],
+    ['.arena-response span', 'Water restored! Check the gaps again on each new channel. The jump can change.', 1700, 'test'],
+  ),
+  shapesmith: demo(
+    ['[aria-label="Stone 2"]', 'Start with the selected triangle. Its long edge is horizontal, but the left seam needs a vertical edge.'],
+    ['.tools button:last-child', 'Turn it clockwise twice. Each tap rotates the selected stone 45 degrees.'],
+    ['[data-slot="1"]', 'Now the long edge runs down the left. Tap the matching space or drag the stone there.', 500, 'right', 'right'],
+    ['[data-slot="1"]', 'The stone locks in and the next one is selected. Compare its edges with the remaining seams.', 900, '1'],
+  ),
+  'plot-line': demo(
+    ['.order-slip', 'Soup must sit immediately left of pizza and somewhere left of taco. It has to go first.'],
+    ['.kitchen button:nth-child(2)', 'Pick the soup from the kitchen. You can also drag meals directly to plates.'],
+    ['[data-plate="0"]', 'Tap seat 1. Put pizza beside it in seat 2, leaving seat 3 for taco.', 300, 'm2'],
+    ['.tools .action', 'Check both clues against the plates, then press Serve. Tap two filled plates to swap them if needed.', 900, '0', 'm0', '1', 'm1', '2'],
+    ['.arena-response span', 'Both clues fit, so the table clears. On advanced orders, choose Impossible if the clues conflict.', 1400, 'serve'],
+  ),
+  'stray-dispatch': demo(
+    ['[aria-label^="Post 2 "]', 'Start at the rider. Tap the adjacent starred letter. The road costs 1 energy.'],
+    ['[aria-label^="Post 3 "]', 'The triangle is in the satchel. Ride right again to pick up the diamond for 1 more energy.', 300, '1'],
+    ['[aria-label^="Post 5 "]', 'Ride back one post, then down to the diamond tower. Delivery happens automatically.', 700, '2', '1'],
+    ['[aria-label^="Post 4 "]', 'One letter left. The road to the triangle tower costs 3. There’s enough energy to ride straight there.', 1100, '4'],
+    ['.arena-response span', 'Both delivered. On a tight budget, add up the road costs before you move. Undo lets you try another route.', 1500, '3'],
+  ),
+  'pirates-journey': demo(
+    ['.court-jester', 'Start at the jester. Plan a route to the golden arch in the top right. If there’s a key, visit it first.'],
+    ['.guard', 'The rook follows its arrows one square per turn. You can follow it, but landing together or swapping squares gets you caught.'],
+    ['.steps button:first-child', 'Plan Up, then Right. The pieces wait while you draw. A Wait spends a turn without moving.'],
+    ['.route-strip', 'The first two steps cross the patrol before the rook arrives. Continue up twice, right twice, up, then right.', 300, '0', '1'],
+    ['.edit-route .action', 'Press Execute. Each step moves both pieces. Undo edits the last step before you set off.', 600, '0', '0', '1', '1', '0', '1'],
+    ['.draft-path', 'The route is set. Watch the rook move as the jester heads for the arch.', 900, 'execute'],
+    ['.court-jester', 'Eight safe turns bring the jester to the arch. Plan around the patrol on the next court.', 4800],
+  ),
+  reasonable: demo(
+    ['.forge-log li:nth-child(2)', 'Look at example 4. These two runes match in shape, color, symbol and number. They’re compatible.'],
+    ['.forge-log li:first-child', 'In example 5 only the color differs. That pair fails. Try the rule that all four features must match.'],
+    ['.forge-pair', 'Compare the new runes. The outlines and symbols match, the colors are the same and both show 7.'],
+    ['.forge-actions button:first-child', 'Choose Compatible. The history records the true result even if you guess wrong.'],
+    ['.forge-streak', 'That’s one correct prediction. Get five in a row to reveal the rule. Each level has a new rule.', 400, 'yes'],
+  ),
+  checkmate: demo(
+    ['[aria-label="e5 Q"]', 'White has two moves to checkmate. Tap the white queen on e5 to see its legal destinations.'],
+    ['[aria-label="e8"]', 'Move the queen straight up to e8. The king is trapped behind its pawns, so Black must take the queen.'],
+    ['[aria-label="e8 Q"]', 'Check! Black moves automatically. Watch the rook on d8.', 300, 'e5e8'],
+    ['[aria-label="e1 R"]', 'The black rook took the queen. Select your rook on e1 and capture that rook on e8.', 800],
+    ['.chess-sq.in-check', 'Checkmate. The king has no escape, and Black has no piece left that can block the check.', 1200, 'e1e8'],
+  ),
+  'polar-drift': demo(
+    ['.sugar-stack', 'Guide the sugar stack through the paths. The first opening is two squares down.'],
+    ['.tea-pad button:nth-child(2)', 'Turn right at the junction. The hedge blocks the way down, so follow the path all the way to the right.', 500, '2', '2'],
+    ['.sugar-stack', 'From this corner the path continues down. Remember that direction as the garden turns.', 1600, '1', '1', '1', '1', '1', '1'],
+    ['.tea-pad button:nth-child(3)', 'The garden turned halfway around. Down still means the original garden direction, which now goes up on screen.', 4900],
+    ['.sugar-stack', 'Four Down presses and two Left presses deliver a cube. Visit the other cup with the last cube.', 5800, '2', '2', '2', '2', '3', '3'],
+  ),
+  'wake-memory': demo(
+    ['[aria-label="Bottle 4"]', 'Study each bottle’s color, shape, fill and markings. Notice the turquoise liquid at bottom right.'],
+    ['.apothecary', 'The shutters hide one change. Keep the old shelf in mind until they reopen.', 2600],
+    ['[aria-label="Bottle 4"]', 'The bottom-right liquid changed from turquoise to pink. Tap that bottle.', 3000],
+    ['[aria-label="Bottle 4"]', 'The highlight confirms the change. Remember the pink bottle for the next comparison.', 3400, '3'],
+  ),
+  'snap-twin': demo(
+    ['.gem-well', 'Remember the first jewel. It’s gold with six points. The buttons unlock when the next jewel appears.'],
+    ['.gem-well', 'This jewel is purple with five points. Compare it with the gold one you just saw.', 1300],
+    ['.choices button:first-child', 'Tap Different if either feature changed. Tap Match only when both the shape and color repeat.', 1500],
+    ['.gem-well', 'Now compare this peach jewel with the purple one. Always keep just the previous jewel in mind.', 1800, '0'],
+  ),
+  'pack-and-fold': demo(
+    ['.kingdom-guide', 'Read the fold direction. This glass folds right. If a turn is shown, picture that turn before folding.'],
+    ['.kingdom-glass .bridge', 'The bridge covers two tiles. Mirror both across the hinge. They’ll cover the first two spaces in the town’s top row.'],
+    ['[aria-label="Place pavilion in row 2, column 1"]', 'The middle row stays clear of the bridge. Tap the diamond in its first column to place your pavilion.'],
+    ['.kingdom-table', 'The glass swings over the hinge. You only get one placement, so check the whole building footprint.', 300, '3'],
+    ['.kingdom-prompt', 'The pavilion fits. Find another clear diamond when the next town appears.', 1200],
+  ),
+  'split-even': demo(
+    ['.solar button:first-child', 'Count the planets on the left. There are three, including the small one near the bottom.'],
+    ['.solar button:nth-child(2)', 'There are six on the right. Remember the more crowded side, regardless of planet size.'],
+    ['.solar button:nth-child(2)', 'After the eclipse, tap the right system or press the right arrow. Six beats three.', 1600],
+    ['.scout', 'The scout jumps to the winning side. Scan both groups again on the next view.', 2000, '1'],
+  ),
+  'sous-chef': demo(
+    ['.work-order li:first-child', 'Read each line as a pair. Drill the table, seal the stool, then stain the chair. Close the order when ready.'],
+    ['.tools button:nth-child(5)', 'Start with the first verb. Select Drill before touching a piece of wood.', 500, 'ready'],
+    ['.workbench button:nth-child(4)', 'Tap Table to complete the first pair. Choosing a tool alone doesn’t finish a step.', 800, 't4'],
+    ['.tools button:nth-child(4)', 'The counter advances. Select Seal and tap Stool, then select Stain and tap Chair.', 1100, '1'],
+    ['.arena-prompt', 'That completes the order. Memorize the next list from the beginning.', 1600, 't3', '3', 't1', '0'],
+  ),
+  'marsh-hop': demo(
+    ['[aria-label="Door 1"]', 'Watch without tapping. The first door opens at the top left.'],
+    ['[aria-label="Door 5"]', 'Next the ghost visits the center. Picture a diagonal line from the first door.', 800],
+    ['[aria-label="Door 2"]', 'It ends at the top middle. Remember the turns in order.', 1600],
+    ['[aria-label="Door 1"]', 'The ghost is gone. Tap the first door at the top left.', 2300],
+    ['[aria-label="Door 5"]', 'Now tap the center, then the top middle. One wrong door ends the trail.', 2700, '0'],
+    ['[aria-label="Door 2"]', 'The numbers trace the path you just followed. Watch for a new sequence next time.', 3200, '4', '1'],
+  ),
+  'shadow-trail': demo(
+    ['.time-wheel', 'The first object is an axe. Remember it as the start of a two-item list.'],
+    ['.time-wheel', 'A vase arrives. Your list is now axe, then vase.', 1500],
+    ['.choices button:nth-child(2)', 'A coin arrives. Two turns back was the axe. Tap the axe, then replace it in memory with the coin.', 2900],
+    ['.choices button:last-child', 'Now the vase is two turns back. Tap it. Keep dropping the oldest item and remembering the new arrival.', 3500, '1'],
+  ),
+  'tricks-recall': demo(
+    ['.matrix', 'Look for a shape in the lit tiles. Here two gold tiles span the top row and one sits just below the top right.'],
+    ['[aria-label="Tile 2"]', 'Once the grid goes dark, tap a remembered position. Start with the top middle.', 1300],
+    ['[aria-label="Tile 6"]', 'The green tile is correct. Tap the middle right and the top right in either order.', 1600, '1'],
+    ['.matrix', 'All three turned green. Clear the previous pattern from memory before the new grid lights up.', 2000, '5', '2'],
+  ),
+  'bellhop-tally': demo(
+    ['[aria-label="Cup 2"]', 'Four blue balls go under the middle cup. Keep a running total for each color while following that cup.', 800],
+    ['[aria-label="Cup 3"]', 'The loaded cup moves to the right. The count stays at four blue.', 2100],
+    ['[aria-label="Cup 1"]', 'It moves again, this time to the left. When the shuffle stops, tap the left cup for a bonus.', 3200],
+    ['.arena-prompt', 'You found the cup. The next question tests how many balls are inside.', 3500, '0'],
+    ['.choices button:last-child', 'At least six blue? Four is fewer than six, so tap No. Subtract only the balls you see removed.', 4600],
+    ['.arena-prompt', 'None were removed. Carry all four blue balls into the next count.', 4900, '1'],
+  ),
+  'low-tide': demo(
+    ['.chart-tag', 'Look at the patient’s name. This is Alex’s first tray, so every specimen is available.', 1100],
+    ['[aria-label="Lungs"]', 'Choose the lungs. Remember what you picked for Alex, because the tray will shuffle.', 1200],
+    ['.arena-prompt', 'Wait for the tray to reopen. Keep “Alex, lungs” in mind as the pieces move.', 1500, '1'],
+    ['[aria-label="Lungs"]', 'The lungs moved. They still belong to Alex’s chart. Picking them again would end the round.', 1900],
+    ['[aria-label="Heart"]', 'The heart is new for Alex, so tap it. In later rounds keep a separate list for each patient.', 2200],
+  ),
+  'roll-call': demo(
+    ['.studio', 'Meet Tomas. Pick one feature you’ll recognize and say his name to yourself.'],
+    ['.arena-scene > button', 'Tap Got it to meet the next person. Keep each face paired with its name.'],
+    ['.roll-choices button:first-child', 'After studying the album you see this face again. Tap Tomas. Sometimes you’ll see a name and choose the face instead.', 500, '-1', '-1', '-1', '-1'],
+    ['.roll-choices [data-grade="yes"]', 'Green shows the correct pairing. Take another look before tapping Next.', 900, '79'],
+  ),
+  vanguard: demo(
+    ['.grid-car:first-child .lane-car', 'Find the car at the center of the group, even if the group is off to one side. Its pointed nose faces right.'],
+    ['.race-instruction', 'Press the right arrow or swipe right on the track. The wide wing is the back of the car.'],
+    ['.grid-car:first-child .lane-car', 'Find the new center. This car faces up, so press Up before the bar empties.', 500, '1'],
+    ['.grid-car:first-child .lane-car', 'The four outside cars face down, but the middle car points up. Answer Up again.', 1000, '0'],
+  ),
+  'pond-watch': demo(
+    ['[aria-label="Robot 4"]', 'Two robots start with crates. Remember the one on the left and the one at the top right.'],
+    ['[aria-label="Robot 2"]', 'Watch the dashed line. The left robot passes its crate to the robot above it. Follow the receiver now.', 3850],
+    ['[aria-label="Robot 4"]', 'The other crate moves down and right to a new carrier. Track both receivers until they stop.', 6250],
+    ['[aria-label="Robot 2"]', 'Tap the two carriers at the upper left and upper right. Tap a selected robot again to undo it.', 8500],
+    ['.action', 'Both are outlined. Press Confirm to reveal their cargo.', 8800, '1', '3'],
+    ['.floor', 'Both crates are accounted for. Keep following these carriers into the next check.', 9100, 'ok'],
+  ),
+  monolith: demo(
+    ['[aria-label="Hold 16"]', 'Remember where each number sits. The lowest is 2 at the bottom right. Next come 24 and 25.', 800],
+    ['[aria-label="Hold 16"]', 'Once the numbers disappear, tap the bottom-right hold first. The numbers can skip ahead.', 1900],
+    ['[aria-label="Hold 7"]', 'Tap the spot where 24 was, near the upper right.', 2300, '15'],
+    ['[aria-label="Hold 13"]', 'Finish on 25 at bottom left. A wrong hold ends the pitch.', 2700, '6'],
+    ['.arena-response span', 'That sequence gains 100 meters. Memorize a fresh set of numbers for each climb.', 3100, '12'],
+  ),
+  oddity: demo(
+    ['[aria-label="Symbol 1"]', 'Look for identical pairs. This purple diamond has a dark dot. Find its twin before moving on.'],
+    ['[aria-label="Symbol 5"]', 'Here’s the second purple diamond. Cross both off your mental list. Check color, outline and dot as well as shape.'],
+    ['[aria-label="Symbol 10"]', 'Only one green ring has a dot inside. Tap that ring to clear the board.'],
+    ['.odd-tray', 'The next set appears immediately. Pair up matching symbols again and choose the one left over.', 500, '9'],
+  ),
+  'train-of-thought': demo(
+    ['.seal-goal', 'Watch for a plus sign. The large seal is a diamond, so let it pass. Keep an eye on the ball too.'],
+    ['.beam-controls input', 'The ball is drifting right. Slide a little left to tilt the beam against the drift.', 1500],
+    ['.beam-controls > svg', 'The left tilt slows the ball. Ease the slider back to center before the ball rolls too far the other way.', 1600, '70'],
+    ['.seal', 'The large seal keeps changing while you balance. Wait for the target shape.', 2400, '100'],
+    ['.action', 'Both seals are plus signs. Press Match once or hit Space, then keep balancing.', 4000],
+    ['.seal', 'That match is counted. Wait for a new seal before pressing Match again.', 4250, 'match'],
+  ),
+  'steam-and-pour': demo(
+    ['.district:first-child', 'Read supply first and need second. Harbor has 4 of 5, so its stability will fall.'],
+    ['[aria-label="Theater decrease"]', 'Theater has 4 but needs only 3. Tap minus once to put its spare unit back into reserve.'],
+    ['[aria-label="Harbor increase"]', 'Theater is stable at 3 of 3. Tap plus at Harbor to draw one unit from the reserve.', 300, '2'],
+    ['.districts', 'All three now have enough power. When needs change, move spare power to the least stable district first.', 800, '1'],
+  ),
+  janus: demo(
+    ['.word-gate[data-lit="true"]', 'The top window lights up. Count the letters in “salt”. Four is even.'],
+    ['.choices button:first-child', 'Choose Yes or press the left arrow. Check which window lights up next.'],
+    ['.word-gate[data-lit="true"]', 'The word moved down. Look at the first letter of “ape”. A is a vowel, so choose Yes again.', 600, '0'],
+    ['.choices button:last-child', 'Back on top, “earth” has five letters. Five is odd, so choose No or press the right arrow.', 1200, '0'],
+  ),
+  crosswire: demo(
+    ['.count-track', 'Count the tiles. There’s one tile here, so tap 1. The next group will show why counting matters.'],
+    ['.count-track', 'Each tile says 1, but there are two separate tiles.', 500, '0'],
+    ['.choices button:nth-child(2)', 'Tap 2 or press the 2 key. The printed digit and the tile color can both distract you.', 600],
+    ['.choices button:last-child', 'Now there are four tiles. Choose 4 even though the printed digits stayed the same.', 1100, '1'],
+  ),
+  'split-axis': demo(
+    ['.flight-instrument', 'Read the instrument first. Heading asks which way the plane points. Ignore the altitude for now.'],
+    ['.choices button:first-child', 'The nose points north. Choose North / Above even though 6,500 feet is below 10,000.'],
+    ['.choices button:last-child', 'Still Heading. The nose now points south, so choose South / Below.', 500, '0'],
+    ['.flight-instrument', 'The instrument changed to Altitude. Read 7,000 feet. That’s below 10,000, so choose South / Below.', 1000, '1'],
+    ['.choices button:first-child', 'The plane still faces south, but 13,000 feet is above 10,000. Choose North / Above.', 1500, '1'],
+  ),
+  windward: demo(
+    ['.arena-prompt', 'Check the color first. Green asks for the largest light. Red asks for the brightest.'],
+    ['[aria-label="Right"]', 'These are green. Tap the right light or press Right. It’s the widest even though it’s dark.'],
+    ['[aria-label="Up"]', 'A few signals later the lights turn red. The small top light is brightest. Tap it or press Up.', 1600, '1', '1', '2', '3'],
+    ['.palette-choice', 'Prefer the alternate colors? Blue asks for brightness and amber asks for size.', 2100, '0'],
+  ),
+  constellations: demo(
+    ['[aria-label="Source"]', 'Read the rule above the board. Any route is allowed here. Start at the amber plus.'],
+    ['[aria-label="Receiver"]', 'Drag to the teal minus, or tap both posts. That makes a direct connection.'],
+    ['.tools .action', 'Press Submit to test the circuit. You need three different sets of wires on this board.', 400, '01'],
+    ['.switchboard', 'The current flows. For the next circuit, route the wire through a white post.', 800, 'submit'],
+    ['[aria-label="Post 3"]', 'Connect amber to this white post, then the same post to teal. Changing the wires makes this a new circuit.', 1500, '02', '21'],
+  ),
 };

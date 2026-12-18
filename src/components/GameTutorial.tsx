@@ -1,151 +1,226 @@
-import { useState } from 'react';
-import { ArrowRight, CheckCircle2, Play, RotateCcw, SkipForward } from 'lucide-react';
+import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
+import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
-import { GAME_TUTORIALS } from '../play/tutorials';
-import { GameMeta } from '../types/game';
+import { markTutorialSeen } from '../engine/storage';
+import { GAME_TUTORIALS, type DemoFrame } from '../play/tutorials';
+import type { GameMeta, GameProps, GameSessionOutput } from '../types/game';
+import { GameTheater } from './GameTheater';
 import { Portal } from './Portal';
+import './GameTutorial.css';
 
 interface GameTutorialProps {
   game: GameMeta;
+  Component: ComponentType<GameProps>;
+  username: string | null;
   tier: number;
-  isReplay: boolean;
-  onFinishTutorial: () => void;
-  onSkipTutorial: () => void;
+  daily?: { started: boolean; personalTier: number };
+  soundEnabled: boolean;
+  onToggleSound: () => void;
+  onPlay: () => void;
   onBackToRules: () => void;
 }
 
-export function GameTutorial({
-  game,
-  tier,
-  isReplay,
-  onFinishTutorial,
-  onSkipTutorial,
-  onBackToRules,
-}: GameTutorialProps) {
-  const spec = GAME_TUTORIALS[game.id];
-  const catMeta = CATEGORY_MAP[game.category];
-  const [step, setStep] = useState<0 | 1>(0);
-  const [selected, setSelected] = useState<number | null>(null);
+const ignore = () => {};
 
-  if (!spec) {
-    onFinishTutorial();
-    return null;
-  }
+// Fit each game's own board into the illustration panel. Measure the actual
+// element after scaling so the pointer also follows SVG, font and layout changes.
+function DemoBoard({ Component, frame, advance }: {
+  Component: ComponentType<GameProps>;
+  frame: DemoFrame;
+  advance: () => void;
+}) {
+  const panel = useRef<HTMLDivElement>(null);
+  const board = useRef<HTMLDivElement>(null);
+  const marker = useRef<HTMLButtonElement>(null);
 
-  const answeredCorrect = selected === spec.practice.answer;
+  useLayoutEffect(() => {
+    const host = panel.current!, content = board.current!, focus = marker.current!;
+    const measure = () => {
+      const scale = Math.min(
+        (host.clientWidth - 32) / content.offsetWidth,
+        (host.clientHeight - 40) / content.offsetHeight,
+        1,
+      );
+      content.style.transform = `translate(-50%, -50%) scale(${scale})`;
+      const target = content.querySelector(frame.target);
+      focus.hidden = !target;
+      if (!target) return;
+      const box = target.getBoundingClientRect(), area = host.getBoundingClientRect();
+      const x = box.left - area.left, y = box.top - area.top;
+      Object.assign(focus.style, {
+        left: x - 4 + 'px', top: y - 4 + 'px',
+        width: box.width + 8 + 'px', height: box.height + 8 + 'px',
+      });
+      // Place the arrow outside the selection on the side with the most room.
+      const spaces = [y, area.width - x - box.width, area.height - y - box.height, x];
+      focus.dataset.side = ['top', 'right', 'bottom', 'left'][spaces.indexOf(Math.max(...spaces))];
+    };
+    measure();
+    const resize = new ResizeObserver(measure);
+    resize.observe(host);
+    resize.observe(content);
+    return () => resize.disconnect();
+  }, [frame]);
 
   return (
-    <div className="field-guide tutorial-guide">
-      <div className="briefing-art">
-        <Portal game={game.id} />
-        <div>
-          <div className="guide-category">
-            {catMeta.name} · Quick Tutorial ({step + 1}/2)
-          </div>
-          <h1>{game.title}</h1>
-          <p>{spec.objective}</p>
-        </div>
+    <div className="briefing-art demo-panel" ref={panel}>
+      <div ref={board} className="demo-board" data-target={frame.target} inert aria-hidden="true">
+        <Component key={frame.caption} initialTier={1} demo={frame.replay} onFinish={ignore} onExit={ignore} />
       </div>
-
-      <div className="instructions tutorial-body">
-        <div className="tutorial-tabs" role="tablist" aria-label="Tutorial steps">
-          <button
-            type="button"
-            className={`tutorial-tab${step === 0 ? ' active' : ''}`}
-            onClick={() => setStep(0)}
-          >
-            1. Core Rules
-          </button>
-          <button
-            type="button"
-            className={`tutorial-tab${step === 1 ? ' active' : ''}`}
-            onClick={() => setStep(1)}
-          >
-            2. Warm-Up Check
-          </button>
-        </div>
-
-        {step === 0 ? (
-          <>
-            <h2>Before your round starts</h2>
-            <ol className="briefing-steps">
-              {spec.steps.map((line, i) => (
-                <li key={i}>{line}</li>
-              ))}
-            </ol>
-            <div className="guide-controls">{game.controls}</div>
-            <div className="tutorial-actions">
-              <button type="button" className="btn btn-primary" onClick={() => setStep(1)}>
-                Try Quick Example <ArrowRight size={16} />
-              </button>
-              <button type="button" className="btn btn-secondary" onClick={onSkipTutorial}>
-                <SkipForward size={15} /> Skip Tutorial
-              </button>
-            </div>
-          </>
-        ) : (
-          <>
-            <h2>Quick Check</h2>
-            <p className="tutorial-question">{spec.practice.prompt}</p>
-            <div className="tutorial-sample">{spec.practice.sample}</div>
-
-            <div className="tutorial-options">
-              {spec.practice.options.map((opt, idx) => {
-                const picked = selected === idx;
-                const right = idx === spec.practice.answer;
-                const cls =
-                  picked && right
-                    ? 'tutorial-opt correct'
-                    : picked && !right
-                      ? 'tutorial-opt wrong'
-                      : answeredCorrect && right
-                        ? 'tutorial-opt correct'
-                        : 'tutorial-opt';
-                return (
-                  <button
-                    key={opt}
-                    type="button"
-                    className={cls}
-                    onClick={() => setSelected(idx)}
-                  >
-                    <span>{opt}</span>
-                  </button>
-                );
-              })}
-            </div>
-
-            {selected !== null && (
-              <div className={`tutorial-feedback ${answeredCorrect ? 'good' : 'hint'}`}>
-                <CheckCircle2 size={16} />
-                <span>
-                  {answeredCorrect ? 'Spot on! ' : 'Not quite — '}
-                  {spec.practice.explanation}
-                </span>
-              </div>
-            )}
-
-            <div className="tutorial-actions">
-              <button
-                type="button"
-                className="btn btn-primary"
-                onClick={onFinishTutorial}
-              >
-                <Play size={16} fill="currentColor" />{' '}
-                {game.id === 'roll-call' ? 'Open today’s album' : `Play Tier ${tier}`}
-              </button>
-              {isReplay ? (
-                <button type="button" className="btn btn-secondary" onClick={onBackToRules}>
-                  <RotateCcw size={15} /> Back to Rules
-                </button>
-              ) : (
-                <button type="button" className="btn btn-secondary" onClick={onSkipTutorial}>
-                  <SkipForward size={15} /> Skip & Play
-                </button>
-              )}
-            </div>
-          </>
-        )}
-      </div>
+      <button className="demo-marker" ref={marker} aria-label="Advance guided demo" onClick={advance}>
+        <ArrowRight size={36} strokeWidth={3.5} />
+      </button>
     </div>
+  );
+}
+
+export function GameTutorial({
+  game, Component, username, tier, daily, soundEnabled, onToggleSound, onPlay, onBackToRules,
+}: GameTutorialProps) {
+  const frames = GAME_TUTORIALS[game.id];
+  const [phase, setPhase] = useState<'demo' | 'ready' | 'practice' | 'complete'>('demo');
+  const [index, setIndex] = useState(0);
+  const [auto, setAuto] = useState(false);
+  const [result, setResult] = useState<GameSessionOutput>();
+  const showing = phase === 'demo';
+  const playing = phase === 'practice';
+  const last = index === frames.length - 1;
+  const frame = frames[index];
+  const ratedLabel = daily?.started ? 'Resume official attempt'
+    : daily ? 'Start official attempt'
+    : game.id === 'roll-call' ? 'Open today’s album' : `Play Tier ${tier} for CPI`;
+
+  useLayoutEffect(() => { window.scrollTo(0, 0); }, [phase]);
+  useEffect(() => {
+    if (!auto || !showing || last) return;
+    const timer = window.setTimeout(() => {
+      setIndex(index + 1);
+      if (index + 2 === frames.length) setAuto(false);
+    }, Math.max(4000, frame.caption.length * 52));
+    return () => clearTimeout(timer);
+  }, [auto, showing, last, index, frames, frame]);
+
+  function goTo(step: number) {
+    setAuto(false);
+    setIndex(step);
+    setPhase('demo');
+  }
+  function ready() {
+    setAuto(false);
+    setPhase('ready');
+    markTutorialSeen(username, game.id);
+  }
+  function advance() {
+    if (last) ready();
+    else goTo(index + 1);
+  }
+  function playForReal() {
+    markTutorialSeen(username, game.id);
+    onPlay();
+  }
+
+  return (
+    <GameTheater
+      game={game}
+      phase={playing ? 'playing practice' : 'tutorial'}
+      subtitle={playing ? <>Practice <i /> CPI unchanged</> : <>{CATEGORY_MAP[game.category].name} <i /> Quick Tutorial</>}
+      backLabel={playing ? 'End practice' : 'Back to Rules'}
+      onBack={playing ? ready : onBackToRules}
+      soundEnabled={soundEnabled}
+      onToggleSound={onToggleSound}
+    >
+      {playing ? (
+        <Component
+          initialTier={tier}
+          practice
+          onExit={ready}
+          onFinish={(output) => {
+            setResult(output);
+            setPhase('complete');
+          }}
+        />
+      ) : (
+        <div className="field-guide tutorial-guide">
+          {showing ? (
+            <DemoBoard Component={Component} frame={frame} advance={advance} />
+          ) : (
+            <div className="briefing-art">
+              <Portal game={game.id} tier={daily?.personalTier ?? tier} />
+              <div>
+                <div className="guide-category">Practice · Tier {tier}</div>
+                <h1>{game.title}</h1>
+                <p>{game.tagline}</p>
+              </div>
+            </div>
+          )}
+          <div className="instructions tutorial-body">
+            <div className="tutorial-tabs" role="group" aria-label="Tutorial steps">
+              <button className={`tutorial-tab${showing ? ' active' : ''}`} aria-pressed={showing} onClick={() => goTo(0)}>
+                1. Guided demo
+              </button>
+              <button className={`tutorial-tab${!showing ? ' active' : ''}`} aria-pressed={!showing} onClick={ready}>
+                2. Practice round
+              </button>
+            </div>
+
+            {showing ? (
+              <>
+                <div className="demo-progress">
+                  <span className="guide-category">Step {index + 1} of {frames.length}</span>
+                  <button onClick={() => {
+                    if (last) setIndex(0);
+                    setAuto(!auto);
+                  }}>
+                    {auto ? <Pause size={15} /> : last ? <RotateCcw size={15} /> : <Play size={15} />}
+                    {auto ? 'Pause' : last ? 'Replay demo' : 'Auto-play'}
+                  </button>
+                </div>
+                <p className="demo-caption" aria-live="polite" aria-atomic="true">{frame.caption}</p>
+                <div className="guide-controls">{game.controls}</div>
+                <div className="tutorial-actions">
+                  <button className="btn btn-secondary" disabled={!index} onClick={() => goTo(index - 1)}>
+                    <ArrowLeft size={16} /> Back
+                  </button>
+                  <button className="btn btn-primary" onClick={advance}>
+                    {last ? 'Try practice' : 'Next step'} <ArrowRight size={16} />
+                  </button>
+                </div>
+                <button className="tutorial-skip" onClick={playForReal}>Skip tutorial · {ratedLabel}</button>
+              </>
+            ) : (
+              <>
+                {phase === 'complete' && result ? (
+                  <div role="status">
+                    <h2>Practice complete</h2>
+                    <p>{result.summary}</p>
+                    <p className="practice-score">{Math.round(result.accuracy * 100)}% accuracy · {Math.round(result.score)} points</p>
+                  </div>
+                ) : (
+                  <>
+                    <h2>Your turn</h2>
+                    <p>Play a full practice round at Tier {tier}. You can end it at any time.</p>
+                    <div className="guide-controls">{game.controls}</div>
+                  </>
+                )}
+                <p className="practice-note">
+                  Practice never changes your CPI or tier.
+                  {daily?.started ? ' Your official timer is still running.'
+                    : daily ? ' Your official attempt stays available.'
+                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : ''}
+                </p>
+                <div className="briefing-actions">
+                  <button className={`btn ${phase === 'complete' ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setPhase('practice')}>
+                    {phase === 'complete' ? <><RotateCcw size={16} /> Practice again</> : <><Play size={16} /> Start practice</>}
+                  </button>
+                  <button className={`btn ${phase === 'complete' ? 'btn-primary' : 'btn-secondary'}`} onClick={playForReal}>
+                    {ratedLabel} <ArrowRight size={16} />
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+      )}
+    </GameTheater>
   );
 }

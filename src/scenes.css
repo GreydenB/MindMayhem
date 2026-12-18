@@ -197,25 +197,6 @@
   font:600 .84rem var(--font-sans);cursor:pointer;transition:background .15s,border-color .15s,color .15s;
 }
 .tutorial-tab.active {background:#234466;border-color:var(--primary);color:#fff;}
-.tutorial-question {margin:0 0 12px;font-size:.98rem;color:#eaf2ff;line-height:1.45;}
-.tutorial-sample {
-  padding:11px 14px;border-radius:10px;background:#0e1c2f;border:1px solid #88dafc3a;
-  color:#ffd98f;font:600 .92rem var(--font-sans);margin-bottom:14px;text-align:center;
-}
-.tutorial-options {display:grid;gap:8px;margin-bottom:14px;}
-.tutorial-opt {
-  text-align:left;padding:11px 14px;border-radius:10px;border:1px solid #88dafc40;background:#193047;color:#eef6ff;
-  font:550 .9rem var(--font-sans);cursor:pointer;transition:transform .12s,border-color .14s,background .14s;
-}
-.tutorial-opt:hover {border-color:#9fe8ff;background:#213d59;}
-.tutorial-opt.correct {border-color:#68f5c7;background:#124542;color:#d6ffef;}
-.tutorial-opt.wrong {border-color:#ff8f8f;background:#4b2234;color:#ffe2e2;}
-.tutorial-feedback {
-  display:flex;align-items:flex-start;gap:8px;padding:10px 12px;border-radius:10px;margin-bottom:14px;
-  font-size:.86rem;line-height:1.4;
-}
-.tutorial-feedback.good {background:#113d3b;border:1px solid #59e3b566;color:#c9ffea;}
-.tutorial-feedback.hint {background:#442336;border:1px solid #ff979266;color:#ffe0dc;}
 .tutorial-actions {display:flex;gap:10px;flex-wrap:wrap;margin-top:16px;}
 .tutorial-actions .btn-primary {flex:1 1 180px;}
 .instructions small {color:#c2cde0;line-height:1.5;display:block;}

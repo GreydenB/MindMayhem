@@ -1,4 +1,4 @@
-import { Block, Jewel, MiniatureIcon } from './Portal';
+import { Block, Jewel, MiniatureIcon, TierBadge } from './Portal';
 
 export function Nightfall() {
   return (
@@ -71,7 +71,7 @@ function Lantern({ x, y }: { x: number; y: number }) {
   );
 }
 
-export function FeatureModel({ game }: { game: string }) {
+export function FeatureModel({ game, tier }: { game: string; tier: number }) {
   const depot = game === 'pond-watch';
   const panel = game === 'constellations';
   return (
@@ -124,6 +124,9 @@ export function FeatureModel({ game }: { game: string }) {
         )}
         <g className="model-piece" key={game} transform="translate(250 212) scale(1.94)">
           <MiniatureIcon game={game} />
+        </g>
+        <g transform="translate(201 274) scale(1.16)">
+          <TierBadge tier={tier} rim="#ffdb96" />
         </g>
       </g>
       {[

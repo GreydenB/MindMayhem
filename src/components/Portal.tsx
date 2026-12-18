@@ -377,7 +377,32 @@ function Landing({ tone, flipped }: { tone: number; flipped: boolean }) {
   );
 }
 
-export function Portal({ game }: { game: string }) {
+export function TierBadge({ tier, rim }: { tier: number; rim: string }) {
+  // Mastery keeps climbing after the puzzle difficulty reaches ten.
+  const value = Number.isSafeInteger(tier) && tier > 0 ? tier : 1;
+  const numeral = value >= 4000 ? String(value) : [
+    'M'.repeat(Math.floor(value / 1000)),
+    ['', 'C', 'CC', 'CCC', 'CD', 'D', 'DC', 'DCC', 'DCCC', 'CM'][Math.floor(value / 100) % 10],
+    ['', 'X', 'XX', 'XXX', 'XL', 'L', 'LX', 'LXX', 'LXXX', 'XC'][Math.floor(value / 10) % 10],
+    ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX'][value % 10],
+  ].join('');
+  const width = Math.min(102, Math.max(42, 12 + numeral.length * 13));
+  return (
+    <g className="tier-badge">
+      <path
+        d={`M${-width / 2} -15h${width}l12 15-12 15h${-width}l-12-15Z`}
+        fill="#17223e" stroke={rim} strokeWidth="2.4" strokeLinejoin="round"
+      />
+      <path d={`M${-width / 2} -11h${width}m0 22h${-width}`} stroke={rim} opacity=".48" />
+      <Jewel x={-width / 2 - 3} r={3} color={rim} />
+      <Jewel x={width / 2 + 3} r={3} color={rim} />
+      <text textAnchor="middle" y="6.5" fill={ivory} fontFamily="Georgia,serif" fontWeight="bold"
+        fontSize={Math.min(20, 118 / numeral.length)}>{numeral}</text>
+    </g>
+  );
+}
+
+export function Portal({ game, tier }: { game: string; tier: number }) {
   const id = useId();
   const tone = palette[game] ?? 0;
   const [rim, skyTop, skyBase, sun, far] = glass[tone];
@@ -446,6 +471,9 @@ export function Portal({ game }: { game: string }) {
       <Jewel x={90} y={21} r={7} color={rim} />
       <Jewel x={90} y={21} r={3} color={ink} />
       <Jewel x={90} y={234} r={3} color={rim} />
+      <g transform="translate(90 209)">
+        <TierBadge tier={tier} rim={rim} />
+      </g>
     </svg>
   );
 }

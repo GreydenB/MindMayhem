@@ -403,8 +403,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   </div>
                 </div>
 
-                <button className="recommendation" onClick={() => onSelectGame(recommendedGame)}>
-                  <Portal game={recommendedGame.id} />
+                <button className="recommendation" onClick={() => onSelectGame(recommendedGame)}
+                  aria-description={`Tier ${gameTiers[recommendedGame.id] ?? 1}`}>
+                  <Portal game={recommendedGame.id} tier={gameTiers[recommendedGame.id] ?? 1} />
                   <span><Play size={14} fill="currentColor" /> Play {recommendedGame.title}</span>
                 </button>
               </div>
@@ -496,13 +497,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
         {gamesOpen && (<>
           <section className="spotlight" aria-label="Featured games" aria-roledescription="carousel">
-            <FeatureModel game={featured.id} />
+            <FeatureModel game={featured.id} tier={gameTiers[featured.id] ?? 1} />
             <div className="feature-copy" aria-live="polite">
               <div className="feature-label"><i/> Featured game</div>
               <h1>{featured.title}</h1>
               <p>{spotlights[slide].copy}</p>
               <div className="feature-actions">
-                <button className="btn btn-primary" onClick={() => onSelectGame(featured)}>
+                <button className="btn btn-primary" onClick={() => onSelectGame(featured)}
+                  aria-description={`Tier ${gameTiers[featured.id] ?? 1}`}>
                   <Play size={18} fill="currentColor" /> Play now
                 </button>
                 {favoriteButton(featured)}
@@ -552,8 +554,9 @@ export const Dashboard: React.FC<DashboardProps> = ({
               const stats = bestByGame.get(game.id);
               return (
                 <article className="game-card" key={game.id}>
-                  <button className="launch" onClick={() => onSelectGame(game)} aria-label={`Play ${game.title}`}>
-                    <Portal game={game.id} />
+                  <button className="launch" onClick={() => onSelectGame(game)} aria-label={`Play ${game.title}`}
+                    aria-description={`Tier ${gameTiers[game.id] ?? 1}`}>
+                    <Portal game={game.id} tier={gameTiers[game.id] ?? 1} />
                     <span className="card-copy">
                       <strong>{game.title}</strong>
                       <span className="game-meta">

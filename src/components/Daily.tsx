@@ -8,7 +8,7 @@ import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
 import { Portal } from './Portal';
 import { Landscape } from './Landscape';
 import { GameTutorial } from './GameTutorial';
-import { markTutorialSeen } from '../engine/storage';
+import { hasSeenTutorial } from '../engine/storage';
 import './Daily.css';
 
 type Props = {
@@ -18,6 +18,7 @@ type Props = {
   sound: boolean;
   toggleSound: () => void;
   games: Record<string, ComponentType<GameProps>>;
+  gameTiers: Record<string, number>;
 };
 type Active = { id: string; challenge: Replay; flush: (finish: boolean) => Promise<void> };
 async function api(path: string, data?: object) {
@@ -38,7 +39,7 @@ function time(left: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-export function Daily({ username, back, signIn, games, sound, toggleSound }: Props) {
+export function Daily({ username, back, signIn, games, gameTiers, sound, toggleSound }: Props) {
   const [day, setDay] = useState<Day>(),
     [selected, select] = useState<string>(),
     [active, play] = useState<Active>();
@@ -66,6 +67,7 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
   async function load() {
     const data: Day = await api(username ? '?username=' + encodeURIComponent(username) : '');
     setDay(data);
+    setShowTutorial(false);
     tick(Math.ceil((data.reset - data.now) / 1000));
     select(undefined);
     share('');
@@ -222,6 +224,25 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
     );
   }
   const game = slot && GAME_MAP[slot.id];
+  if (slot && game && showTutorial) {
+    return (
+      <GameTutorial
+        game={game}
+        Component={games[slot.id]}
+        username={username}
+        tier={slot.level}
+        soundEnabled={sound}
+        onToggleSound={toggleSound}
+        daily={{ started: slot.started, personalTier: gameTiers[game.id] ?? 1 }}
+        onBackToRules={() => setShowTutorial(false)}
+        onPlay={() => {
+          setShowTutorial(false);
+          begin(slot);
+        }}
+      />
+    );
+  }
+  const seen = game && hasSeenTutorial(username, game.id);
   return (
     <main className="five">
       <header>
@@ -252,47 +273,34 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
       {busy && <p role="status">Syncing…</p>}
       {!day && !error && <p>Opening the daily games…</p>}
       {day && slot && game ? (
-        showTutorial ? (
-          <GameTutorial
-            game={game}
-            tier={slot.level}
-            isReplay
-            onFinishTutorial={() => {
-              markTutorialSeen(username, game.id);
-              setShowTutorial(false);
-              begin(slot);
-            }}
-            onSkipTutorial={() => {
-              markTutorialSeen(username, game.id);
-              setShowTutorial(false);
-              begin(slot);
-            }}
-            onBackToRules={() => setShowTutorial(false)}
-          />
-        ) : (
-          <section className="daily-guide">
-            <Portal game={game.id} />
-            <small>
-              {CATEGORY_MAP[slot.category].name} · Tier {slot.level} · {game.durationLabel}
-            </small>
-            <h1>{game.title}</h1>
-            <ol>
-              {game.howToPlay.map((step) => (
-                <li key={step}>{step}</li>
-              ))}
-            </ol>
-            <p>{game.controls}</p>
-            <p>One official attempt. Timers keep running if you leave.</p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
-              <button className="btn btn-primary" disabled={busy} onClick={() => begin(slot)}>
-                {slot.started ? 'Resume attempt' : 'Start official attempt'}
-              </button>
-              <button className="btn btn-secondary" type="button" onClick={() => setShowTutorial(true)}>
+        <section className="daily-guide">
+          <Portal game={game.id} tier={gameTiers[game.id] ?? 1} />
+          <small>
+            {CATEGORY_MAP[slot.category].name} · Daily Tier {slot.level} · {game.durationLabel}
+          </small>
+          <h1>{game.title}</h1>
+          <ol>
+            {game.howToPlay.map((step) => (
+              <li key={step}>{step}</li>
+            ))}
+          </ol>
+          <p>{game.controls}</p>
+          <p>One official attempt. Timers keep running if you leave.</p>
+          <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+            <button
+              className="btn btn-primary"
+              disabled={busy}
+              onClick={() => slot.started || seen ? begin(slot) : setShowTutorial(true)}
+            >
+              {slot.started ? 'Resume attempt' : seen ? 'Start official attempt' : 'Start Tutorial'}
+            </button>
+            {(seen || slot.started) && (
+              <button className="btn btn-secondary" disabled={busy} onClick={() => setShowTutorial(true)}>
                 <BookOpen size={15} /> Replay Tutorial
               </button>
-            </div>
-          </section>
-        )
+            )}
+          </div>
+        </section>
       ) : (
         day && (
           <>
@@ -344,12 +352,13 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
                   <button
                     key={item.id}
                     disabled={!username || !!outcome || busy}
+                    aria-description={`Your tier ${gameTiers[item.id] ?? 1}`}
                     onClick={() => select(item.id)}
                   >
-                    <Portal game={item.id} />
+                    <Portal game={item.id} tier={gameTiers[item.id] ?? 1} />
                     <div>
                       <small style={{ color: cat.color }}>
-                        {cat.name} · Tier {item.level}
+                        {cat.name} · Daily Tier {item.level}
                       </small>
                       <strong>{GAME_MAP[item.id].title}</strong>
                       {outcome && (

@@ -24,15 +24,21 @@ function guest(tier: number, rev?: number, action?: number, ms = 0) {
   localStorage.setItem(storeKey, JSON.stringify(next));
   return { next, changed: album !== next };
 }
-export function RollCall({ initialTier: tier, player: username, onFinish, onExit }: GameProps) {
-  const [s, show] = useState<Album>(),
+export function RollCall({ initialTier: tier, player: username, practice, demo, onFinish, onExit }: GameProps) {
+  const [s, show] = useState<Album | undefined>(() => {
+    if (!demo) return;
+    return demo.events.reduce(
+      (album, [, input]) => respond(album, Number(input), 0),
+      review(0, demo.seed, tier),
+    );
+  }),
     [error, fail] = useState(false),
     [pending, save] = useState(false);
   const at = useRef(0),
     mounted = useRef(false),
     busy = useRef(false);
   async function commit(action?: number) {
-    if (busy.current) return;
+    if (demo || busy.current) return;
     busy.current = true;
     save(true);
     fail(false);
@@ -40,7 +46,12 @@ export function RollCall({ initialTier: tier, player: username, onFinish, onExit
       const ms = performance.now() - at.current,
         rev = s?.rev;
       let next: Album, changed: boolean;
-      if (username) {
+      if (practice) {
+        // Never read or advance today's album, even for guests.
+        const album = s ?? review(0, crypto.getRandomValues(new Uint32Array(4)).join('-'), tier);
+        next = action === undefined ? album : respond(album, action, ms);
+        changed = next !== album;
+      } else if (username) {
         const response = await fetch('/api/roll', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
@@ -75,7 +86,11 @@ export function RollCall({ initialTier: tier, player: username, onFinish, onExit
         s.answer !== null &&
         next.rev === s.rev + 1
       ) {
-        onFinish(next.result);
+        onFinish(
+          practice
+            ? { ...next.result, summary: `${next.correct} of ${next.index} associations recalled.` }
+            : next.result,
+        );
         return;
       }
       if (next.answer !== null && action !== undefined && action >= 0) {
@@ -92,6 +107,7 @@ export function RollCall({ initialTier: tier, player: username, onFinish, onExit
     }
   }
   useEffect(() => {
+    if (demo) return;
     mounted.current = true;
     void commit();
     return () => {
