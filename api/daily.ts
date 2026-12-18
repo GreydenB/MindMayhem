@@ -1,7 +1,14 @@
 import { legacyRules } from '../src/play/rules/Shapesmith.js';
 import { getSql, ensureSchema, normalizeUsername } from './_db.js';
 import { getManifest } from './_challenge.js';
-import { canReplay, normalize, type Slot, type Outcome } from '../src/play/daily.js';
+import {
+  canReplay,
+  normalize,
+  version as latest,
+  type Manifest,
+  type Slot,
+  type Outcome,
+} from '../src/play/daily.js';
 import { Run, type PlayEvent } from '../src/play/engine.js';
 import { registry } from '../src/play/registry.js';
 const reply = (data: unknown, status = 200) =>
@@ -11,6 +18,17 @@ const utc = (ms: number) => new Date(ms).toISOString().slice(0, 10);
 const dayLength = 86400000;
 const currentVersion = (v: { rulesVersion: number; scoringVersion: number }) =>
   v.rulesVersion + '.' + v.scoringVersion;
+
+const slotVersion = (m: Manifest, game: string) => (canReplay(m, game) ? currentVersion(m) : latest);
+
+// Older releases could post an automatic zero just by opening Resume.
+// Only legacy timed rows without a single input qualify for recovery.
+function emptyTimeout(
+  row: { elapsed_ms?: unknown; result?: { raw: number }; untouched?: boolean },
+  game: string,
+) {
+  return row.elapsed_ms === null && row.result?.raw === 0 && row.untouched && !!registry[game]?.duration;
+}
 
 export async function GET(request: Request) {
   try {
@@ -23,23 +41,34 @@ export async function GET(request: Request) {
     const m = await getManifest(date),
       v = currentVersion(m);
     const attempts = user
-      ? await sql`SELECT game,result FROM mm_attempts WHERE username=${user} AND day=${date} AND version=${v}`
+      ? await sql`SELECT game,version,result,elapsed_ms,events='[]'::jsonb AS untouched
+                  FROM mm_attempts WHERE username=${user} AND day=${date}`
       : [];
     const slots = m.slots.map(({ seed, ...slot }) => {
       const attempt = attempts.find((a) => a.game === slot.id);
-      return { ...slot, started: !!attempt, outcome: attempt?.result ?? null };
+      const version = slotVersion(m, slot.id);
+      const recover = attempt && emptyTimeout(attempt, slot.id);
+      return {
+        ...slot,
+        guestSeed: user ? undefined : seed,
+        version,
+        started: !!attempt && !recover && (attempt.version === version || !!attempt.result),
+        outcome: recover ? null : (attempt?.result ?? null),
+      };
     });
     const dates = user
-      ? await sql`SELECT day FROM mm_attempts WHERE username=${user} AND result IS NOT NULL AND day<=${date} GROUP BY day HAVING count(*)=5 ORDER BY day DESC`
+      ? await sql`SELECT day FROM mm_attempts WHERE username=${user} AND result IS NOT NULL AND day<${date} GROUP BY day HAVING count(*)=5 ORDER BY day DESC`
       : [];
-    let streak = 0;
-    const first = dates[0]?.day === date ? Date.parse(date) : Date.parse(date) - dayLength;
-    for (const row of dates) {
-      if (row.day !== utc(first - dayLength * streak)) break;
+    let streak = slots.every((s) => s.outcome) ? 1 : 0;
+    for (const [i, row] of dates.entries()) {
+      if (row.day !== utc(Date.parse(date) - dayLength * (i + 1))) break;
       streak++;
     }
+    const timed = m.slots.filter((s) => registry[s.id]?.duration).map((s) => s.id);
     const leaders = await sql`SELECT username,sum((result->>'points')::integer)::int AS total FROM mm_attempts
- WHERE day=${date} AND version=${v} AND result IS NOT NULL GROUP BY username HAVING count(*)=5 ORDER BY total DESC,username LIMIT 10`;
+      WHERE day=${date} AND result IS NOT NULL
+      AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
+      GROUP BY username HAVING count(*)=5 ORDER BY total DESC,username LIMIT 10`;
     return reply({ date, version: v, now, reset, slots, streak, leaders });
   } catch {
     return failure('Could not load the daily games. Reconnect to try again.', 503);
@@ -82,47 +111,86 @@ function replay(slot: Slot, rulesVersion: number, events: PlayEvent[], elapsed: 
 }
 export async function POST(request: Request) {
   try {
-    const { username, game, date, events, action } = await request.json();
+    const { username, game, date, events, action, elapsed: played, session } = await request.json();
     const user = typeof username === 'string' && normalizeUsername(username);
-    if (!user || !['start', 'save', 'finish'].includes(action))
+    if (!user || !['start', 'save', 'pause', 'finish'].includes(action))
       return failure('Select a profile and a daily game.');
     await ensureSchema();
     const sql = getSql(),
       now = Date.now();
-    if (date !== utc(now)) return failure('The daily games have reset.', 409);
+    if (date !== utc(now)) return reply({ error: 'The daily games have reset.', reset: true }, 409);
     const m = await getManifest(date);
     const slot = m.slots.find((s) => s.id === game);
-    const version = currentVersion(m);
-    // A deployment can overlap a previously frozen lineup. Keep unchanged
-    // games on their original attempt keys; never reinterpret old inputs.
-    if (!slot || !canReplay(m, game))
-      return failure('This edition is unavailable. The next edition opens at midnight UTC.', 409);
+    if (!slot || !Object.hasOwn(registry, game))
+      return reply({ error: 'Refresh today’s lineup.', reset: true }, 409);
+    // A frozen lineup can outlive a rules change. Upgrade only the affected
+    // slot. Keep the published seed, tier and target, never mix input formats.
+    const version = slotVersion(m, game);
+    const rulesVersion = Number(version.split('.')[0]);
     if (action === 'start') {
-      await sql`INSERT INTO mm_attempts(day,username,game,version,started)
- SELECT ${date},username,${game},${version},${now} FROM mm_profiles WHERE username=${user}
- ON CONFLICT(day,username,game) DO NOTHING`;
+      await sql`INSERT INTO mm_attempts(day,username,game,version,started,elapsed_ms,clock_origin)
+        SELECT ${date},username,${game},${version},${now},0,${now} FROM mm_profiles WHERE username=${user}
+        ON CONFLICT(day,username,game) DO NOTHING`;
     }
     const [row] =
-      await sql`SELECT started,events,result FROM mm_attempts WHERE day=${date} AND username=${user} AND game=${game} AND version=${version}`;
+      await sql`SELECT version, started, events, result, elapsed_ms, clock_origin,events='[]'::jsonb AS untouched
+      FROM mm_attempts WHERE day=${date} AND username=${user} AND game=${game}`;
     if (!row) return failure('Sign in again to play.', 403);
-    if (row.result) return reply({ result: row.result });
-    const started = Number(row.started),
-      elapsed = Math.max(0, Date.now() - started);
-    const history: PlayEvent[] = row.events;
-    const log = action === 'start' ? history : events;
-    if (!valid(log, elapsed)) return failure('Invalid input or clock. Reopen to resume.', 409);
-    if (history.length > log.length || history.some(([t, v], i) => log[i][0] !== t || log[i][1] !== v))
-      return failure('An attempt is already active. Reopen to resume.', 409);
-    // A checkpoint in transit at the deadline may still have a newer batch queued behind it.
-    const result = action === 'save' ? null : replay(slot, m.rulesVersion, log, elapsed);
-    if (action === 'start' && !result)
-      return reply({ rulesVersion: m.rulesVersion, seed: slot.seed, events: history, elapsed });
-    // Compare the stored prefix as well as the key, so conflicting tabs cannot replace a successful update.
-    const saved =
-      await sql`UPDATE mm_attempts SET events=${JSON.stringify(log)}::jsonb,result=${result ? JSON.stringify(result) : null}::jsonb
- WHERE day=${date} AND username=${user} AND game=${game} AND version=${version} AND result IS NULL AND events=${JSON.stringify(history)}::jsonb RETURNING game`;
+    const recover = emptyTimeout(row, game);
+    if (row.result && !recover) return reply({ result: row.result });
+    const replace = row.version !== version || recover;
+    const history: PlayEvent[] = replace ? [] : row.events;
+    // Pre-pause rows have no elapsed time. Their last input is the last
+    // known point of play, irrespective of how long the tab was closed.
+    const checkpoint = replace ? 0 : Number(row.elapsed_ms ?? history.at(-1)?.[0] ?? 0);
+    let elapsed = checkpoint;
+    let log = history;
+    if (action !== 'start') {
+      if (
+        replace ||
+        (row.clock_origin === null && row.elapsed_ms !== null) ||
+        (session !== undefined && session !== Number(row.clock_origin))
+      )
+        return failure('Resume the saved attempt to continue.', 409);
+      const limit = Math.max(checkpoint, Date.now() - Number(row.clock_origin ?? row.started));
+      // The client can stop the clock before network transit, but never
+      // claim more play time than has actually passed on the server.
+      if (played !== undefined && (!Number.isSafeInteger(played) || played < 0))
+        return failure('Invalid play time.', 409);
+      elapsed = Math.max(checkpoint, Math.min(played ?? limit, limit));
+      if (!valid(events, elapsed)) return failure('Invalid input or clock. Reopen to resume.', 409);
+      if (
+        history.length > events.length ||
+        history.some(([t, v], i) => events[i][0] !== t || events[i][1] !== v)
+      )
+        return failure('An attempt is already active. Reopen to resume.', 409);
+      log = events;
+    }
+    // A start can recover a lost final response, but must never advance the
+    // simulation past the saved checkpoint. Only an active finish runs the clock.
+    const result =
+      action === 'finish' || (action === 'start' && log.length)
+        ? replay(slot, rulesVersion, log, elapsed)
+        : null;
+    const origin =
+      action === 'start' && !result
+        ? now - checkpoint
+        : action === 'pause' || result
+          ? null
+          : (row.clock_origin ?? row.started);
+    const saved = await sql`UPDATE mm_attempts SET version=${version},events=${JSON.stringify(log)}::jsonb,
+      result=${result ? JSON.stringify(result) : null}::jsonb, elapsed_ms=${elapsed},clock_origin=${origin}
+      WHERE day=${date} AND username=${user} AND game=${game} AND version=${row.version}
+        AND events=${JSON.stringify(row.events)}::jsonb
+        AND result IS NOT DISTINCT FROM ${row.result ? JSON.stringify(row.result) : null}::jsonb
+        AND elapsed_ms IS NOT DISTINCT FROM ${row.elapsed_ms}::bigint
+        AND clock_origin IS NOT DISTINCT FROM ${row.clock_origin}::bigint
+      RETURNING game`;
     if (!saved.length) return failure('Your attempt changed. Reopen to resume.', 409);
-    return reply(result ? { result } : { count: log.length });
+    if (result) return reply({ result });
+    if (action === 'start')
+      return reply({ rulesVersion, seed: slot.seed, events: log, elapsed, session: origin });
+    return reply({ count: log.length });
   } catch {
     return failure('Could not sync this attempt. Reconnect to resume.', 503);
   }

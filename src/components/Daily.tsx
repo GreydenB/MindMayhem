@@ -1,7 +1,8 @@
 import { ResultCard } from './ResultCard';
 import { useState, useRef, useEffect, type ComponentType } from 'react';
 import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'lucide-react';
-import type { GameProps } from '../types/game';
+import { guestAttempt, withGuestProgress } from './guestDaily';
+import type { GameProps, GameSessionOutput } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
 import type { Day, Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
@@ -20,16 +21,25 @@ type Props = {
   games: Record<string, ComponentType<GameProps>>;
   gameTiers: Record<string, number>;
 };
-type Active = { id: string; challenge: Replay; flush: (finish: boolean) => Promise<void> };
-async function api(path: string, data?: object) {
+type Active = { id: string; challenge: Replay; flush: (result?: GameSessionOutput) => Promise<void> };
+class Conflict extends Error {}
+class Reset extends Error {}
+async function api(path: string, data?: object, keepalive = false) {
   const res = await fetch(
     '/api/daily' + path,
     data
-      ? { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(data) }
+      ? {
+          method: 'POST',
+          keepalive,
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(data),
+        }
       : { cache: 'no-store' },
   );
   if (!res.ok) {
     const issue = await res.json().catch(() => null);
+    if (issue?.reset) throw new Reset(issue.error);
+    if (res.status === 409) throw new Conflict(issue?.error);
     throw Error(issue?.error ?? 'Reconnect to resume the challenge.');
   }
   return res.json();
@@ -58,7 +68,10 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
     try {
       await fn();
     } catch (e) {
-      fail(e instanceof Error ? e.message : 'Reconnect to try again.');
+      if (e instanceof Reset) {
+        play(undefined);
+        await load().catch(() => fail('Reconnect to refresh today’s games.'));
+      } else fail(e instanceof Error ? e.message : 'Reconnect to try again.');
     } finally {
       lock.current = false;
       setBusy(false);
@@ -66,18 +79,20 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
   }
   async function load() {
     const data: Day = await api(username ? '?username=' + encodeURIComponent(username) : '');
-    setDay(data);
+    setDay(username ? data : withGuestProgress(data));
     setShowTutorial(false);
     tick(Math.ceil((data.reset - data.now) / 1000));
     select(undefined);
     share('');
   }
   useEffect(() => {
+    setDay(undefined);
+    select(undefined);
     let mounted = true;
     void api(username ? '?username=' + encodeURIComponent(username) : '')
       .then((data: Day) => {
         if (mounted) {
-          setDay(data);
+          setDay(username ? data : withGuestProgress(data));
           tick(Math.ceil((data.reset - data.now) / 1000));
         }
       })
@@ -90,79 +105,134 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
   }, [username]);
   useEffect(() => {
     if (!day) return;
-    const end = performance.now() + day.reset - day.now;
-    const timer = setInterval(() => {
-      const remaining = Math.max(0, Math.ceil((end - performance.now()) / 1000));
+    const end = Date.now() + day.reset - day.now;
+    const check = () => {
+      const remaining = Math.max(0, Math.ceil((end - Date.now()) / 1000));
       tick(remaining);
-      if (!remaining) {
+      if (!remaining && !lock.current) {
         clearInterval(timer);
         play(undefined);
         void guard(load);
       }
-    }, 500);
-    return () => clearInterval(timer);
+    };
+    const timer = setInterval(check, 500);
+    document.addEventListener('visibilitychange', check);
+    return () => {
+      clearInterval(timer);
+      document.removeEventListener('visibilitychange', check);
+    };
   }, [day]);
+
   function begin(slot: Entry) {
     void guard(async () => {
-      const base = { username, date: day!.date, game: slot.id };
-      const key = ['forethought.daily', username, base.date, slot.id].join('.');
-      let cached: string | null = null;
-      try {
-        cached = localStorage.getItem(key);
-      } catch {
-        /* Private browsing may disable storage. */
+      if (!username) {
+        const attempt = guestAttempt(slot);
+        if (!attempt) return load();
+        play(attempt);
+        window.scrollTo(0, 0);
+        return;
       }
-      if (cached && slot.started) {
+      const base = { username, date: day!.date, game: slot.id };
+      const key = ['forethought.daily', username, base.date, slot.id, slot.version].join('.');
+      const cache = (value?: object) => {
         try {
-          await api('', { ...base, action: 'save', events: JSON.parse(cached) });
+          if (value) localStorage.setItem(key, JSON.stringify(value));
+          else localStorage.removeItem(key);
         } catch {
-          /* An older device's save can conflict with a newer server checkpoint. */
+          /* The server checkpoint still works without browser storage. */
+        }
+      };
+      if (slot.started) {
+        // Retry a final batch lost during navigation before requesting a new
+        // clock. The server checks the session and the entire saved prefix.
+        let pending;
+        try {
+          pending = JSON.parse(localStorage.getItem(key) ?? 'null');
+        } catch {
+          /* unavailable */
+        }
+        if (pending) {
+          try {
+            await api('', {
+              ...base,
+              session: pending.session,
+              events: pending.events,
+              elapsed: pending.elapsed,
+              action: pending.finish ? 'finish' : 'pause',
+            });
+          } catch (e) {
+            if (!(e instanceof Conflict)) throw e;
+          }
         }
       }
       const start = await api('', { ...base, action: 'start' });
+      cache();
       if (start.result) {
-        localStorage.removeItem(key);
         await load();
         return;
       }
       const events: PlayEvent[] = start.events.slice();
-      let delay: number | undefined,
-        queue = Promise.resolve(),
-        saved = events.length;
-      const flush = (finish: boolean) => {
+      const origin = performance.now() - start.elapsed;
+      let queue = Promise.resolve(),
+        delay: number | undefined,
+        closed = false;
+      function batch(finish: boolean) {
+        return {
+          events,
+          session: start.session,
+          elapsed: Math.max(events.at(-1)?.[0] ?? 0, Math.floor(performance.now() - origin)),
+          finish,
+        };
+      }
+      const flush = (action: 'finish' | 'pause' | 'save') => {
         clearTimeout(delay);
+        delay = undefined;
+        // Capture both time and inputs now, before waiting for in-flight saves.
+        const point = batch(action === 'finish');
+        const count = events.length;
+        if (action !== 'save') {
+          closed = true;
+          cache(point);
+        }
         const sync = async () => {
-          if (!finish && saved === events.length) return;
-          const count = events.length;
-          const data = await api('', { ...base, events, action: finish ? 'finish' : 'save' });
+          const data = await api(
+            '',
+            {
+              ...base,
+              action,
+              session: point.session,
+              elapsed: point.elapsed,
+              events: events.slice(0, count),
+            },
+            action !== 'save' && document.hidden,
+          );
+          if (action === 'finish' && !data.result) throw Error('Your last move is saved. Resume to finish.');
+          if (action !== 'save' || (!closed && events.length === count)) cache();
           fail('');
-          saved = count;
-          if (data.result) localStorage.removeItem(key);
-          if (finish && !data.result) throw Error('Waiting for the official clock. Resume to finish.');
         };
         queue = queue.catch(() => {}).then(sync);
         return queue;
       };
       const onAction = (event: PlayEvent) => {
+        if (closed) return;
         events.push(event);
-        try {
-          localStorage.setItem(key, JSON.stringify(events));
-        } catch {
-          /* Server checkpoint remains available. */
-        }
+        cache(batch(false));
         if (delay === undefined)
           delay = window.setTimeout(() => {
-            delay = undefined;
-            void flush(false).catch(() => fail('Sync interrupted. Keep this tab open.'));
+            void flush('save').catch(() => fail('Sync interrupted. Keep this tab open.'));
           }, 175);
       };
-      play({ id: slot.id, challenge: { ...start, onAction }, flush });
+      play({
+        id: slot.id,
+        challenge: { ...start, onAction },
+        flush: (result) => flush(result ? 'finish' : 'pause'),
+      });
       window.scrollTo(0, 0);
     });
   }
-  function leave(finish: boolean) {
-    if (!active) return;
-    const task = active.flush(finish);
+  function leave(result?: GameSessionOutput) {
+    if (!active || lock.current) return;
+    const task = active.flush(result);
     play(undefined);
     select(undefined);
     void guard(async () => {
@@ -170,11 +240,25 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
       await load();
     });
   }
+  useEffect(() => {
+    if (!active) return;
+    const pause = () => leave();
+    const visibility = () => {
+      if (document.hidden) pause();
+    };
+    document.addEventListener('visibilitychange', visibility);
+    window.addEventListener('pagehide', pause);
+    visibility();
+    return () => {
+      document.removeEventListener('visibilitychange', visibility);
+      window.removeEventListener('pagehide', pause);
+    };
+  }, [active]);
   function sendCard() {
     if (!day) return;
     const text = [
       'Forethought · The Daily Five',
-      day.date + ' · v' + day.version,
+      day.date + ' · v' + day.version + (username ? '' : ' · Guest'),
       ...day.slots.map((s) => CATEGORY_MAP[s.category].name + '  ' + s.outcome?.points + '/100'),
       total + '/500 · ' + day.streak + ' day streak',
       location.origin + '/?daily',
@@ -196,7 +280,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
       <div className={'theater-page playing game-' + slot.id}>
         <Landscape game={slot.id} />
         <header className="play-header">
-          <button className="back-link" aria-label="Save and return" onClick={() => leave(false)}>
+          <button className="back-link" aria-label="Save and return" onClick={() => leave()}>
             <ArrowLeft />
             <span>Daily Five</span>
           </button>
@@ -216,8 +300,8 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
             key={slot.id}
             initialTier={slot.level}
             challenge={active.challenge}
-            onExit={() => leave(false)}
-            onFinish={() => leave(true)}
+            onExit={() => leave()}
+            onFinish={leave}
           />
         </main>
       </div>
@@ -285,14 +369,23 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
             ))}
           </ol>
           <p>{game.controls}</p>
-          <p>One official attempt. Timers keep running if you leave.</p>
+          <p>
+            {username ? 'One official attempt.' : 'Guest results stay on this device.'} Leaving pauses the
+            game and saves your progress until the daily reset.
+          </p>
           <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
             <button
               className="btn btn-primary"
               disabled={busy}
-              onClick={() => slot.started || seen ? begin(slot) : setShowTutorial(true)}
+              onClick={() => (slot.started || seen ? begin(slot) : setShowTutorial(true))}
             >
-              {slot.started ? 'Resume attempt' : seen ? 'Start official attempt' : 'Start Tutorial'}
+              {slot.started
+                ? 'Resume attempt'
+                : !seen
+                  ? 'Start Tutorial'
+                  : username
+                    ? 'Start official attempt'
+                    : 'Start guest attempt'}
             </button>
             {(seen || slot.started) && (
               <button className="btn btn-secondary" disabled={busy} onClick={() => setShowTutorial(true)}>
@@ -329,7 +422,9 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
                   void guard(() => signIn(name));
                 }}
               >
-                <label htmlFor="daily-user">Use your Forethought username to save official results</label>
+                <label htmlFor="daily-user">
+                  Play as a guest on this device or sign in for official results.
+                </label>
                 <input
                   id="daily-user"
                   placeholder="Username"
@@ -343,7 +438,10 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
                 </button>
               </form>
             )}
-            <p>Five categories each day. One attempt per game, in any order. Training scores stay separate.</p>
+            <p>
+              Five categories each day. Resume unfinished games in any order until reset. Training scores stay
+              separate.
+            </p>
             <div className="daily-slots">
               {day.slots.map((item) => {
                 const cat = CATEGORY_MAP[item.category],
@@ -351,7 +449,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
                 return (
                   <button
                     key={item.id}
-                    disabled={!username || !!outcome || busy}
+                    disabled={!!outcome || busy}
                     aria-description={`Your tier ${gameTiers[item.id] ?? 1}`}
                     onClick={() => select(item.id)}
                   >

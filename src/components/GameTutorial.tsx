@@ -86,7 +86,8 @@ export function GameTutorial({
   const playing = phase === 'practice';
   const last = index === frames.length - 1;
   const frame = frames[index];
-  const ratedLabel = daily?.started ? 'Resume official attempt'
+  const ratedLabel = daily && !username ? daily.started ? 'Resume guest attempt' : 'Start guest attempt'
+    : daily?.started ? 'Resume official attempt'
     : daily ? 'Start official attempt'
     : game.id === 'roll-call' ? 'Open today’s album' : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for FCR`;
 
@@ -204,8 +205,8 @@ export function GameTutorial({
                 )}
                 <p className="practice-note">
                   Practice never changes your FCR or tier.
-                  {daily?.started ? ' Your official timer is still running.'
-                    : daily ? ' Your official attempt stays available.'
+                  {daily?.started ? ' Your daily game is paused.'
+                    : daily ? ' Your daily attempt stays available.'
                     : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}
                 </p>
                 <div className="briefing-actions">

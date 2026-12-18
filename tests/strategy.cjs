@@ -589,7 +589,8 @@ exports.testDaily = async (post, sql, setClock) => {
     action(ms, input);
   };
   const score = inlay(session, false, 50);
-  setClock(started + session.now);
+  assert.equal(resume.elapsed, 200); // Legacy checkpoint resumes at its last recorded input.
+  setClock(started + 250 + session.now - resume.elapsed);
   const ended = await (
     await post({ action: 'finish', date: oldDate, game: 'shapesmith', events: resume.events })
   ).json();

@@ -97,7 +97,12 @@ export function normalize(slot: Slot, result: GameSessionOutput) {
   return Math.round(Math.min(1, Math.max(0, result.score / slot.target)) * (70 + 30 * factor));
 }
 export type Outcome = { raw: number; points: number; accuracy: number; summary: string };
-export type Entry = Omit<Slot, 'seed'> & { started: boolean; outcome: Outcome | null };
+export type Entry = Omit<Slot, 'seed'> & {
+  version: string;
+  guestSeed?: string;
+  started: boolean;
+  outcome: Outcome | null;
+};
 export type Day = {
   date: string;
   now: number;

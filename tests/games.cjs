@@ -955,6 +955,19 @@ async function dailyTest() {
     await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(published)}::jsonb)`;
     const [one, two] = await Promise.all([load(), load('bob')]);
     assert.deepEqual(one, two);
+    const guest = await load('');
+    const { guestAttempt, withGuestProgress } = require('../src/components/guestDaily.ts');
+    const local = guestAttempt(guest.slots[1]);
+    assert.equal(local.challenge.seed, published.slots[1].seed);
+    local.challenge.onAction([100, '0']);
+    await local.flush();
+    assert(withGuestProgress(guest).slots[1].started);
+    const reopened = guestAttempt(guest.slots[1]);
+    assert.deepEqual(reopened.challenge.events, [[100, '0']]);
+    await reopened.flush({ score: 2200, accuracy: 1, summary: 'Complete' });
+    assert.equal(withGuestProgress(guest).slots[1].outcome.points, 100);
+    assert.equal(guestAttempt(guest.slots[1]), undefined);
+    assert.deepEqual(await load(), one);
     assert.equal(one.slots.length, 5);
     const m = await getManifest(one.date);
     assert.deepEqual(m, published);
@@ -979,13 +992,61 @@ async function dailyTest() {
     assert.equal(resumed.events.length, 1);
     assert.equal(resumed.elapsed, 1000);
     assert.equal((await post({ action: 'save', events: [] })).status, 409);
+    // Leaving with a checkpoint freezes the official simulation, even if
+    // more than the entire time limit passes before the player returns.
+    clock += 2000;
+    assert.equal(
+      (await post({ action: 'pause', events: resumed.events, elapsed: 2900, session: resumed.session }))
+        .status,
+      200,
+    );
     clock += 46000;
-    const expired = await start();
+    const again = await start();
+    assert.deepEqual(again.events, resumed.events);
+    assert.equal(again.elapsed, 2900);
+    assert(!again.result);
+    assert.equal(
+      (await post({ action: 'pause', events: again.events, session: resumed.session })).status,
+      409,
+    );
+    assert.equal((await post({ action: 'finish', events: again.events, elapsed: 45000 })).status, 200);
+    assert(!(await load()).slots[1].outcome);
+    clock += 43000;
+    const expired = await (await post({ action: 'finish', events: again.events })).json();
     assert(expired.result);
     assert.equal((await start()).result.raw, expired.result.raw);
     assert.equal((await post({ action: 'finish', score: 9999, events: [] })).status, 200);
     assert.deepEqual(await start(), expired);
     assert.equal((await load('bob')).slots[1].started, false);
+    const bob = (action, extra = {}) => post({ username: 'bob', action, ...extra }).then((r) => r.json());
+    await bob('start');
+    clock += 3500;
+    await bob('pause', { events: [] });
+    clock += 3600000;
+    const empty = await bob('start');
+    assert.equal(empty.elapsed, 3500);
+    assert(!empty.result);
+    clock += 100000;
+    // Closing a browser without a successful pause cannot expire a game either.
+    assert.equal((await bob('start')).elapsed, 3500);
+    // Old zero with no input is recoverable. New legitimate zeros stay locked.
+    await sql`UPDATE mm_attempts SET elapsed_ms=NULL,clock_origin=NULL,result='{"raw":0,"points":0}'::jsonb WHERE username='bob' AND day=${date}`;
+    assert.equal((await load('bob')).slots[1].outcome, null);
+    for (const slot of published.slots.filter((s) => s.id !== 'vanguard')) {
+      await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
+        VALUES (${date},'bob',${slot.id},'5.1',${clock},'{"raw":10,"points":1}'::jsonb)`;
+    }
+    const incomplete = await load('bob');
+    assert.equal(incomplete.streak, 0);
+    assert.equal(incomplete.leaders.length, 0);
+    const recovered = await bob('start');
+    assert.equal(recovered.elapsed, 0);
+    clock += 45000;
+    const genuine = await bob('finish', { events: [] });
+    assert.equal(genuine.result.points, 0);
+    assert.deepEqual(await bob('start'), genuine);
+    assert.equal((await load('bob')).streak, 1);
+    assert.equal((await load('bob')).leaders[0].total, 4);
     // Complete the other four slots through the public API with genuine input logs.
     let expected = expired.result.points;
     for (const slot of one.slots) {
@@ -1061,7 +1122,7 @@ async function dailyTest() {
     }
     const done = await load();
     assert.equal(done.streak, 1);
-    assert.equal(done.leaders[0].total, expected);
+    assert.equal(done.leaders.find((row) => row.username === 'alice').total, expected);
     assert.equal(done.slots.filter((s) => s.outcome).length, 5);
     clock += 86400000;
     assert.equal((await load()).streak, 1);
@@ -1090,7 +1151,7 @@ async function dailyTest() {
         day.slots.some(s => s.category === 'memory' && s.id !== 'sous-chef'));
     const slot = forgeDay.slots.find((slot) => slot.id === 'reasonable');
     clock = Date.parse(forgeDay.date) + 3600000;
-    const began = clock;
+    let began = clock;
     const forgePost = async (action, events) => {
       const response = await post({ action, events, date: forgeDay.date, game: slot.id });
       assert.equal(response.status, 200);
@@ -1118,6 +1179,7 @@ async function dailyTest() {
       if (!level) {
         await forgePost('save', inputs);
         clock += 3000;
+        began += 3000; // The simulation did not run between checkpoint and resume.
         const saved = await forgePost('start');
         const resumed = new Run(registry[slot.id], saved.seed, slot.level, saved.events);
         resumed.advance(saved.elapsed);
@@ -1165,22 +1227,29 @@ async function dailyTest() {
     draft.push([paused.now, 'execute']);
     await courtPost('save', draft);
     clock += 600;
+    await courtPost('pause', draft);
+    clock += 60000;
     const playing = await resumeCourt();
     assert.equal(playing.state.turn, 1);
     assert.equal(playing.state.phase, 'run');
     clock += 5000;
+    await courtPost('pause', draft);
     const settled = await resumeCourt();
     assert.equal(settled.state.turn, 2);
     assert.equal(settled.state.phase, 'plan');
     console.log('Daily court draft and playback checkpoints OK');
 
-    // A prior edition can finish unchanged games but cannot feed construction
-    // controls into a new Rune Forge attempt.
+    // Older editions stay playable, without reinterpreting old controls.
     const previous = { ...forgeDay, date: '2026-10-01', rulesVersion: 1 };
     clock = Date.parse(previous.date) + 3600000;
     await sql`INSERT INTO mm_daily(day,data) VALUES (${previous.date},${JSON.stringify(previous)}::jsonb)`;
     const legacyStart = (game) => post({ action: 'start', date: previous.date, game });
-    assert.equal((await legacyStart(slot.id)).status, 409);
+    await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
+      VALUES (${previous.date},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
+    const upgraded = await (await legacyStart(slot.id)).json();
+    assert.equal(upgraded.rulesVersion, 6);
+    assert.equal(upgraded.seed, slot.seed);
+    assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
     assert.equal((await (await legacyStart(unchanged.id)).json()).seed, unchanged.seed);
     // Never reinterpret a previous formation or an immediate-movement court.
@@ -1200,10 +1269,14 @@ async function dailyTest() {
           assert.equal((await post({ date, game, action: 'start' })).status, 200);
           continue;
         }
-        for (const action of ['start', 'save', 'finish']) {
+        for (const action of ['save', 'finish']) {
           const response = await post({ date, game, action, events: [[100, '0']] });
-          assert.equal(response.status, 409);
+          assert(!response.ok);
         }
+        const fallback = await (await post({ date, game, action: 'start' })).json();
+        assert.equal(fallback.rulesVersion, 6);
+        assert.deepEqual(fallback.events, []);
+        assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
       const memory = legacy.slots.find((s) => s.category === 'memory');
       assert.equal((await (await post({ date, game: memory.id, action: 'start' })).json()).seed, memory.seed);
@@ -1213,7 +1286,7 @@ async function dailyTest() {
     await strategy.testDaily(post, sql, (day) => { clock = day; });
     await require('./record.cjs')(sql, day => { clock = day; });
     console.log(
-      'PostgreSQL manifest, attempts, expired timer, same-day lock, standings, rollover and album OK',
+      'Daily edition fallback, pause/resume, active timeout, duplicate claims, standings, rollover and album OK',
     );
   } finally {
     Date.now = realNow;
