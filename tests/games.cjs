@@ -856,10 +856,19 @@ const { manifest, normalize, scale } = require('../src/play/daily.ts'),
     assert(frames.length >= 2, id);
     const { seed, events, elapsed } = frames.at(-1).replay;
     if (id === 'expedition') {
-      const { depart, move } = require('../src/play/journal.ts');
-      const state = events.reduce((s, [, input]) => move(s, input), depart(0, 1, seed));
+      const { practiceJournal, move, dawn, complete, expeditionScore } = require('../src/play/journal.ts');
+      const state = events.reduce((s, [, input]) => move(s, input), practiceJournal(seed));
       assert.equal(state.actions, 0);
-      assert.equal(state.distance, 3);
+      assert.equal(state.distance, 6);
+      assert(!complete(state));
+      const morning = dawn(state, 1);
+      assert.equal(morning.day, 2);
+      assert.equal(morning.actions, 3);
+      const end = ['rest', 'explore', 'explore'].reduce(move, morning);
+      assert(complete(end));
+      assert.equal(dawn(end, 2), end);
+      assert.equal(expeditionScore(end, 1).metrics[0].value, '10/10');
+      assert(complete(['rest', 'rest', 'rest'].reduce(move, morning)));
       continue;
     }
     if (id === 'roll-call') {

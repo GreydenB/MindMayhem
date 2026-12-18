@@ -19,12 +19,11 @@ function demo(...steps: Step[]): DemoFrame[] {
 
 export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   expedition: demo(
-    ['.atlas', 'Follow the river to Aster Vale. Travel 20 leagues in seven days. On a live journey, you get three actions each midnight UTC.'],
+    ['.atlas', 'Reach Aster Vale in two practice days. You have 10 leagues to travel and three actions each day.'],
     ['.supplies', 'Food fuels travel. Energy powers work. Wood buys upgrades. Keep morale at 3 or more to avoid slowing down.'],
     ['[data-move="canoe"]', 'Research a sail with your three starting materials to move three leagues on water instead of two. Tap an action to preview, then confirm below.'],
-    ['.climate', 'A driftwood tide! Gather wood today while it yields five materials. Build a camp later for extra energy each dawn.', 300, 'canoe'],
-    ['.preview', 'You have one action left. Explore shows the travel cost. Confirm to move upriver.', 500, 'materials'],
-    ['.entry', 'Day one ends three leagues upstream. Survey for bonus relics when you can spare an action. Practice lets you skip straight to tomorrow.', 800, 'explore'],
+    ['.preview', 'With the sail fitted, Explore moves you three leagues. Check the food and energy cost, then explore twice.', 300, 'canoe'],
+    ['.entry', 'Six leagues down, four to go. Sleep to start day two right away. Rest to recover energy, then explore twice to reach the city.', 800, 'explore', 'explore'],
   ),
   kiln: demo(
     ['[data-order="2"]', 'This carafe pays 85 coins. It arrives on turn 2 and needs two turns, so you must fire it on turns 2 and 3.'],

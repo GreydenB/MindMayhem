@@ -206,7 +206,7 @@ export function GameTutorial({
                   Practice never changes your CPI or tier.
                   {daily?.started ? ' Your official timer is still running.'
                     : daily ? ' Your official attempt stays available.'
-                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Play all seven days without waiting or saving.' : ''}
+                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}
                 </p>
                 <div className="briefing-actions">
                   <button className={`btn ${phase === 'complete' ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setPhase('practice')}>

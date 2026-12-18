@@ -35,16 +35,17 @@ const course = [
 ];
 const river = 'M-30 155L' + course.map((p) => p.join(' ')).join(' ') + ' 530 10';
 export const Atlas = memo(function Atlas({
-  distance,
+  progress,
   camps,
   sail,
 }: {
-  distance: number;
+  progress: number;
   camps: number;
   sail: boolean;
 }) {
-  const leg = Math.floor(distance / 4),
-    f = (distance % 4) / 4;
+  const position = progress * (course.length - 1);
+  const leg = Math.floor(position),
+    f = position - leg;
   const [x, y] = course[leg].map((v, i) => v + (course[Math.min(5, leg + 1)][i] - v) * f);
   return (
     <svg className="scene-art atlas" viewBox="0 0 520 175" aria-label="The Glasswater route">
@@ -110,7 +111,7 @@ export const Atlas = memo(function Atlas({
           r="5"
           stroke="#fff8ca"
           strokeWidth="2"
-          fill={distance >= 4 * i ? '#bd4846' : '#466077'}
+          fill={position >= i ? '#bd4846' : '#466077'}
         />
       ))}
       {range(camps + 1).map((i) => (
@@ -120,7 +121,7 @@ export const Atlas = memo(function Atlas({
           </svg>
         </g>
       ))}
-      <g transform="translate(453 53)" opacity={distance === 20 ? 1 : 0.62}>
+      <g transform="translate(453 53)" opacity={progress === 1 ? 1 : 0.62}>
         <path d="M-39 0V-10H-27V-22H-17V-34H17V-22H27V-10H39V0Z" fill="#bd7046" />
         <path d="M-39 0L0 -8 39 0 0 8Z" fill="#774050" />
         <path d="M-12 2L-4 -36H5L12 2Z" fill="#ffd779" />

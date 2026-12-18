@@ -22,13 +22,13 @@ import {
   conditions,
   dawn,
   dayMs,
-  depart,
   encounter,
   expeditionScore,
-  goal,
   move,
   options,
+  practiceJournal,
   resources,
+  routeFor,
   territory,
   weather,
   type Journal,
@@ -57,11 +57,11 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
   const [page, setPage] = useState<Page | undefined>(() => {
     if (demo)
       return {
-        journal: demo.events.reduce((state, [, input]) => move(state, input), depart(0, 1, demo.seed)),
+        journal: demo.events.reduce((state, [, input]) => move(state, input), practiceJournal(demo.seed)),
         canStart: false,
         today: 0,
       };
-    if (practice) return { journal: depart(0, 1, 'Practice'), canStart: false, today: 0 };
+    if (practice) return { journal: practiceJournal(), canStart: false, today: 0 };
   });
   const [pick, setPick] = useState(demo ? 'explore' : '');
   const [busy, setBusy] = useState(false);
@@ -133,7 +133,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
   if (!s)
     return (
       <div className="strategy-game expedition">
-        <Atlas distance={0} camps={0} sail={false} />
+        <Atlas progress={0} camps={0} sail={false} />
         <h2>The Glasswater Journal</h2>
         {sync ||
           (page ? (
@@ -153,8 +153,9 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
       </div>
     );
 
+  const { days, goal, legSize } = routeFor(s);
   const w = climate(s),
-    leg = Math.floor(s.distance / 4);
+    leg = Math.floor(s.distance / legSize);
   const choices = options(s),
     op = choices.find((o) => o.id === pick && !o.disabled);
   const opportunity = choices.at(-1)!;
@@ -162,13 +163,13 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
   return (
     <div className="strategy-game expedition">
       <header>
-        <span>Day {s.day}/7</span>
+        <span>Day {s.day}/{days}</span>
         <b>{territory[leg]}</b>
         <span>
           {s.distance}/{goal} leagues
         </span>
       </header>
-      <Atlas distance={s.distance} camps={s.camps} sail={s.canoe} />
+      <Atlas progress={s.distance / goal} camps={s.camps} sail={s.canoe} />
       <div className="supplies">
         {resources.map((key, i) => {
           const Icon = gauges[i];
@@ -210,7 +211,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
         <>
           <p className="climate">
             <b>{weather[w]}</b> · {conditions[w]} {leg === 2 || leg === 4 ? 'Rocky ridge.' : 'River route.'}
-            {s.day < 7 && (
+            {s.day < days && (
               <small>
                 {' '}
                 Tomorrow · {weather[climate(s, s.day + 1)]} · {encounter(s, s.day + 1).label}
@@ -310,7 +311,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
             opportunity. It also costs one action.
           </p>
           <p>
-            Ridges start at 8 and 16 leagues. Each dawn costs one food and restores one energy plus two per
+            Ridges start at {2 * legSize} and {4 * legSize} leagues. Each dawn costs one food and restores one energy plus two per
             camp. Going hungry costs two morale.
           </p>
           {[...s.log].reverse().map((item, i) => (

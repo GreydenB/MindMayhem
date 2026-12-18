@@ -571,7 +571,7 @@ export const GAMES: GameMeta[] = [
       'Explore to advance. Check today’s special opportunity and tomorrow’s weather. Gather food or rest before supplies run low.',
       'Build camps for overnight recovery or research gear to tackle rough terrain. Reach the city by day seven with a healthy crew and a full journal.',
     ],
-    controls: 'Choose an action, check its effects and confirm. Practice runs all seven days in one sitting.',
+    controls: 'Choose an action, check its effects and confirm. Practice lasts two days with no waiting.',
     durationLabel: '7 days',
     benchmarkScore: 1150,
     implemented: true,

@@ -2,7 +2,8 @@ import type { GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
 
 export const dayMs = 86400000;
-export const goal = 20;
+const campaign = { days: 7, goal: 20, legSize: 4 };
+const tutorial = { days: 2, goal: 10, legSize: 2 };
 export const territory = [
   'Glasswater Bend',
   'Pine Narrows',
@@ -28,6 +29,7 @@ export const conditions = [
 ];
 export const resources = ['food', 'energy', 'materials', 'morale'] as const;
 export type Journal = {
+  practice?: true;
   seed: string;
   start: number;
   day: number;
@@ -71,18 +73,25 @@ export function depart(
     log: ['Day 1 · Our compass points upriver toward Aster Vale.'],
   };
 }
+export function practiceJournal(seed = 'guide'): Journal {
+  return { ...depart(0, 1, seed), practice: true };
+}
+export function routeFor(s: Journal) {
+  return s.practice ? tutorial : campaign;
+}
 export function climate(s: Journal, day = s.day) {
   return random(s.seed + '|weather|' + day).int(weather.length);
 }
 export function complete(s: Journal) {
-  return s.day === 7 && !s.actions;
+  return s.day === routeFor(s).days && !s.actions;
 }
 export function dawn(old: Journal, today: number): Journal {
-  const target = Math.min(8, today - old.start + 1);
+  const { days } = routeFor(old);
+  const target = Math.min(days + 1, today - old.start + 1);
   if (target <= old.day || complete(old)) return old;
   const s = { ...old, rev: old.rev + 1, log: [...old.log] };
   while (s.day < target) {
-    if (s.day === 7) {
+    if (s.day === days) {
       s.actions = 0;
       break;
     }
@@ -162,8 +171,9 @@ export const labels = [
   'Research boots',
 ];
 export function options(s: Journal) {
+  const { days, goal, legSize } = routeFor(s);
   const w = climate(s);
-  const land = Math.floor(s.distance / 4);
+  const land = Math.floor(s.distance / legSize);
   const rough = land === 2 || land === 4;
   const cost = 2 + (w === 1 ? 1 : 0) + (rough && !s.boots ? 1 : 0);
   const route = random(s.seed + '|banks').shuffle(finds);
@@ -186,8 +196,8 @@ export function options(s: Journal) {
     { note: 'Stock the larder', food: w === 3 ? 8 : 5, energy: -1 },
     { note: 'Collect timber for upgrades', materials: w === 4 ? 5 : 3, energy: -1 },
     { note: 'Recover by the fire', energy: 6, morale: 2 },
-    { note: 'Recover 2 more energy each dawn', materials: -3, morale: 1, done: s.camps >= 2 || s.day === 7 },
-    { note: 'Travel 1 farther on water', materials: -3, energy: -1, done: s.canoe || s.distance >= 16 },
+    { note: 'Recover 2 more energy each dawn', materials: -3, morale: 1, done: s.camps >= 2 || s.day === days },
+    { note: 'Travel 1 farther on water', materials: -3, energy: -1, done: s.canoe || land >= 4 },
     {
       note: 'On ridges, travel 1 farther for 1 less energy',
       materials: -2,
@@ -229,11 +239,12 @@ export function move(s: Journal, action: string): Journal {
   let story = op.note + '.';
   if (action === 'opportunity') next.opportunityUsed = true;
   if (op.distance) {
+    const { goal, legSize } = routeFor(s);
     next.distance += op.distance;
     story =
       next.distance === goal
         ? 'We found Aster Vale!'
-        : 'Traveled ' + op.distance + ' leagues to ' + territory[Math.floor(next.distance / 4)] + '.';
+        : 'Traveled ' + op.distance + ' leagues to ' + territory[Math.floor(next.distance / legSize)] + '.';
   }
   if (action === 'survey') {
     next.discoveries = [...s.discoveries, op.discovery];
@@ -249,6 +260,7 @@ export function move(s: Journal, action: string): Journal {
   return next;
 }
 export function expeditionScore(s: Journal, tier: number): GameSessionOutput {
+  const { goal } = routeFor(s);
   const city = s.distance === goal;
   const supplies = 5 * (s.food + s.materials) + 10 * (s.energy + s.morale);
   return {
@@ -261,7 +273,7 @@ export function expeditionScore(s: Journal, tier: number): GameSessionOutput {
       s.discoveries.length +
       ' relics recovered.',
     metrics: [
-      { label: 'Route', value: s.distance + '/20' },
+      { label: 'Route', value: s.distance + '/' + goal },
       { label: 'Relics', value: '+' + 55 * s.discoveries.length },
       { label: 'Supplies & condition', value: '+' + supplies },
     ],
