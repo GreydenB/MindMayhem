@@ -13,24 +13,32 @@
 .landscape {
   position:absolute; inset:0; z-index:-2; overflow:hidden; pointer-events:none;
 }
-.panorama {display:block; position:absolute; bottom:0; width:100%; height:100%;}
-.landscape .panorama {height:min(100%, 92vw);}
+/* Fit both banks. Crop sky and water equally on wide screens and extend
+   the sky above the photograph for taller pages. */
+.landscape .panorama {
+  position:absolute; display:block; width:100%; height:auto;
+  bottom:min(0px, 50% - 37.5vw);
+}
+/* On portrait screens keep the towers below the instructions, cropping
+   the near water first. Leave gameplay and its controls in place. */
+@media (max-aspect-ratio: 1/1) {
+  .theater-page.briefing .landscape .panorama { bottom:-9vw; }
+}
+@media (max-width:580px) and (orientation:portrait) {
+  .theater-page.briefing .landscape .panorama { bottom:-15vw; }
+}
 .theater-page.playing .landscape::before {
   content:"";position:absolute;inset:0;z-index:1;
   background:radial-gradient(ellipse 46% 72% at 50% 52%,#101d4099 0%,#10204270 62%,#1b234119 100%);
 }
 .landscape::after {
   content:""; position:absolute; inset:0;
-  background:linear-gradient(#1425498c, transparent 34%, #16254c14 70%,#19285757),
+  background:linear-gradient(#0a1a409c, transparent 28%, transparent 76%,#101e4140),
     radial-gradient(ellipse closest-side,#25305e55,transparent);
 }
 @media (prefers-reduced-motion:no-preference) {
-  .panorama .breeze {animation:hill-breeze 52s ease-in-out infinite alternate;}
-  .panorama .stream-glints {animation:glints 8s ease-in-out infinite alternate;}
   .wick {animation:wick 3.2s ease-in-out infinite alternate;}
 }
-@keyframes hill-breeze {to{translate:78px 0}}
-@keyframes glints {from{opacity:.18}to{opacity:.82;translate:28px 0}}
 @keyframes wick {to{opacity:.54}}
 .prism {animation:float 5s ease-in-out infinite alternate;}
 @keyframes float {to{translate:0 -16px}}

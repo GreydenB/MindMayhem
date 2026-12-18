@@ -6,7 +6,7 @@ import { Panorama } from './Landscape';
 export const Nightfall = memo(function Nightfall() {
   return (
     <div className="nightfall" aria-hidden="true">
-      <Panorama game="checkmate" />
+      <Panorama />
     </div>
   );
 });
@@ -169,20 +169,6 @@ function Display({ wood, sea }: { wood: boolean; sea: boolean }) {
     </>
   );
 }
-function Foliage() {
-  return (
-    <g>
-      <path fill="#364e49" d="M24 303L3 282 15 249 48 235 77 253 85 274 103 240 136 256 136 309Z" />
-      <path fill="#64824b" d="M0 289L15 249 48 235 28 275ZM85 274L103 240 136 256 116 270Z" />
-      <path fill="#2f4031" d="M0 310L13 247 47 280 42 224 83 263 89 238 125 279 152 310Z" />
-      <path fill="#546039" d="M0 310L13 247 47 280 14 270ZM61 297L42 224 83 263ZM95 305L89 238 125 279Z" />
-      <path fill="#888644" d="M13 247L47 280 14 270ZM42 224L83 263 61 253ZM89 238L125 279 101 270Z" />
-      <path fill="#4e4456" d="M0 310L36 279 76 285 99 310Z" />
-      <path fill="#8f7281" d="M0 310L36 279 60 296 76 285 99 310Z" />
-      <path fill="#d59785" d="M36 279L60 296 76 285Z" />
-    </g>
-  );
-}
 export const FeatureModel = memo(function FeatureModel({ game, tier }: { game: string; tier: number }) {
   const id = useId(),
     tone = toneFor(game);
@@ -252,12 +238,6 @@ export const FeatureModel = memo(function FeatureModel({ game, tier }: { game: s
         </g>
         <g transform="translate(300 289) scale(1.03)">
           <TierBadge tier={tier} rim="#ffdb96" />
-        </g>
-        <g transform={kiln ? 'translate(0 46) scale(.86)' : 'translate(14 65) scale(.8)'}>
-          <Foliage />
-        </g>
-        <g transform="translate(600 31) scale(-.92 .92)">
-          <Foliage />
         </g>
       </svg>
     </div>
