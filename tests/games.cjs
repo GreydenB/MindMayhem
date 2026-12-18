@@ -1211,6 +1211,7 @@ async function dailyTest() {
     const strategy = require('./strategy.cjs');
     await strategy.testCampaign(post, (day) => { clock = day; });
     await strategy.testDaily(post, sql, (day) => { clock = day; });
+    await require('./record.cjs')(sql, day => { clock = day; });
     console.log(
       'PostgreSQL manifest, attempts, expired timer, same-day lock, standings, rollover and album OK',
     );

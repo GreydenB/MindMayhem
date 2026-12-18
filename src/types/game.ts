@@ -9,7 +9,14 @@ export interface CategoryMeta {
   description: string;
 }
 
+export type Proof =
+  | { seed: string; events: import('../play/engine').PlayEvent[]; elapsed: number; reduced?: boolean }
+  | { rev: number; day: number };
 export interface GameSessionOutput {
+  proof?: Proof;
+  /** Authoritative unlock attached to a settled Expedition claim. */
+  expeditionTier?: number;
+  completed?: boolean;
   /** Raw game points earned during the session */
   score: number;
   /** 0..1 accuracy across trials/steps */
@@ -27,6 +34,7 @@ export interface GameSessionOutput {
 }
 
 export interface GameProps {
+  sessionSeed?: string;
   challenge?: import('../play/engine').Replay;
   /** A read-only example at a fixed point in a tutorial. */
   demo?: Pick<import('../play/engine').Replay, 'seed' | 'events' | 'elapsed'>;
@@ -43,7 +51,7 @@ export interface GameMeta {
   id: string;
   title: string;
   category: CognitiveCategory;
-  /** Discovery and daily pools only. Records always use the primary category. */
+  /** A game contributes to every listed category, and once overall. */
   secondary?: CognitiveCategory[];
   persistent?: boolean;
   cognitiveFocus: string;
@@ -61,7 +69,10 @@ export interface PlayRecord {
   category: CognitiveCategory;
   timestamp: number;
   rawScore: number;
-  cpi: number;
+  fcr: number;
+  synced?: boolean;
+  completed?: boolean;
+  proof?: Proof;
   accuracy: number;
   levelReached: number;
   tierPlayed: number;
@@ -77,35 +88,31 @@ export interface UserProgress {
   gameTiers: Record<string, number>;
   soundEnabled: boolean;
   dailyGoal: number;
+  preferences: CognitiveCategory[];
+  training?: { day: number; ids: string[] };
+  preferencesPending?: boolean;
 }
 
 export interface LeaderboardEntry {
   username: string;
   displayName: string;
-  overallCpi: number | null;
-  brainQuotient: number | null;
-  categoryCpis: Record<string, number | null>;
+  overallFcr: number | null;
+  categoryFcr: Record<string, number | null>;
   totalPlays: number;
-  updatedAt: number;
 }
-
 export interface CategoryScoreSummary {
   category: CognitiveCategory;
-  cpi: number | null;
+  fcr: number | null;
   gamesPlayed: number;
   uniqueGamesPlayed: number;
   totalGames: number;
-  bestCpi: number | null;
-  trend: number;
 }
-
-export interface BrainProfile {
-  overallCpi: number | null;
-  brainQuotient: number | null;
-  tierLabel: string;
-  ratedCategories: number;
+export interface FcrProfile {
+  overallFcr: number | null;
   totalPlays: number;
   todayPlays: number;
   streakDays: number;
   categories: Record<CognitiveCategory, CategoryScoreSummary>;
+  games: Record<string, { fcr: number; weight: number; plays: number; best: number }>;
+  history: { day: number; overall: number; categories: Record<string, number | null> }[];
 }

@@ -22,7 +22,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
   const [run] = useState(() => {
     const instance = new Run(
       rules,
-      replay?.seed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
+      replay?.seed ?? props.sessionSeed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
       props.initialTier,
       replay?.events,
     );
@@ -33,6 +33,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
   const [, paint] = useReducer((x) => x + 1, 0);
   const start = useRef(performance.now() - (replay?.elapsed ?? 0));
   const done = useRef(false);
+  const actions = useRef<import('./engine').PlayEvent[]>([]);
   const tick = (input?: string) => {
     if (demo || done.current) return;
     const time = Math.max(0, Math.floor(performance.now() - start.current));
@@ -41,6 +42,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
     if (input !== undefined && !run.result) {
       run.action(time, input);
       challenge?.onAction([time, input]);
+      if (props.sessionSeed) actions.current.push([time, input]);
     }
     if (prev !== run.flashAt) {
       if (run.good && rules.chime) sound.accent(rules.chime);
@@ -49,7 +51,19 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
     }
     if (run.result) {
       done.current = true;
-      props.onFinish(run.result);
+      props.onFinish(
+        props.sessionSeed
+          ? {
+              ...run.result,
+              proof: {
+                seed: run.seed,
+                elapsed: run.now,
+                events: actions.current,
+                reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+              },
+            }
+          : run.result,
+      );
       return;
     }
     paint();

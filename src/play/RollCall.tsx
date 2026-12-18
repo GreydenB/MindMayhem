@@ -24,14 +24,21 @@ function guest(tier: number, rev?: number, action?: number, ms = 0) {
   localStorage.setItem(storeKey, JSON.stringify(next));
   return { next, changed: album !== next };
 }
-export function RollCall({ initialTier: tier, player: username, practice, demo, onFinish, onExit }: GameProps) {
+export function RollCall({
+  initialTier: tier,
+  player: username,
+  practice,
+  demo,
+  onFinish,
+  onExit,
+}: GameProps) {
   const [s, show] = useState<Album | undefined>(() => {
-    if (!demo) return;
-    return demo.events.reduce(
-      (album, [, input]) => respond(album, Number(input), 0),
-      review(0, demo.seed, tier),
-    );
-  }),
+      if (!demo) return;
+      return demo.events.reduce(
+        (album, [, input]) => respond(album, Number(input), 0),
+        review(0, demo.seed, tier),
+      );
+    }),
     [error, fail] = useState(false),
     [pending, save] = useState(false);
   const at = useRef(0),
@@ -89,7 +96,7 @@ export function RollCall({ initialTier: tier, player: username, practice, demo, 
         onFinish(
           practice
             ? { ...next.result, summary: `${next.correct} of ${next.index} associations recalled.` }
-            : next.result,
+            : { ...next.result, proof: { rev: next.rev, day: next.day } },
         );
         return;
       }

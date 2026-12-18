@@ -108,7 +108,7 @@ export function FeatureModel({ game, tier }: { game: string; tier: number }) {
         <Block x={145} y={302} w={7} h={8} />
         <Lantern x={133} y={203} />
         <Lantern x={366} y={204} />
-        {!panel && !depot && (
+        {(game==='pirates-journey'||game==='checkmate') && (
           <g transform="matrix(14 7 -14 7 250 149)">
             {Array.from({ length: 64 }, (_, i) => (
               <rect

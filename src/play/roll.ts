@@ -18,6 +18,7 @@ export type Album = {
   correct: number;
   history: Record<number, Memory>;
   answer: number | null;
+  tier?:number;
   result?: GameSessionOutput;
 };
 export function localDay(date = new Date(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {

@@ -41,7 +41,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.storm-report', 'The weather affects this scene. The forecast at the time of your choice determines your strategy score, even if the skies stay clear.', 900, 'commit'],
   ),
   wildframe: demo(
-    ['.photo-quality', 'This toucan shot scores 40. Capture ends this round. Pass gives up the shot forever and reveals the next one.'],
+    ['.photo-quality', 'This photograph scores 40. Capture ends this round. Pass gives up the shot forever and reveals the next one.'],
     ['.odds', 'Every new sighting has a 20% chance at each of these five scores. Even a single random shot averages 60 here.'],
     ['.pass', 'Nine chances remain, so waiting is worth more than 40. Pass. If just one chance remained, passing would keep it automatically.'],
     ['.commit', 'This shot scores 100, the highest possible. Capture it now.', 400, 'pass'],

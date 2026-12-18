@@ -17,15 +17,15 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
   const rings = [0.25, 0.5, 0.75, 1];
 
   const dataPoints = CATEGORIES.map((cat, i) => {
-    const cpi = categories[cat.id]?.cpi;
-    const norm = cpi === null ? 0.1 : Math.max(0.14, Math.min(1, cpi / 2000));
+    const fcr = categories[cat.id]?.fcr;
+    const norm = fcr === null ? 0.1 : Math.max(0.14, Math.min(1, fcr / 1000));
     const r = norm * maxR;
     const a = angleAt(i);
     return {
       x: cx + Math.cos(a) * r,
       y: cy + Math.sin(a) * r,
       color: cat.color,
-      hasData: cpi !== null,
+      hasData: fcr !== null,
     };
   });
 
@@ -62,7 +62,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
         const y2 = cy + Math.sin(a) * maxR;
         const lx = cx + Math.cos(a) * (maxR + 24);
         const ly = cy + Math.sin(a) * (maxR + 28) + (Math.sin(a) < 0 ? -13 : 6);
-        const cpi = categories[cat.id]?.cpi;
+        const fcr = categories[cat.id]?.fcr;
         return (
           <g key={cat.id}>
             <line
@@ -84,7 +84,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
             >
               {cat.shortName}
             </text>
-            {cpi !== null && (
+            {fcr !== null && (
               <text
                 x={lx}
                 y={ly + 12}
@@ -94,7 +94,7 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
                 fontWeight={800}
                 fill={cat.color}
               >
-                {cpi}
+                {fcr}
               </text>
             )}
           </g>

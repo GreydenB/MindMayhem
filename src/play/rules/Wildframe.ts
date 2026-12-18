@@ -1,7 +1,13 @@
 import { range, type Rules } from '../engine.js';
 
-export const habitats = ['Canopy river', 'Amber plains', 'Cedar hollow', 'Reed lagoon', 'Snow pass'];
-export const species = ['Toucan', 'Giraffe', 'Red fox', 'Flamingo', 'Arctic hare'];
+export const habitats = ['Tropical forest', 'Savannah', 'Woodland', 'Wetlands', 'Arctic'];
+export const species = [
+  'Toucan', 'Jaguar', 'Sloth',
+  'Giraffe', 'Elephant', 'Zebra',
+  'Red Fox', 'Deer', 'Brown Bear',
+  'Flamingo', 'Heron', 'Alligator',
+  'Arctic Hare', 'Arctic Fox', 'Polar Bear',
+];
 export const guides = [
   {
     title: 'Even light',

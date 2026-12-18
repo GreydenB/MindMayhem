@@ -57,6 +57,17 @@ async function createSchema() {
   await sql`
     CREATE INDEX IF NOT EXISTS idx_mm_records_user_ts ON mm_records(username, ts DESC)
   `;
+  // Existing raw plays stay intact. Legacy aggregate and per-play CPI columns
+  // are deliberately ignored by the new scoring engine.
+  await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS training_preferences JSONB NOT NULL DEFAULT '[]'`;
+  await sql`ALTER TABLE mm_records ADD COLUMN IF NOT EXISTS personal BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS completed boolean, ALTER COLUMN cpi SET DEFAULT 0`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_training(
+    username TEXT REFERENCES mm_profiles(username) ON DELETE CASCADE,day INTEGER NOT NULL,
+    games JSONB NOT NULL,PRIMARY KEY(username,day))`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_sessions(
+    seed TEXT PRIMARY KEY,username TEXT NOT NULL REFERENCES mm_profiles(username) ON DELETE CASCADE,
+    game_id TEXT NOT NULL,tier INTEGER NOT NULL,started BIGINT NOT NULL)`;
+  await sql`CREATE INDEX IF NOT EXISTS idx_mm_sessions_user ON mm_sessions(username,started)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_daily(day TEXT PRIMARY KEY,data JSONB NOT NULL)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_attempts(
     day TEXT REFERENCES mm_daily(day), username TEXT REFERENCES mm_profiles(username),

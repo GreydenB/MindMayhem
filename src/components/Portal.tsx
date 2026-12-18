@@ -1,4 +1,3 @@
-import { Wildlife } from '../play/art/Wildlife';
 import { Vessel } from '../play/art/Studio';
 import { Tent } from '../play/art/Atlas';
 import { Observatory } from '../play/art/Valley';
@@ -141,7 +140,18 @@ const symbols: Record<string, ReactNode> = {
   reasonable: mount(<Rune stone={{ shape: 2, color: 1, symbol: 0, number: 3 }} />),
   expedition: mount(<Tent/>),
   stormwatch: mount(<Observatory/>),
-  wildframe: mount(<svg viewBox="-83 -91 140 96"><Wildlife kind={2}/></svg>),
+  wildframe: mount(
+    <svg viewBox="0 0 88 86">
+      <path d="M10 34V24H25V34M29 30L34 19H59L65 30" fill={gold} stroke={ink} strokeWidth="4" />
+      <rect x="4" y="29" width="80" height="52" rx="9" fill="#427c78" stroke={ink} strokeWidth="4" />
+      <path d="M6 43H82M6 68H82" stroke={gold} strokeWidth="4" />
+      <circle cx="46" cy="55" r="25" fill={ivory} stroke={ink} strokeWidth="4" />
+      <circle cx="46" cy="55" r="19" fill={ink} />
+      <circle cx="46" cy="55" r="12" fill="#31516a" />
+      <circle cx="41" cy="50" r="6" fill="#a4eee2" />
+      <circle cx="73" cy="36" r="3" fill={gold} />
+    </svg>
+  ),
   kiln: mount(<Vessel kind={2}/>),
   checkmate: mount(<ChessPiece piece="K" />),
   'snap-twin': mount(<Gem id={5} />),

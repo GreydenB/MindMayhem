@@ -166,6 +166,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'checkmate',
+    secondary: ['strategy'],
     title: 'Checkmate',
     category: 'reasoning',
     cognitiveFocus: 'Tactical Calculation & Forced Sequences',

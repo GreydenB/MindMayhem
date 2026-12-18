@@ -1,5 +1,7 @@
-import { GAME_MAP } from './categories';
-import { BrainProfile, LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
+import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
+import { curate, preferences } from './training.js';
+import { computeFcrProfile, utcDay } from './scoring.js';
+import type { LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
 
 const ACTIVE_USER_KEY = 'mindmayhem_active_user_v2';
 const PROFILE_PREFIX = 'mindmayhem_profile_v2:';
@@ -14,58 +16,8 @@ const DEFAULT_PROGRESS: UserProgress = {
   gameTiers: {},
   soundEnabled: true,
   dailyGoal: 5,
+  preferences: [],
 };
-
-const LEGACY_GAME_ID_MAP: Record<string, string> = {
-  'fuse-clues': 'breaker-box',
-  masterpiece: 'shapesmith',
-  'organic-order': 'plot-line',
-  'pet-detective': 'stray-dispatch',
-  'pirate-passage': 'pirates-journey',
-  'ruled-out': 'reasonable',
-  'penguin-rally': 'polar-drift',
-  'river-ranger': 'wake-memory',
-  'speed-match': 'snap-twin',
-  'speed-pack': 'pack-and-fold',
-  'splitting-seeds': 'split-even',
-  'cognition-kitchen': 'sous-chef',
-  'follow-that-frog': 'marsh-hop',
-  'memory-match': 'shadow-trail',
-  'memory-matrix': 'tricks-recall',
-  'memory-serves': 'bellhop-tally',
-  'tidal-treasures': 'low-tide',
-  'whats-my-name': 'roll-call',
-  'lost-in-migration': 'vanguard',
-  'playing-koi': 'pond-watch',
-  skyrise: 'monolith',
-  'star-search': 'oddity',
-  'trouble-brewing': 'steam-and-pour',
-  'brain-shift': 'janus',
-  'color-match': 'crosswire',
-  disillusion: 'split-axis',
-  'even-flow': 'windward',
-  'space-trace': 'constellations',
-};
-
-export function migrateGameId(id: string): string {
-  return LEGACY_GAME_ID_MAP[id] ?? id;
-}
-
-function migrateRecords(records: PlayRecord[]): PlayRecord[] {
-  return records
-    .map((r) => ({ ...r, gameId: migrateGameId(r.gameId) }))
-    .filter((r) => Object.hasOwn(GAME_MAP, r.gameId));
-}
-
-function migrateTiers(tiers: Record<string, number>): Record<string, number> {
-  const out: Record<string, number> = {};
-  for (const [k, v] of Object.entries(tiers)) {
-    const nk = migrateGameId(k);
-    if (!Object.hasOwn(GAME_MAP, nk)) continue;
-    out[nk] = Math.max(out[nk] ?? 1, v);
-  }
-  return out;
-}
 
 export function normalizeUsernameLocal(raw: string): string | null {
   const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '_');
@@ -136,17 +88,18 @@ export function loadProgress(usernameOverride?: string | null): UserProgress {
   try {
     const raw =
       localStorage.getItem(keyFor(username)) ??
-      (!username ? localStorage.getItem(LEGACY_KEY_V2) ?? localStorage.getItem(LEGACY_KEY_V1) : null);
+      (!username ? (localStorage.getItem(LEGACY_KEY_V2) ?? localStorage.getItem(LEGACY_KEY_V1)) : null);
     if (!raw) return { ...DEFAULT_PROGRESS, username, displayName: username };
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     return {
-      username: parsed.username ?? username,
+      username,
+      preferences: preferences(parsed.preferences),
+      training: parsed.training,
+      preferencesPending: parsed.preferencesPending,
       displayName: parsed.displayName ?? username,
       records: Array.isArray(parsed.records) ? migrateRecords(parsed.records) : [],
       gameTiers:
-        parsed.gameTiers && typeof parsed.gameTiers === 'object'
-          ? migrateTiers(parsed.gameTiers)
-          : {},
+        parsed.gameTiers && typeof parsed.gameTiers === 'object' ? migrateTiers(parsed.gameTiers) : {},
       soundEnabled: typeof parsed.soundEnabled === 'boolean' ? parsed.soundEnabled : true,
       dailyGoal: typeof parsed.dailyGoal === 'number' ? parsed.dailyGoal : 5,
     };
@@ -163,11 +116,7 @@ export function saveProgress(progress: UserProgress): void {
   }
 }
 
-export function appendRecord(
-  progress: UserProgress,
-  record: PlayRecord,
-  nextTier: number
-): UserProgress {
+export function appendRecord(progress: UserProgress, record: PlayRecord, nextTier: number): UserProgress {
   const next: UserProgress = {
     ...progress,
     records: [...progress.records, record],
@@ -193,64 +142,56 @@ export function clearProgress(username: string | null): UserProgress {
   return next;
 }
 
-export interface CloudProfileResponse {
-  isNew: boolean;
-  username: string;
-  displayName: string;
-  gameTiers: Record<string, number>;
-  overallCpi: number | null;
-  brainQuotient: number | null;
-  totalPlays: number;
-  soundEnabled: boolean;
-  records: PlayRecord[];
-}
-
-export async function fetchCloudProfile(rawUsername: string): Promise<CloudProfileResponse> {
-  const res = await fetch(`/api/profile?username=${encodeURIComponent(rawUsername)}`);
-  const data = (await res.json()) as CloudProfileResponse & { error?: string };
-  if (!res.ok) {
-    throw new Error(data.error || 'Failed to load profile');
-  }
+export class MissingProfile extends Error {}
+export async function fetchCloudProfile(
+  rawUsername: string,
+  mode?: 'restore' | 'transfer',
+): Promise<UserProgress & { isNew: boolean }> {
+  const res = await fetch(
+    '/api/profile?username=' + encodeURIComponent(rawUsername) + (mode ? '&' + mode + '=1' : ''),
+    { cache: 'no-store' },
+  );
+  if (res.status === 404) throw new MissingProfile();
+  if (!res.ok) throw new Error('Profile sync is unavailable. Your saved games are safe.');
+  const data = await res.json();
   return {
     ...data,
-    records: migrateRecords(data.records ?? []),
-    gameTiers: migrateTiers(data.gameTiers ?? {}),
+    records: migrateRecords(data.records).map((r) => ({ ...r, synced: true })),
+    gameTiers: migrateTiers(data.gameTiers),
+    preferences: preferences(data.preferences),
+    dailyGoal: 5,
   };
 }
-
-export async function pushCloudSync(
-  progress: UserProgress,
-  profile: BrainProfile,
-  newRecord?: PlayRecord,
-  batchRecords?: PlayRecord[]
-): Promise<boolean> {
-  if (!progress.username) return false;
-  const categoryCpis: Record<string, number | null> = {};
-  for (const [k, v] of Object.entries(profile.categories)) {
-    categoryCpis[k] = v.cpi;
-  }
-
-  try {
-    const res = await fetch('/api/profile', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        username: progress.username,
-        displayName: progress.displayName ?? progress.username,
-        gameTiers: progress.gameTiers,
-        overallCpi: profile.overallCpi,
-        brainQuotient: profile.brainQuotient,
-        categoryCpis,
-        totalPlays: progress.records.length,
-        soundEnabled: progress.soundEnabled,
-        record: newRecord,
-        records: batchRecords,
-      }),
+export async function profileRequest(username: string, body: Record<string, unknown>) {
+  const res = await fetch('/api/profile', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    signal: AbortSignal.timeout(12000),
+    body: JSON.stringify({ username, ...body }),
+  });
+  if (!res.ok) throw new Error('Profile update could not be verified.');
+  return res.json();
+}
+export async function startSession(
+  username: string,
+  gameId: string,
+): Promise<{ seed: string; tier: number }> {
+  return profileRequest(username, { action: 'begin', gameId });
+}
+export async function importLocal(username: string, records: PlayRecord[]) {
+  for (let i = 0; i < records.length; i += 100)
+    await profileRequest(username, {
+      action: 'import',
+      records: records.slice(i, i + 100),
+      more: i + 100 < records.length,
     });
-    return res.ok;
-  } catch {
-    return false;
-  }
+}
+export function guestTraining(progress: UserProgress, day = utcDay()): UserProgress {
+  if (progress.username || progress.training?.day === day) return progress;
+  const ids = curate(computeFcrProfile(progress.records), progress.preferences, progress.training?.ids);
+  const next = { ...progress, training: { day, ids } };
+  saveProgress(next);
+  return next;
 }
 
 export async function resetCloudProfile(username: string): Promise<boolean> {

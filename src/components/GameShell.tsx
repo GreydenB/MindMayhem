@@ -8,9 +8,9 @@ import { Emblem } from './Emblem';
 import { GameTutorial } from './GameTutorial';
 import '../scenes.css';
 import '../games.css';
-import { cpiToBrainQuotient, tierScoreTarget } from '../engine/scoring';
+import { tierScoreTarget } from '../engine/scoring';
 import { sound } from '../engine/sound';
-import { hasSeenTutorial } from '../engine/storage';
+import { hasSeenTutorial, startSession } from '../engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord } from '../types/game';
 
 interface GameShellProps {
@@ -18,6 +18,7 @@ interface GameShellProps {
   game: GameMeta;
   Component: React.ComponentType<GameProps>;
   currentTier: number;
+  overallFcr: number | null;
   bestRecord: PlayRecord | null;
   soundEnabled: boolean;
   onToggleSound: () => void;
@@ -34,6 +35,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   game,
   Component,
   currentTier,
+  overallFcr,
   bestRecord,
   soundEnabled,
   onToggleSound,
@@ -61,9 +63,27 @@ export const GameShell: React.FC<GameShellProps> = ({
     onBack();
   };
 
-  const launchPlay = () => {
+  const [starting, setStarting] = useState(false);
+  const [sessionSeed, setSessionSeed] = useState<string>();
+  const launchPlay = async () => {
+    if (starting) return;
     sound.click();
-    setActiveRunTier(currentTier);
+    let tier = currentTier;
+    let seed: string | undefined;
+    if (player && !game.persistent) {
+      setStarting(true);
+      try {
+        const attempt = await startSession(player, game.id);
+        seed = attempt.seed;
+        tier = attempt.tier;
+      } catch {
+        // A disconnected player can still train. The result is personal only.
+      } finally {
+        setStarting(false);
+      }
+    }
+    setActiveRunTier(tier);
+    setSessionSeed(seed);
     setRunKey((k) => k + 1);
     setPhase('playing');
   };
@@ -75,7 +95,9 @@ export const GameShell: React.FC<GameShellProps> = ({
 
   const handleFinish = (output: GameSessionOutput) => {
     sound.complete();
-    const res = onRecordResult(game, output, activeRunTier);
+    const played = game.id === 'expedition' ? output.levelReached : activeRunTier;
+    setActiveRunTier(played);
+    const res = onRecordResult(game, output, played);
     setLastOutput(output);
     setLastRecord(res.record);
     setTierDelta(res.tierDelta);
@@ -83,7 +105,7 @@ export const GameShell: React.FC<GameShellProps> = ({
     setPhase('results');
   };
 
-  if (phase === 'tutorial') {
+  if (!starting && phase === 'tutorial') {
     return (
       <GameTutorial
         game={game}
@@ -102,165 +124,192 @@ export const GameShell: React.FC<GameShellProps> = ({
     <GameTheater
       game={game}
       phase={phase}
-      subtitle={<>{catMeta.name} <i /> Tier {displayTier}</>}
+      subtitle={
+        <>
+          {catMeta.name} <i />{' '}
+          {game.id === 'expedition' && phase === 'playing' ? 'Expedition journal' : 'Tier ' + displayTier}
+        </>
+      }
       backLabel="Games"
       onBack={leave}
       soundEnabled={soundEnabled}
       onToggleSound={onToggleSound}
     >
-        {phase === 'briefing' && (
-          <div className="field-guide">
-            <div className="briefing-art">
-              <Portal game={game.id} tier={currentTier} />
-              <div>
-                <div className="guide-category">
-                  {categoriesOf(game).map(id => CATEGORY_MAP[id].name).join(' · ')} · {game.durationLabel}
+      {starting && (
+        <div className="round-summary">
+          <div className="briefing-box" role="status">
+            Preparing {game.title}…
+          </div>
+        </div>
+      )}
+      {!starting && phase === 'briefing' && (
+        <div className="field-guide">
+          <div className="briefing-art">
+            <Portal game={game.id} tier={currentTier} />
+            <div>
+              <div className="guide-category">
+                {categoriesOf(game)
+                  .map((id) => CATEGORY_MAP[id].name)
+                  .join(' · ')}{' '}
+                · {game.durationLabel}
+              </div>
+              <h1>{game.title}</h1>
+              <p>{game.tagline}</p>
+            </div>
+          </div>
+          <div className="instructions">
+            <div className="guide-category">{game.cognitiveFocus}</div>
+            <h2>How to play</h2>
+            <ol className="briefing-steps">
+              {game.howToPlay.map((step, i) => (
+                <li key={i}>{step}</li>
+              ))}
+            </ol>
+
+            <div className="guide-controls">{game.controls}</div>
+            <div className="briefing-actions">
+              <button className="btn btn-primary begin" onClick={tutorialSeen ? launchPlay : openTutorial}>
+                <Play size={16} fill="currentColor" />{' '}
+                {!tutorialSeen
+                  ? 'Start Tutorial'
+                  : game.id === 'roll-call'
+                    ? 'Open today’s album'
+                    : game.id === 'expedition'
+                      ? 'Open expedition'
+                      : 'Start Tier ' + currentTier}
+              </button>
+              {tutorialSeen && (
+                <button type="button" className="btn btn-secondary replay-tutorial" onClick={openTutorial}>
+                  <BookOpen size={15} /> Replay Tutorial
+                </button>
+              )}
+            </div>
+            <small>
+              {game.id === 'expedition' ? (
+                'Reach Aster Vale and finish all seven days to unlock the next tier. A missed destination keeps your current tier.'
+              ) : (
+                <>
+                  Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to
+                  unlock Tier {currentTier + 1}.
+                </>
+              )}
+            </small>
+          </div>
+        </div>
+      )}
+
+      {phase === 'playing' && (
+        <Component
+          player={player}
+          key={runKey}
+          sessionSeed={sessionSeed}
+          initialTier={activeRunTier}
+          onFinish={handleFinish}
+          onExit={() => setPhase('briefing')}
+        />
+      )}
+
+      {!starting && phase === 'results' && lastOutput && lastRecord && (
+        <div className="round-summary">
+          <div className="briefing-box" style={{ textAlign: 'center' }}>
+            <div className="round-mark">
+              <Emblem name="leaderboard" />
+            </div>
+
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>Round Complete</h2>
+            <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>
+
+            {player && !lastRecord.proof && (
+              <p>Offline play · This result counts toward your personal record only.</p>
+            )}
+            {tierDelta !== 0 && (
+              <div
+                className={`feedback-banner ${tierDelta > 0 ? 'feedback-good' : 'feedback-info'}`}
+                style={{ marginBottom: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}
+              >
+                <ArrowUpRight size={15} />
+                {tierDelta > 0
+                  ? `Tier Up! Tier ${activeRunTier} → Tier ${newTier}`
+                  : `Adjusted to Tier ${newTier}`}
+              </div>
+            )}
+
+            <div className="stat-strip" style={{ marginBottom: 12 }}>
+              <div className="stat-box">
+                <div className="stat-box-label">Session FCR</div>
+                <div className="stat-box-val" style={{ color: '#fbbf24' }}>
+                  {lastRecord.fcr}
                 </div>
-                <h1>{game.title}</h1>
-                <p>{game.tagline}</p>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Overall FCR</div>
+                <div className="stat-box-val" style={{ color: '#93c5fd' }}>
+                  {overallFcr ?? '—'}
+                </div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Accuracy</div>
+                <div className="stat-box-val">{Math.round(lastOutput.accuracy * 100)}%</div>
               </div>
             </div>
-            <div className="instructions">
-              <div className="guide-category">{game.cognitiveFocus}</div>
-              <h2>How to play</h2>
-              <ol className="briefing-steps">
-                {game.howToPlay.map((step, i) => (
-                  <li key={i}>{step}</li>
+
+            <div className="stat-strip" style={{ marginBottom: 18 }}>
+              <div className="stat-box">
+                <div className="stat-box-label">Raw Score</div>
+                <div className="stat-box-val">{Math.round(lastOutput.score)}</div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">Tier</div>
+                <div className="stat-box-val">
+                  Tier {activeRunTier} → {newTier}
+                </div>
+              </div>
+              <div className="stat-box">
+                <div className="stat-box-label">
+                  {lastOutput.avgResponseMs ? 'Avg Pace' : 'Personal Best'}
+                </div>
+                <div className="stat-box-val">
+                  {lastOutput.avgResponseMs
+                    ? `${Math.round(lastOutput.avgResponseMs)} ms`
+                    : `${Math.max(lastRecord.fcr, bestRecord?.fcr ?? 0)}`}
+                </div>
+              </div>
+            </div>
+
+            {lastOutput.metrics && lastOutput.metrics.length > 0 && (
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'center',
+                  gap: 12,
+                  marginBottom: 18,
+                  fontSize: '0.82rem',
+                  color: '#cbd5e1',
+                }}
+              >
+                {lastOutput.metrics.map((m) => (
+                  <span key={m.label}>
+                    <span style={{ color: '#98a4b8' }}>{m.label}: </span>
+                    <strong>{m.value}</strong>
+                  </span>
                 ))}
-              </ol>
-
-              <div className="guide-controls">{game.controls}</div>
-              <div className="briefing-actions">
-                <button className="btn btn-primary begin" onClick={tutorialSeen ? launchPlay : openTutorial}>
-                  <Play size={16} fill="currentColor" />{' '}
-                  {!tutorialSeen
-                    ? 'Start Tutorial'
-                    : game.id === 'roll-call'
-                      ? 'Open today’s album'
-                      : game.id === 'expedition' ? 'Open expedition' : 'Start Tier ' + currentTier}
-                </button>
-                {tutorialSeen && (
-                  <button type="button" className="btn btn-secondary replay-tutorial" onClick={openTutorial}>
-                    <BookOpen size={15} /> Replay Tutorial
-                  </button>
-                )}
               </div>
-              <small>
-                Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to
-                unlock Tier {currentTier + 1}.
-              </small>
+            )}
+
+            <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
+              {!game.persistent && (
+                <button className="btn btn-primary" onClick={launchPlay}>
+                  <RotateCcw size={15} /> Play Tier {newTier}
+                </button>
+              )}
+              <button className="btn btn-secondary" onClick={leave}>
+                Back to Games
+              </button>
             </div>
           </div>
-        )}
-
-        {phase === 'playing' && (
-          <Component
-            player={player}
-            key={runKey}
-            initialTier={activeRunTier}
-            onFinish={handleFinish}
-            onExit={() => setPhase('briefing')}
-          />
-        )}
-
-        {phase === 'results' && lastOutput && lastRecord && (
-          <div className="round-summary">
-            <div className="briefing-box" style={{ textAlign: 'center' }}>
-              <div className="round-mark">
-                <Emblem name="leaderboard" />
-              </div>
-
-              <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>Round Complete</h2>
-              <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>
-
-              {tierDelta !== 0 && (
-                <div
-                  className={`feedback-banner ${tierDelta > 0 ? 'feedback-good' : 'feedback-info'}`}
-                  style={{ marginBottom: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}
-                >
-                  <ArrowUpRight size={15} />
-                  {tierDelta > 0
-                    ? `Tier Up! Tier ${activeRunTier} → Tier ${newTier}`
-                    : `Adjusted to Tier ${newTier}`}
-                </div>
-              )}
-
-              <div className="stat-strip" style={{ marginBottom: 12 }}>
-                <div className="stat-box">
-                  <div className="stat-box-label">Game CPI</div>
-                  <div className="stat-box-val" style={{ color: '#fbbf24' }}>
-                    {lastRecord.cpi}
-                  </div>
-                </div>
-                <div className="stat-box">
-                  <div className="stat-box-label">Game BQ</div>
-                  <div className="stat-box-val" style={{ color: '#93c5fd' }}>
-                    {cpiToBrainQuotient(lastRecord.cpi)}
-                  </div>
-                </div>
-                <div className="stat-box">
-                  <div className="stat-box-label">Accuracy</div>
-                  <div className="stat-box-val">{Math.round(lastOutput.accuracy * 100)}%</div>
-                </div>
-              </div>
-
-              <div className="stat-strip" style={{ marginBottom: 18 }}>
-                <div className="stat-box">
-                  <div className="stat-box-label">Raw Score</div>
-                  <div className="stat-box-val">{Math.round(lastOutput.score)}</div>
-                </div>
-                <div className="stat-box">
-                  <div className="stat-box-label">Tier</div>
-                  <div className="stat-box-val">
-                    Tier {activeRunTier} → {newTier}
-                  </div>
-                </div>
-                <div className="stat-box">
-                  <div className="stat-box-label">
-                    {lastOutput.avgResponseMs ? 'Avg Pace' : 'Personal Best'}
-                  </div>
-                  <div className="stat-box-val">
-                    {lastOutput.avgResponseMs
-                      ? `${Math.round(lastOutput.avgResponseMs)} ms`
-                      : `${Math.max(lastRecord.cpi, bestRecord?.cpi ?? 0)}`}
-                  </div>
-                </div>
-              </div>
-
-              {lastOutput.metrics && lastOutput.metrics.length > 0 && (
-                <div
-                  style={{
-                    display: 'flex',
-                    flexWrap: 'wrap',
-                    justifyContent: 'center',
-                    gap: 12,
-                    marginBottom: 18,
-                    fontSize: '0.82rem',
-                    color: '#cbd5e1',
-                  }}
-                >
-                  {lastOutput.metrics.map((m) => (
-                    <span key={m.label}>
-                      <span style={{ color: '#98a4b8' }}>{m.label}: </span>
-                      <strong>{m.value}</strong>
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-                {!game.persistent && (
-                  <button className="btn btn-primary" onClick={launchPlay}>
-                    <RotateCcw size={15} /> Play Tier {newTier}
-                  </button>
-                )}
-                <button className="btn btn-secondary" onClick={leave}>
-                  Back to Games
-                </button>
-              </div>
-            </div>
-          </div>
-        )}
+        </div>
+      )}
     </GameTheater>
   );
 };

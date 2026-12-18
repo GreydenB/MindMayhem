@@ -1,5 +1,14 @@
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
-import { complete, dawn, dayMs, depart, move, type Journal } from '../src/play/journal.js';
+import {
+  complete,
+  dawn,
+  dayMs,
+  depart,
+  move,
+  routeFor,
+  unlockedTier,
+  type Journal,
+} from '../src/play/journal.js';
 
 export async function POST(request: Request) {
   try {
@@ -23,9 +32,10 @@ export async function POST(request: Request) {
     let awarded = false;
     if (action !== 'read') {
       if (rev !== (current?.rev ?? 0)) return new Response(null, { status: 409 });
-      if (action === 'start' && canStart) next = depart(today, rev + 1);
+      if (action === 'start' && canStart) next = depart(today, rev + 1, unlockedTier(current));
       else if (current && complete(current) && !current.claimed && action === 'claim') {
-        next = { ...current, claimed: true, rev: rev + 1 };
+        const nextTier = (current.tier ?? 1) + Number(current.distance === routeFor(current).goal);
+        next = { ...current, claimed: true, nextTier, rev: rev + 1 };
         awarded = true;
       } else if (current) next = move(current, action);
       if (current === next) return new Response(null, { status: 409 });
@@ -38,6 +48,7 @@ export async function POST(request: Request) {
     }
     return Response.json({
       journal: next,
+      tier: unlockedTier(next),
       today,
       resetIn: (today + 1) * dayMs - now,
       awarded,

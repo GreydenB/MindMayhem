@@ -27,6 +27,7 @@ import {
   move,
   options,
   practiceJournal,
+  position,
   resources,
   routeFor,
   territory,
@@ -43,6 +44,7 @@ type Page = {
   awarded?: boolean;
   resetIn?: number;
   today: number;
+  tier?: number;
 };
 function owner(player?: string) {
   if (player) return { username: player };
@@ -139,8 +141,8 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
           (page ? (
             <>
               <p>
-                Depart today for seven UTC days. Everyone leaving today follows the same river and weather. A
-                new journal opens only after this journey ends.
+                Tier {page.tier} · Depart for seven UTC days. Crews at your tier leaving today share the same
+                route and weather. A new journal opens only after this journey ends.
               </p>
               <small>{player ? 'Saved to ' + player : 'Guest journal · Return in this browser'}</small>
               <button className="commit" disabled={busy} onClick={() => apply('start')}>
@@ -153,23 +155,26 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
       </div>
     );
 
-  const { days, goal, legSize } = routeFor(s);
-  const w = climate(s),
-    leg = Math.floor(s.distance / legSize);
+  const { days, goal, markers, ridges } = routeFor(s);
+  const w = climate(s);
+  const { leg, rough, progress } = position(s);
   const choices = options(s),
     op = choices.find((o) => o.id === pick && !o.disabled);
   const opportunity = choices.at(-1)!;
   const result = expeditionScore(s, initialTier);
   return (
     <div className="strategy-game expedition">
+      {!s.practice && <strong className="expedition-tier">Expedition · Tier {s.tier ?? 1}</strong>}
       <header>
-        <span>Day {s.day}/{days}</span>
+        <span>
+          Day {s.day}/{days}
+        </span>
         <b>{territory[leg]}</b>
         <span>
           {s.distance}/{goal} leagues
         </span>
       </header>
-      <Atlas progress={s.distance / goal} camps={s.camps} sail={s.canoe} />
+      <Atlas progress={progress} camps={s.camps} sail={s.canoe} />
       <div className="supplies">
         {resources.map((key, i) => {
           const Icon = gauges[i];
@@ -189,6 +194,15 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
             <strong>
               {result.score} points · {result.summary}
             </strong>
+            {!s.practice && (
+              <p>
+                {s.claimed
+                  ? 'Next expedition · Tier ' + page?.tier
+                  : s.distance === goal
+                    ? 'Next expedition · Tier ' + ((s.tier ?? 1) + 1)
+                    : 'You stay at Tier ' + (s.tier ?? 1)}
+              </p>
+            )}
             <p>
               {s.distance * 25} for travel · {s.distance === goal ? 400 : 0} for Aster Vale ·{' '}
               {s.discoveries.length * 55} for discoveries · {result.metrics![2].value} for condition and
@@ -210,7 +224,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
       ) : (
         <>
           <p className="climate">
-            <b>{weather[w]}</b> · {conditions[w]} {leg === 2 || leg === 4 ? 'Rocky ridge.' : 'River route.'}
+            <b>{weather[w]}</b> · {conditions[w]} {rough ? 'Rocky ridge.' : 'River route.'}
             {s.day < days && (
               <small>
                 {' '}
@@ -311,9 +325,16 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
             opportunity. It also costs one action.
           </p>
           <p>
-            Ridges start at {2 * legSize} and {4 * legSize} leagues. Each dawn costs one food and restores one energy plus two per
-            camp. Going hungry costs two morale.
+            Ridges start at {ridges.map((i) => markers[i]).join(', ')} leagues. Each dawn costs one food and
+            restores one energy plus two per camp. Going hungry costs two morale.
           </p>
+          <ol className="travel-plan">
+            {markers.slice(0, -1).map((start, i) => (
+              <li key={start} aria-current={leg === i ? 'step' : undefined}>
+                {territory[i]} · {start}–{markers[i + 1]} · {ridges.includes(i) ? 'Ridge' : 'River'}
+              </li>
+            ))}
+          </ol>
           {[...s.log].reverse().map((item, i) => (
             <p key={i}>{item}</p>
           ))}

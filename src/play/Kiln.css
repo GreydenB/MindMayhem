@@ -1,0 +1,225 @@
+.strategy-game.pottery {
+  --panel: #713c4a;
+  --ink: #2e1b32;
+  --glow: #ffd08a;
+  width: min(100%, 790px);
+  gap: 10px;
+}
+.kiln-studio {
+  display: grid;
+  grid-template-columns: 42% 1fr;
+  overflow: hidden;
+  border-radius: 13px;
+  background: #421e2d;
+  border: 1px solid #ffd19555;
+}
+.wheel {
+  display: grid;
+  position: relative;
+  isolation: isolate;
+  place-items: center;
+  min-height: 145px;
+  background: #8c4741;
+}
+.wheel > svg {
+  position: absolute;
+  width: 100%;
+  height: 100%;
+}
+.wheel .vessel {
+  width: 96%;
+  height: 90%;
+  bottom: 8%;
+  filter: drop-shadow(0 4px 5px #28082570);
+}
+.kiln-ledger {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  padding: 12px 16px;
+  text-align: left;
+}
+.kiln-ledger > strong {
+  font: 550 1.45em var(--display);
+  color: var(--gold);
+}
+.firing {
+  display: grid;
+  gap: 2px;
+}
+.firing span,
+.kiln-next {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+}
+.firing span {
+  color: #ffd6a5;
+}
+.firing b {
+  margin-left: auto;
+  color: #fff6df;
+}
+.firing small {
+  color: #ebcfcc;
+}
+.firing progress {
+  width: 100%;
+  height: 7px;
+  accent-color: #f8ba63;
+}
+.kiln-next {
+  background: #26192d7d;
+  border-radius: 10px;
+  text-align: left;
+  padding: 6px 6px 6px 12px;
+  font-size: 0.93em;
+  gap: 12px;
+  justify-content: space-between;
+}
+.kiln-next b {
+  color: var(--gold);
+  margin-right: 7px;
+}
+.kiln-next .wait {
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.orders {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+.orders button {
+  display: grid;
+  grid-template-columns: 30% 1fr auto;
+  gap: 6px;
+  padding: 5px 12px 5px 6px;
+  border-radius: 12px;
+  text-align: left;
+  line-height: 1.25;
+}
+.orders button:not(:disabled) {
+  background: linear-gradient(110deg, #c75d392b, #ffc26c21);
+  border-color: #ffd691b8;
+}
+.orders button[data-state='Upcoming'] {
+  opacity: 1;
+  border-style: dashed;
+  background: #200e2829;
+}
+.orders button[data-state='Firing'] {
+  opacity: 1;
+  border-color: #fbab57;
+}
+.orders .vessel {
+  width: 100%;
+  height: clamp(68px, 9vw, 90px);
+  filter: drop-shadow(0 4px 4px #1b0c1f66);
+}
+.orders span {
+  display: grid;
+  gap: 3px;
+}
+.orders span:last-child {
+  text-align: center;
+  color: var(--gold);
+}
+.orders button small {
+  font: 450 0.84em var(--font-sans);
+  color: #f5dcd4;
+}
+.orders button em {
+  font-style: normal;
+  color: #ffcd8d;
+  font-size: 0.83em;
+}
+.orders button strong {
+  padding: 5px 9px;
+  background: #ffd392;
+  border-radius: 7px;
+  color: #49202c;
+  font-size: 0.86em;
+}
+.wares {
+  flex-wrap: wrap;
+  justify-content: center !important;
+}
+.wares svg {
+  width: 15%;
+  max-width: 95px;
+}
+@media (max-width: 650px) {
+  .orders {
+    grid-template-columns: 1fr;
+    gap: 6px;
+  }
+  .orders button {
+    grid-template-columns: 24% 1fr auto;
+  }
+  .orders .vessel {
+    height: 62px;
+  }
+  .orders span {
+    gap: 2px;
+  }
+  .orders button[data-state='Closed'],
+  .orders button[data-state='Collected'] {
+    order: 2;
+  }
+  .kiln-ledger {
+    font-size: 0.92em;
+    padding: 8px;
+    gap: 7px;
+  }
+  .kiln-ledger > strong {
+    font-size: 1.2em;
+  }
+  .firing span {
+    gap: 3px;
+  }
+  .kiln-next {
+    font-size: 0.89em;
+    position: sticky;
+    top: 4px;
+    z-index: 2;
+    background: #361d30;
+  }
+  .wheel {
+    min-height: 118px;
+  }
+}
+.demo-board .kiln-studio {
+  height: 114px;
+}
+.demo-board .wheel {
+  min-height: 0;
+}
+.demo-board .orders {
+  grid-template-columns: 1fr;
+}
+.demo-board .orders button {
+  grid-template-columns: 62px 1fr auto;
+  order: initial;
+  padding: 2px 8px;
+}
+.demo-board .orders .vessel {
+  height: 57px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .kiln-flames {
+    transform-origin: bottom;
+    transform-box: fill-box;
+    animation: fireglow 1.3s infinite alternate;
+    filter: drop-shadow(0 0 9px #ff8237);
+  }
+  .wheel .vessel {
+    animation: kiln-appear 0.26s ease-out;
+  }
+}
+@keyframes kiln-appear {
+  from {
+    translate: 0 -6px;
+    opacity: 0.68;
+  }
+}

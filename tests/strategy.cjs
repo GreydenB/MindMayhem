@@ -1,12 +1,13 @@
 const assert = require('node:assert/strict');
 const { range, random, Run } = require('../src/play/engine.ts');
 const { GAME_MAP, GAMES, categoriesOf, CATEGORIES } = require('../src/engine/categories.ts');
-const { computeBrainProfile } = require('../src/engine/scoring.ts');
+const { computeFcrProfile } = require('../src/engine/scoring.ts');
 const { registry } = require('../src/play/registry.ts');
 const { manifest } = require('../src/play/daily.ts');
 const { schedule, ordersFor } = require('../src/play/rules/Kiln.ts');
 const { spend, strategies, forecast, revised } = require('../src/play/rules/Stormwatch.ts');
-const { continuation, guides } = require('../src/play/rules/Wildframe.ts');
+const { continuation, guides, habitats, species } = require('../src/play/rules/Wildframe.ts');
+const { compose, subject } = require('../src/play/art/wild/photo.ts');
 const { depart, move, dawn, complete, dayMs, expeditionScore, options } = require('../src/play/journal.ts');
 const close = (a, b) => assert(Math.abs(a - b) < 1e-7, a + ' vs ' + b);
 const act = (r, input) => r.action(r.now + 100, String(input));
@@ -15,18 +16,21 @@ assert.equal(CATEGORIES.length, 6);
 assert.equal(new Set(GAMES.map((g) => g.id)).size, GAMES.length);
 for (const [id, primary, secondary] of [
   ['pirates-journey', 'reasoning', 'strategy'],
+  ['checkmate', 'reasoning', 'strategy'],
   ['pack-and-fold', 'speed', 'reasoning'],
   ['shadow-trail', 'memory', 'speed'],
 ]) {
   assert.deepEqual(categoriesOf(GAME_MAP[id]), [primary, secondary]);
-  const profile = computeBrainProfile([{ category: primary, gameId: id, cpi: 1000, timestamp: Date.now() }]);
+  const profile = computeFcrProfile([
+    { category: primary, id, gameId: id, rawScore: 1000, accuracy: 1, tierPlayed: 1, timestamp: Date.now() },
+  ]);
   assert.equal(profile.categories[primary].gamesPlayed, 1);
-  assert.equal(profile.categories[secondary].gamesPlayed, 0);
+  assert.equal(profile.categories[secondary].gamesPlayed, 1);
   assert.equal(profile.totalPlays, 1);
 }
 const pool = new Set(range(300).flatMap((i) => manifest('pool' + i).slots.map((s) => s.category)));
 assert.equal(pool.size, 6);
-console.log('Strategy discovery and primary-only progress OK');
+console.log('Strategy discovery and shared category progress OK');
 
 function inlay(r, extra, delay) {
   while (!r.result) {
@@ -182,6 +186,46 @@ assert.equal(last.state.album[0].quality, last.state.shots.at(-1));
 assert.equal(last.state.index, last.state.shots.length - 1);
 console.log('Wildframe optimal policy, undisclosed shots and forced capture OK');
 
+// The art is a function of the saved opportunity, independent of scoring
+// and of how often the viewfinder or scrapbook is mounted.
+const roster = [
+  ['Tropical forest', 'Toucan', 'Jaguar', 'Sloth'],
+  ['Savannah', 'Giraffe', 'Elephant', 'Zebra'],
+  ['Woodland', 'Red Fox', 'Deer', 'Brown Bear'],
+  ['Wetlands', 'Flamingo', 'Heron', 'Alligator'],
+  ['Arctic', 'Arctic Hare', 'Arctic Fox', 'Polar Bear'],
+];
+for (const [place, [habitat, ...animals]] of roster.entries()) {
+  assert.equal(habitats[place], habitat);
+  const sightings = new Set();
+  for (const index of range(3)) {
+    const shot = { seed: 'field notes', place, index, quality: 80 };
+    sightings.add(species[subject(shot)]);
+    const scene = compose(shot);
+    assert.equal(scene.length % 27, 0);
+    assert(scene.every(Number.isFinite));
+    assert(
+      scene.some((v, i) => i % 9 === 3 && Math.abs(v) > 0.001),
+      'animated pose',
+    );
+    assert(
+      scene.some((v, i) => i % 9 === 5 && Math.abs(v) > 0.0001),
+      'motion in depth',
+    );
+    if (index === 0) {
+      assert.deepEqual(scene, compose({ ...shot }));
+      const later = {
+        ...shot,
+        index: [3, 4, 5].find((index) => subject({ ...shot, index }) === subject(shot)),
+      };
+      assert.notEqual(later.index, undefined);
+      assert(!Buffer.from(scene.buffer).equals(Buffer.from(compose(later).buffer)));
+    }
+  }
+  assert.deepEqual(sightings, new Set(animals));
+}
+console.log('Wildframe 15 articulated models, habitat distribution and repeatable compositions OK');
+
 for (let start = 1; start <= 100; start++) {
   let s = depart(start);
   const offer = move(s, 'opportunity');
@@ -213,12 +257,89 @@ for (let start = 1; start <= 100; start++) {
 }
 console.log('Expedition completed in 100 seeded campaigns OK');
 
+// This itinerary works even with no beneficial weather or encounters.
+// Use the production reducer on the full range of weather costs. Days 1 & 2
+// don't travel so weather can only add food or wood on those days.
+const { routeFor, position, unlockedTier } = require('../src/play/journal.ts');
+const { evaluateNextTier } = require('../src/engine/scoring.ts');
+const itinerary = [
+  ['canoe', 'materials', 'camp'],
+  ['materials', 'boots', 'food'],
+  ['explore', 'explore', 'rest'],
+  ['food', 'explore', 'explore'],
+  ['rest', 'explore', 'explore'],
+  ['food', 'explore', 'explore'],
+  ['rest', 'explore', 'explore'],
+];
+function plannedTravel(s) {
+  for (const [day, actions] of itinerary.entries()) {
+    s = dawn(s, s.start + day);
+    for (const id of actions) {
+      const before = s.actions;
+      s = move(s, s.distance === s.route.goal ? 'rest' : id);
+      assert.equal(s.actions, before - 1, id + ' on day ' + s.day);
+    }
+  }
+  assert(complete(s));
+  assert.equal(position(s).progress, 1);
+  return s;
+}
+for (const tier of [...range(13).map((i) => i + 1), 30, 500]) {
+  for (let seed = 0; seed < 24; seed++) {
+    const s = depart(seed, 1, tier);
+    assert.deepEqual(s, depart(seed, 1, tier));
+    assert.notEqual(s.seed, depart(seed, 1, tier + 1).seed);
+    assert.equal(s.tier, tier);
+    plannedTravel(s);
+  }
+}
+for (let i = 0; i < 3 ** 5; i++) {
+  const s = depart(i, 1, 12);
+  s.route.forecast = [0, 0, ...range(5).map((d) => Math.floor(i / 3 ** d) % 3)];
+  plannedTravel(s);
+}
+const oldTrip = depart(20);
+delete oldTrip.tier;
+delete oldTrip.route;
+oldTrip.seed = 'Glasswater · 1970-01-21';
+assert.equal(unlockedTier(oldTrip), 1);
+assert.equal(routeFor(oldTrip).goal, 20);
+assert.equal(dawn(oldTrip, 21).seed, oldTrip.seed);
+assert.equal(
+  evaluateNextTier(4, { expeditionTier: 4, accuracy: 0, score: 0 }, GAME_MAP.expedition).nextTier,
+  4,
+);
+assert.equal(
+  evaluateNextTier(4, { expeditionTier: 4, accuracy: 1, score: 9999 }, GAME_MAP.expedition).nextTier,
+  4,
+);
+assert.equal(
+  evaluateNextTier(4, { expeditionTier: 5, accuracy: 0, score: 0 }, GAME_MAP.expedition).nextTier,
+  5,
+);
+console.log('Expedition tier routes, legacy journal and 243 weather combinations OK');
+
 exports.testCampaign = async (post, setClock) => {
   const api = require('../api/expedition.ts');
+  const profile = require('../api/profile.ts');
+  const sql = require('../api/_db.ts').getSql();
+  const savedTier = async () => {
+    const result = await profile.GET(new Request('http://localhost/api/profile?username=alice'));
+    assert.equal(result.status, 200);
+    return (await result.json()).gameTiers.expedition;
+  };
   const begin = Date.UTC(2027, 0, 1, 12);
   setClock(begin);
   const send = (action, rev, username = 'alice') => post({ action, rev, username }, api);
   const get = async (action = 'read', rev, user) => (await send(action, rev, user)).json();
+  assert.equal(await savedTier(), 1);
+  const legacy = move(
+    { ...oldTrip, start: Math.floor(begin / dayMs), seed: 'Glasswater · 2027-01-01' },
+    'explore',
+  );
+  await sql`INSERT INTO mm_expeditions(owner,state) VALUES('player/legacy',${JSON.stringify(legacy)}::jsonb)`;
+  assert.deepEqual((await get('read', undefined, 'legacy')).journal, legacy);
+  assert.deepEqual((await get('camp', legacy.rev, 'legacy')).journal, move(legacy, 'camp'));
   assert.equal((await get()).journal, null);
   let { journal } = await get('start', 0);
   const bob = await get('start', 0, 'bob');
@@ -245,7 +366,34 @@ exports.testCampaign = async (post, setClock) => {
   const receipt = await get('claim', journal.rev);
   assert(receipt.awarded);
   assert.equal((await send('claim', receipt.journal.rev)).status, 409);
-  assert.equal((await get('start', receipt.journal.rev)).journal.day, 1);
+  assert.equal(receipt.tier, 1);
+  const second = await get('start', receipt.journal.rev);
+  assert.equal(second.journal.day, 1);
+  assert.equal(second.tier, 1);
+  let trip = second.journal;
+  for (const [day, actions] of itinerary.entries()) {
+    setClock(begin + (day + 7) * dayMs);
+    trip = (await get()).journal;
+    for (const action of actions)
+      trip = (await get(trip.distance === 20 ? 'rest' : action, trip.rev)).journal;
+  }
+  assert.equal(trip.distance, 20);
+  const claims = await Promise.all([send('claim', trip.rev), send('claim', trip.rev)]);
+  assert.deepEqual(claims.map((r) => r.status).sort(), [200, 409]);
+  const won = await get();
+  assert.equal(won.tier, 2);
+  assert.equal(await savedTier(), 2);
+  await sql`UPDATE mm_profiles SET game_tiers='{"expedition":99}'::jsonb WHERE username='alice'`;
+  assert.equal(await savedTier(), 2);
+  assert.equal((await send('claim', won.journal.rev)).status, 409);
+  setClock(begin + 14 * dayMs);
+  const promoted = await get('start', won.journal.rev);
+  assert.equal(promoted.journal.tier, 2);
+  assert(promoted.journal.route.goal > 20);
+  setClock(begin + 21 * dayMs);
+  const failed = await get();
+  assert.equal((await get('claim', failed.journal.rev)).tier, 2);
+  assert.equal(await savedTier(), 2);
   console.log('Expedition PostgreSQL persistence, two devices, rollover and final claim OK');
 };
 

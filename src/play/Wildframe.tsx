@@ -1,7 +1,9 @@
-import { Camera, ChevronRight } from 'lucide-react';
+import { useRef, useState } from 'react';
+import { Camera, ChevronRight, Maximize2, X } from 'lucide-react';
 import type { GameProps } from '../types/game';
 import { usePlay } from './Arena';
-import { LandscapeShot } from './art/Wildlife';
+import { lens, subject } from './art/wild/photo';
+import { LandscapeShot, type Negatives } from './art/Wildlife';
 import { habitats, rules, species } from './rules/Wildframe';
 import './strategy.css';
 
@@ -9,6 +11,10 @@ export function Wildframe(props: GameProps) {
   const { run, s, send } = usePlay(props, rules, { c: 'capture', p: 'pass' });
   const { guide, shots, index, place } = s;
   const review = s.phase === 'review';
+  const [negatives] = useState<Negatives>(() => new Map());
+  const [selected, select] = useState(0);
+  const viewer = useRef<HTMLDialogElement>(null);
+  const shot = { seed: run.seed, place, index, quality: shots[index] };
   if (s.phase === 'album')
     return (
       <div className="strategy-game scrapbook">
@@ -19,10 +25,20 @@ export function Wildframe(props: GameProps) {
         <div className="prints">
           {s.album.map((photo, i) => (
             <figure key={photo.place}>
-              <LandscapeShot {...photo} />
+              <button
+                className="print-preview"
+                aria-label={'Enlarge ' + species[subject({ ...photo, seed: run.seed })]}
+                onClick={() => {
+                  select(i);
+                  viewer.current?.showModal();
+                }}
+              >
+                <LandscapeShot shot={{ ...photo, seed: run.seed }} still negatives={negatives} />
+                <Maximize2 size={14} />
+              </button>
               <figcaption>
                 <b>
-                  {i + 1} · {species[photo.place]}
+                  {i + 1} · {species[subject({ ...photo, seed: run.seed })]}
                 </b>
                 <span>{habitats[photo.place]}</span>
                 <small>
@@ -32,6 +48,28 @@ export function Wildframe(props: GameProps) {
             </figure>
           ))}
         </div>
+        <dialog
+          ref={viewer}
+          className="wild-print"
+          aria-label="Enlarged print"
+          onClick={() => viewer.current?.close()}
+        >
+          <LandscapeShot
+            key={selected}
+            shot={{ ...s.album[selected], seed: run.seed }}
+            still
+            negatives={negatives}
+          />
+          <footer>
+            <b>
+              {species[subject({ ...s.album[selected], seed: run.seed })]} ·{' '}
+              {habitats[s.album[selected].place]}
+            </b>
+            <button aria-label="Close photograph">
+              <X size={21} />
+            </button>
+          </footer>
+        </dialog>
         <button className="commit" onClick={() => send('finish')}>
           View results · {run.points} points
         </button>
@@ -44,10 +82,14 @@ export function Wildframe(props: GameProps) {
         <b>{habitats[place]}</b>
         <span>{shots.length - index - 1} left</span>
       </header>
-      <div className={'viewfinder' + (review ? ' exposed' : '')} key={index + '-' + run.round}>
-        <LandscapeShot place={place} index={index} quality={shots[index]} />
+      <div
+        className={'viewfinder' + (review ? ' exposed' : '')}
+        data-facing={lens(shot).flip === 1 ? 'right' : 'left'}
+        key={index + '-' + run.round}
+      >
+        <LandscapeShot shot={shot} still={review || !!props.demo} negatives={negatives} />
         <span>
-          {species[place]} · {index + 1}/{shots.length}
+          {species[subject(shot)]} · {index + 1}/{shots.length}
         </span>
         <strong className="photo-quality">
           <small>Quality</small>

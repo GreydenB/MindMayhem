@@ -3,22 +3,32 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
 import { GAMES, GAME_MAP } from './engine/categories';
-import { computeBrainProfile, computeGameCpi, evaluateNextTier } from './engine/scoring';
+import { computeFcrProfile, sessionFcr, evaluateNextTier, DAY, utcDay } from './engine/scoring';
 import { sound } from './engine/sound';
 import {
   appendRecord,
   clearProgress,
   fetchCloudProfile,
+  MissingProfile,
   fetchLeaderboard,
   getActiveUsername,
   loadProgress,
   normalizeUsernameLocal,
-  pushCloudSync,
+  profileRequest,
+  guestTraining,
+  importLocal,
   resetCloudProfile,
   saveProgress,
   setActiveUsername,
 } from './engine/storage';
-import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from './types/game';
+import {
+  CognitiveCategory,
+  GameMeta,
+  GameProps,
+  GameSessionOutput,
+  PlayRecord,
+  UserProgress,
+} from './types/game';
 
 // Logic (6)
 import { Waterworks } from './play/Waterworks';
@@ -113,17 +123,9 @@ function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
   return Array.from(map.values()).sort((x, y) => x.timestamp - y.timestamp);
 }
 
-function mergeTiers(a: Record<string, number>, b: Record<string, number>): Record<string, number> {
-  const out: Record<string, number> = { ...a };
-  for (const [k, v] of Object.entries(b)) {
-    out[k] = Math.max(out[k] ?? 1, v);
-  }
-  return out;
-}
-
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(() => {
-    const loaded = loadProgress();
+    const loaded = guestTraining(loadProgress());
     sound.enabled = loaded.soundEnabled;
     return loaded;
   });
@@ -138,142 +140,199 @@ export default function App() {
   );
   const [syncError, setSyncError] = useState<string | null>(null);
 
-  const profile = useMemo(() => computeBrainProfile(progress.records), [progress.records]);
-
-  // Hydrate active cloud username on initial load
+  const [day, setDay] = useState(utcDay);
+  const profile = useMemo(() => computeFcrProfile(progress.records), [progress.records, day]);
+  const latest = React.useRef(progress);
+  latest.current = progress;
+  function commit(next: UserProgress) {
+    latest.current = next;
+    sound.enabled = next.soundEnabled;
+    saveProgress(next);
+    setProgress(next);
+  }
   useEffect(() => {
-    const active = progress.username;
+    const check = () => setDay(utcDay());
+    const timer = setTimeout(check, Math.max(50, (day + 1) * DAY - Date.now() + 50));
+    document.addEventListener('visibilitychange', check);
+    window.addEventListener('focus', check);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener('visibilitychange', check);
+      window.removeEventListener('focus', check);
+    };
+  }, [day]);
+  const [retry, refresh] = React.useReducer((n) => n + 1, 0);
+  useEffect(() => {
+    window.addEventListener('online', refresh);
+    return () => window.removeEventListener('online', refresh);
+  }, []);
+  useEffect(() => {
+    const local = latest.current;
+    const active = local.username;
     if (!active) {
+      commit(guestTraining(loadProgress(null), day));
       setSyncStatus('local');
       return;
     }
     let cancelled = false;
     setSyncStatus('syncing');
-    fetchCloudProfile(active)
-      .then((cloud) => {
-        if (cancelled) return;
-        const mergedRecords = mergeRecords(cloud.records, progress.records);
-        const mergedTiers = mergeTiers(cloud.gameTiers, progress.gameTiers);
-        const next: UserProgress = {
-          ...progress,
-          username: cloud.username,
-          displayName: cloud.displayName,
-          records: mergedRecords,
-          gameTiers: mergedTiers,
-        };
-        saveProgress(next);
-        setProgress(next);
-        setSyncStatus('synced');
-        setSyncError(null);
-      })
-      .catch(() => {
-        if (cancelled) return;
-        setSyncStatus('offline');
+    async function hydrate(user: string) {
+      let cloud = await fetchCloudProfile(user, 'restore');
+      if (cancelled) return;
+      const known = new Set(cloud.records.map((r) => r.id));
+      const pending = local.records.filter((r) => !r.synced && !known.has(r.id));
+      const personal = pending.filter((r) => !r.proof);
+      if (personal.length) await importLocal(user, personal);
+      for (const record of pending.filter((r) => r.proof)) {
+        await profileRequest(user, { record });
+      }
+      if (local.preferencesPending)
+        await profileRequest(user, { action: 'preferences', preferences: local.preferences });
+      if (pending.length || local.preferencesPending) cloud = await fetchCloudProfile(user);
+      if (cancelled) return;
+      const current = latest.current;
+      if (current.username !== user) return;
+      const cached = new Set(local.records.filter((r) => r.synced).map((r) => r.id));
+      const newPlays = current.records.filter((r) => !cached.has(r.id));
+      commit({
+        ...cloud,
+        records: mergeRecords(newPlays, cloud.records),
+        preferences: current.preferences !== local.preferences ? current.preferences : cloud.preferences,
+        soundEnabled: current.soundEnabled !== local.soundEnabled ? current.soundEnabled : cloud.soundEnabled,
       });
+      setSyncStatus('synced');
+      setSyncError(null);
+    }
+    void hydrate(active).catch((error) => {
+      if (cancelled) return;
+      if (error instanceof MissingProfile) {
+        setActiveUsername(null);
+        commit(guestTraining(loadProgress(null)));
+        setSyncStatus('local');
+      } else setSyncStatus('offline');
+    });
     return () => {
       cancelled = true;
     };
-    // Only run on mount
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [day, progress.username, retry]);
 
-  const handleSignInUsername = async (rawUsername: string) => {
-    const norm = normalizeUsernameLocal(rawUsername);
-    if (!norm) {
-      throw new Error('Username must be 2-24 chars (letters, numbers, _ or -).');
-    }
+  const handleSignInUsername = async (raw: string) => {
+    const norm = normalizeUsernameLocal(raw);
+    if (!norm) throw new Error('Username must be 2–24 characters using letters, numbers, _ or -.');
     setSyncStatus('syncing');
     setSyncError(null);
-
-    const cloud = await fetchCloudProfile(rawUsername);
-    const guestProgress = progress.username === null ? progress : loadProgress(norm);
-
-    // If claiming a brand new cloud profile from guest mode, carry guest plays into it
-    const shouldCarryGuest = progress.username === null && cloud.isNew && guestProgress.records.length > 0;
-    const mergedRecords = shouldCarryGuest
-      ? mergeRecords(cloud.records, guestProgress.records)
-      : mergeRecords(cloud.records, loadProgress(norm).records);
-    const mergedTiers = shouldCarryGuest
-      ? mergeTiers(cloud.gameTiers, guestProgress.gameTiers)
-      : mergeTiers(cloud.gameTiers, loadProgress(norm).gameTiers);
-
-    const next: UserProgress = {
-      username: cloud.username,
-      displayName: cloud.displayName,
-      records: mergedRecords,
-      gameTiers: mergedTiers,
-      soundEnabled: progress.soundEnabled,
-      dailyGoal: progress.dailyGoal,
-    };
-
-    setActiveUsername(cloud.username);
-    saveProgress(next);
-    setProgress(next);
-
-    if (shouldCarryGuest) {
-      const mergedProfile = computeBrainProfile(next.records);
-      await pushCloudSync(next, mergedProfile, undefined, next.records);
+    try {
+      let cloud = await fetchCloudProfile(raw, progress.username ? undefined : 'transfer');
+      const fresh = cloud.isNew;
+      const carry = cloud.isNew && !progress.username;
+      if (carry) {
+        await importLocal(norm, progress.records);
+        if (progress.preferences.length)
+          await profileRequest(norm, { action: 'preferences', preferences: progress.preferences });
+        if (!progress.soundEnabled) await profileRequest(norm, { action: 'sound', soundEnabled: false });
+        cloud = await fetchCloudProfile(norm);
+      }
+      setActiveUsername(norm);
+      commit({
+        ...cloud,
+        records: fresh
+          ? cloud.records
+          : mergeRecords(
+              loadProgress(norm).records.filter((r) => !r.synced),
+              cloud.records,
+            ),
+      });
+      setSyncStatus('synced');
+    } catch (error) {
+      setSyncStatus(progress.username ? 'offline' : 'local');
+      throw error;
     }
-    setSyncStatus('synced');
   };
 
   const handleSignOutLocal = () => {
     setActiveUsername(null);
-    const guest = loadProgress(null);
-    setProgress(guest);
+    commit(guestTraining(loadProgress(null)));
     setSyncStatus('local');
     setSyncError(null);
   };
 
   const toggleSound = () => {
-    const nextEnabled = !progress.soundEnabled;
-    sound.enabled = nextEnabled;
-    if (nextEnabled) sound.click();
-    const next = { ...progress, soundEnabled: nextEnabled };
-    saveProgress(next);
-    setProgress(next);
-    if (next.username) {
-      void pushCloudSync(next, profile);
+    const soundEnabled = !progress.soundEnabled;
+    commit({ ...progress, soundEnabled });
+    if (soundEnabled) sound.click();
+    if (progress.username)
+      void profileRequest(progress.username, { action: 'sound', soundEnabled }).catch(() =>
+        setSyncStatus('offline'),
+      );
+  };
+  const savePreferences = async (focus: CognitiveCategory[]) => {
+    const user = progress.username;
+    commit({ ...latest.current, preferences: focus, preferencesPending: !!user });
+    if (!user) return;
+    try {
+      await profileRequest(user, { action: 'preferences', preferences: focus });
+      if (latest.current.username === user) commit({ ...latest.current, preferencesPending: false });
+    } catch {
+      setSyncStatus('offline');
+      throw new Error('Saved on this device. Reconnect to sync your preferences.');
     }
   };
 
   const handleRecordResult = (game: GameMeta, output: GameSessionOutput, tierPlayed: number) => {
-    const cpi = computeGameCpi(output, game, tierPlayed);
     const { nextTier, delta } = evaluateNextTier(tierPlayed, output, game);
+    const proof = progress.username ? output.proof : undefined;
+    const id = proof
+      ? 'seed' in proof
+        ? proof.seed
+        : game.id + ':' + progress.username + ':' + proof.day
+      : game.id + '-' + crypto.randomUUID();
     const rec: PlayRecord = {
-      id: `${game.id}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+      id,
       gameId: game.id,
       category: game.category,
       timestamp: Date.now(),
       rawScore: output.score,
-      cpi,
       accuracy: output.accuracy,
       levelReached: output.levelReached,
       tierPlayed,
       avgResponseMs: output.avgResponseMs,
       summary: output.summary,
+      completed: output.completed,
+      fcr: 0,
+      proof,
     };
-    const nextProgress = appendRecord(progress, rec, nextTier);
-    setProgress(nextProgress);
-
-    if (nextProgress.username) {
+    rec.fcr = sessionFcr(rec);
+    const next = appendRecord(latest.current, rec, nextTier);
+    commit(next);
+    const user = next.username;
+    if (user) {
       setSyncStatus('syncing');
-      const nextBrainProfile = computeBrainProfile(nextProgress.records);
-      void pushCloudSync(nextProgress, nextBrainProfile, rec).then((ok) => {
-        setSyncStatus(ok ? 'synced' : 'offline');
-      });
+      const save = proof ? profileRequest(user, { record: rec }) : importLocal(user, [rec]);
+      void save
+        .then((data) => {
+          const current = latest.current;
+          if (current.username !== user) return;
+          commit({
+            ...current,
+            records: current.records.map((r) =>
+              r.id === rec.id ? { ...(data?.record ?? r), proof: undefined, synced: true } : r,
+            ),
+          });
+          setSyncStatus('synced');
+        })
+        .catch(() => setSyncStatus('offline'));
     }
-
     return { record: rec, nextTier, tierDelta: delta };
   };
 
   const handleResetProgress = () => {
     sound.click();
-    const cleared = clearProgress(progress.username);
-    setProgress(cleared);
-    if (progress.username) {
-      void resetCloudProfile(progress.username);
-    }
+    commit({
+      ...clearProgress(progress.username),
+      training: progress.training,
+      preferences: progress.preferences,
+    });
+    if (progress.username) void resetCloudProfile(progress.username);
   };
 
   if (daily)
@@ -299,7 +358,7 @@ export default function App() {
     const currentTier = progress.gameTiers[game.id] ?? 1;
     const gameRecords = progress.records.filter((r) => r.gameId === game.id);
     const bestRecord =
-      gameRecords.length > 0 ? gameRecords.reduce((best, cur) => (cur.cpi > best.cpi ? cur : best)) : null;
+      gameRecords.length > 0 ? gameRecords.reduce((best, cur) => (cur.fcr > best.fcr ? cur : best)) : null;
 
     return (
       <GameShell
@@ -307,6 +366,7 @@ export default function App() {
         game={game}
         Component={Component}
         currentTier={currentTier}
+        overallFcr={profile.overallFcr}
         bestRecord={bestRecord}
         soundEnabled={progress.soundEnabled}
         onToggleSound={toggleSound}
@@ -332,6 +392,10 @@ export default function App() {
         setDaily(true);
         window.scrollTo(0, 0);
       }}
+      day={day}
+      training={progress.training}
+      preferences={progress.preferences}
+      savePreferences={savePreferences}
       profile={profile}
       records={progress.records}
       gameTiers={progress.gameTiers}
