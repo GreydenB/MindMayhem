@@ -8,6 +8,7 @@ type Route = Rider & {
   priority: number;
   history: Rider[];
   solved: boolean;
+  misses: number;
 };
 function ride({ node, mail, spent, bonus }: Rider, posts: number[], priority: number, edge: Road): Rider {
   const next = edge[0] === node ? edge[1] : edge[0],
@@ -86,7 +87,9 @@ export const rules: Rules<Route> = {
       spent: 0,
       bonus: 0,
       solved: false,
+      misses: 0,
     };
+    r.wait(60000);
     const optimum = shortest(s);
     s.budget = optimum.spent + Math.max(1, 4 - Math.floor(r.level / 2));
     // Offer the star only when a feasible alternative delivers sooner at extra cost.
@@ -114,7 +117,14 @@ export const rules: Rules<Route> = {
       e = s.edges.find(([a, b]) => (a === s.node && b === i) || (b === s.node && a === i));
     if (!e || i < 0) return;
     if (s.spent + e[2] > s.budget) {
-      r.flash(false, 'Low energy · undo a ride');
+      s.misses++;
+      r.judge(false, 0, s.misses >= 6 ? 'Out of energy · next map' : 'Low energy · undo a ride');
+      if (s.misses >= 6) {
+        const delivered = s.mail.filter((x) => x === 2).length;
+        if (delivered > 0) r.points += 35 * delivered;
+        s.solved = true;
+        r.wait(920);
+      }
       return;
     }
     const { node, spent, mail, bonus } = s;
@@ -133,6 +143,15 @@ export const rules: Rules<Route> = {
       );
   },
   alarm(r) {
+    const s = r.state;
+    if (!s.solved) {
+      const delivered = s.mail.filter((x) => x === 2).length;
+      if (delivered > 0) r.points += 35 * delivered;
+      s.solved = true;
+      r.judge(false, 0, 'Time up · next map');
+      r.wait(920);
+      return;
+    }
     if (r.round === 3) r.finish('All four kingdoms received their mail.');
     else r.next();
   },

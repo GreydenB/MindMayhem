@@ -52,7 +52,7 @@ export const CATEGORY_MAP: Record<CognitiveCategory, CategoryMeta> = CATEGORIES.
 );
 
 export const GAMES: GameMeta[] = [
-  // ===================== REASONING (6) =====================
+  // ===================== REASONING (7) =====================
   {
     id: 'breaker-box',
     title: 'Waterworks',
@@ -62,7 +62,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the gates from left to right. Some channels use alternating or growing steps.',
       'Choose a valve, then its empty gate. Tap the gate again to remove it.',
-      'Release the water to test your sequence. A hint costs 35 points.',
+      'Release the water to test your sequence. A hint costs 35 points; four failed tests advance to the next channel.',
     ],
     controls: 'Tap a valve and a gate, then Release.',
     durationLabel: '5 channels',
@@ -78,7 +78,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Pick a stone in the tray. Compare its edges with the seams of the frame.',
       'Use the rotate controls to line up the stone. Drag it into place or tap its matching space.',
-      'When the stone fits, it locks in place. Fill four frames.',
+      'When the stone fits, it locks in place. Five misses on a frame advance to the next inlay.',
     ],
     controls: 'Drag or tap to place. Q and E or the arrow keys turn a stone.',
     durationLabel: '4 inlays',
@@ -94,7 +94,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the clues from left to right. Pick a meal from the kitchen or a plate, then tap its destination.',
       'Two filled plates swap meals. Tap the same plate twice to return its meal to the kitchen.',
-      'Choose Serve when everyone has a dish.',
+      'Serve quickly for a speed bonus. Five misses on a table advance automatically.',
       'Some advanced orders contain contradictory clues. Choose Impossible if nothing fits.',
     ],
     controls: 'Tap or drag meals between plates. Escape cancels a selection.',
@@ -111,7 +111,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Pick up stamped letters and deliver them to the matching towers. Letters collect and drop off automatically.',
       'Choose connected posts. Each road shows its cost. A longer ride can use less energy.',
-      'A star marks a priority letter. Deliver it early for a small bonus. You can undo a ride.',
+      'A star marks a priority letter for a bonus. Maps time out after 60 seconds or 6 low-energy bumps.',
     ],
     controls: 'Tap the next connected post. Undo or reset to replan.',
     durationLabel: '4 kingdoms',
@@ -143,11 +143,27 @@ export const GAMES: GameMeta[] = [
     tagline: 'Discover the hidden rule that makes two runes resonate.',
     howToPlay: [
       'Study the examples. Compare shape, color, symbol and number to find the hidden rule.',
-      'Choose Compatible or Incompatible. The history shows the true outcome, even when you miss.',
-      'Get five right in a row to reveal the rule. A miss resets your streak and keeps your evidence.',
+      'You have unlimited attempts. Choose Compatible or Incompatible — the history always records the true result.',
+      'Get five right in a row to reveal the rule, or press Give Up to reveal it and advance.',
     ],
     controls: 'Tap a choice or use Left for Compatible and Right for Incompatible.',
     durationLabel: '3 levels',
+    benchmarkScore: 900,
+    implemented: true,
+  },
+  {
+    id: 'checkmate',
+    title: 'Checkmate',
+    category: 'reasoning',
+    cognitiveFocus: 'Tactical Calculation & Forced Sequences',
+    tagline: 'Find White’s forced checkmate in 2 or 3 moves.',
+    howToPlay: [
+      'White always moves first. Calculate forcing checks, sacrifices, and mating nets.',
+      'Tap a White piece and choose its destination. Black automatically responds with the strongest defense.',
+      'Four wrong attempts on a puzzle advance to the next board. Use Hint if you need help spotting the starting piece.',
+    ],
+    controls: 'Tap a White piece, then tap a highlighted square.',
+    durationLabel: '4 puzzles',
     benchmarkScore: 900,
     implemented: true,
   },
@@ -162,7 +178,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Carry one whole sugar cube per cup. Visit every cup to finish the garden.',
       'Each key keeps moving toward the same edge of the garden.',
-      'If the garden turns clockwise a quarter turn, W moves right.',
+      'Eight hedge bumps (or timing out on a garden) advances to the next garden.',
     ],
     controls: 'Tap the direction pad or use arrow keys or WASD.',
     durationLabel: '3 gardens',
@@ -244,7 +260,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Study each action and object in order. Close the order when ready.',
       'Choose an action, then the piece it belongs to. Work from the first line to the last.',
-      'Mistakes cost points. Correct the step to continue.',
+      'Three misses on an order advances automatically to the next order.',
     ],
     controls: 'Tap an action and a wooden object.',
     durationLabel: '4 orders',
@@ -358,7 +374,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Find the car in the middle of the group. The formation can appear anywhere on the track.',
       'The long pointed nose faces forward. The broad wing sits at the rear.',
-      'Ignore the surrounding cars. Match the center car’s direction before the formation changes.',
+      'Answer before the bar runs out — score scales with both total right and overall accuracy.',
     ],
     controls: 'Use the arrow keys or swipe up, right, down or left on the track.',
     durationLabel: '45 seconds',
@@ -406,7 +422,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Each symbol has a twin except one. Compare shape, color, dot and fill.',
       'Pick the lone symbol to reveal the next board.',
-      'An incorrect guess stays marked until you find the single glyph.',
+      'Three false taps on one board advance automatically to the next board.',
     ],
     controls: 'Click or tap a symbol.',
     durationLabel: '45 seconds',
@@ -486,9 +502,9 @@ export const GAMES: GameMeta[] = [
     cognitiveFocus: 'Task Switching & Response Inhibition',
     tagline: 'Read the instrument, then classify the plane.',
     howToPlay: [
-      'A compass asks whether the plane’s nose points north or south.',
-      'A gauge asks whether the flight is above or below 10,000 ft.',
-      'Use the same two keys for both tasks. Watch for instrument switches.',
+      'Read the Heading or Altitude instrument below the radar.',
+      'Heading asks North or South; Altitude asks Above or Below 10,000 ft.',
+      'Use the two buttons below the prompt for both tasks as instruments switch.',
     ],
     controls: 'Tap a paired answer or use ← and →.',
     durationLabel: '45 seconds',

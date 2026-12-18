@@ -27,6 +27,7 @@ import { rules as PowerGrid } from './rules/PowerGrid.js';
 import { rules as Oddity } from './rules/Oddity.js';
 import { rules as Tricks } from './rules/Tricks.js';
 import { rules as Kingdom } from './rules/Kingdom.js';
+import { rules as Checkmate } from './rules/Checkmate.js';
 // Heterogeneous state stays private to each rules object and its Run.
 export const registry: Record<string, Rules<any>> = {
   janus: Janus,
@@ -57,4 +58,5 @@ export const registry: Record<string, Rules<any>> = {
   oddity: Oddity,
   'tricks-recall': Tricks,
   'pack-and-fold': Kingdom,
+  checkmate: Checkmate,
 };

@@ -71,16 +71,18 @@
   line-height: 1.3;
   margin-top: 1px;
 }
+.flight-control .arena-prompt:empty {
+  display: none;
+}
 @media (min-height: 541px) {
-  .flight-control .arena-prompt {
-    margin-top: auto;
-  }
   .flight-control .arena-scene {
-    flex: 0 0 auto;
-    padding-top: 16px;
+    flex: 1;
+    justify-content: center;
+    gap: clamp(10px, 2svh, 18px);
+    padding-top: 8px;
   }
   .flight-control .arena-response {
-    margin-bottom: auto;
+    margin-bottom: 0;
   }
 }
 @media (max-height: 640px) {

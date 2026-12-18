@@ -42,6 +42,7 @@ const worlds: Record<string, [string, string]> = {
   'breaker-box': ['lagoon', 'river'],
   shapesmith: ['coral', 'temple'],
   reasonable: ['dune', 'arcade'],
+  checkmate: ['dune', 'temple'],
   monolith: ['polar', 'ice'],
   oddity: ['polar', 'temple'],
   janus: ['honey', 'temple'],

@@ -50,21 +50,25 @@ function generateSearchBoard(level: number, a: Random): { items: SearchGlyph[]; 
   };
 }
 
-export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: number }> = {
+export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: number; errors: number }> = {
   duration: 45000,
   init(r) {
-    return { ...generateSearchBoard(r.tier + r.round, r.rng()), wrongIdx: -1 };
+    return { ...generateSearchBoard(r.tier + r.round, r.rng()), wrongIdx: -1, errors: 0 };
   },
   act(r, input) {
     const i = choice(input, r.state.items.length);
     if (i < 0) return;
     const ok = i === r.state.uniqueIdx;
-    r.judge(ok, 95 + (r.tier + r.round) * 15);
-    if (ok) r.next();
-    else {
+    if (!ok) {
+      r.state.errors++;
+      r.judge(false, 0, r.state.errors >= 3 ? '3 misses · next board' : 'Miss');
       r.response -= r.elapsed;
       r.state.wrongIdx = i;
+      if (r.state.errors >= 3) r.next();
+      return;
     }
+    r.judge(true, 95 + (r.tier + r.round) * 15);
+    r.next();
   },
   end(r) {
     r.finish(r.correct + ' unique symbols spotted on boards of up to ' + r.state.items.length + '.', {

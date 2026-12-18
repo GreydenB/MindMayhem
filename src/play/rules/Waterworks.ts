@@ -69,15 +69,26 @@ export const rules: Rules<Channel> = {
     if (input === 'test') {
       if (s.missing.some((i) => s.slots[i] < 0)) return;
       const ok = s.missing.every((i) => s.tray[s.slots[i]] === s.seq[i]);
+      if (!ok) {
+        s.errors++;
+        r.judge(false, 0, s.errors >= 4 ? '4 misses · next channel' : 'Pattern interrupted');
+        if (s.errors >= 4) {
+          const right = s.missing.filter((i) => s.tray[s.slots[i]] === s.seq[i]).length;
+          if (right > 0) {
+            r.points += Math.max(0, Math.round((right / s.missing.length) * 90 - 15 * s.errors));
+          }
+          s.flow = true;
+          r.wait(1100);
+        }
+        return;
+      }
       r.judge(
-        ok,
+        true,
         Math.max(55, 210 + 20 * r.round - 35 * Number(s.shown) - 25 * s.errors),
-        ok ? 'Water restored' : 'Pattern interrupted',
+        'Water restored',
       );
-      if (ok) {
-        s.flow = true;
-        r.wait(1350);
-      } else s.errors++;
+      s.flow = true;
+      r.wait(1350);
       return;
     }
     if (input.startsWith('v')) {

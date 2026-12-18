@@ -1,12 +1,14 @@
 import { ResultCard } from './ResultCard';
 import { useState, useRef, useEffect, type ComponentType } from 'react';
-import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2 } from 'lucide-react';
+import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'lucide-react';
 import type { GameProps } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
 import type { Day, Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
 import { Portal } from './Portal';
 import { Landscape } from './Landscape';
+import { GameTutorial } from './GameTutorial';
+import { markTutorialSeen } from '../engine/storage';
 import './Daily.css';
 
 type Props = {
@@ -45,6 +47,7 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
     [busy, setBusy] = useState(false),
     [shared, share] = useState('');
   const [left, tick] = useState(0);
+  const [showTutorial, setShowTutorial] = useState(false);
   const lock = useRef(false);
   async function guard(fn: () => Promise<void>) {
     if (lock.current) return;
@@ -249,23 +252,47 @@ export function Daily({ username, back, signIn, games, sound, toggleSound }: Pro
       {busy && <p role="status">Syncing…</p>}
       {!day && !error && <p>Opening the daily games…</p>}
       {day && slot && game ? (
-        <section className="daily-guide">
-          <Portal game={game.id} />
-          <small>
-            {CATEGORY_MAP[slot.category].name} · Tier {slot.level} · {game.durationLabel}
-          </small>
-          <h1>{game.title}</h1>
-          <ol>
-            {game.howToPlay.map((step) => (
-              <li key={step}>{step}</li>
-            ))}
-          </ol>
-          <p>{game.controls}</p>
-          <p>One official attempt. Timers keep running if you leave.</p>
-          <button className="btn btn-primary" disabled={busy} onClick={() => begin(slot)}>
-            {slot.started ? 'Resume attempt' : 'Start official attempt'}
-          </button>
-        </section>
+        showTutorial ? (
+          <GameTutorial
+            game={game}
+            tier={slot.level}
+            isReplay
+            onFinishTutorial={() => {
+              markTutorialSeen(username, game.id);
+              setShowTutorial(false);
+              begin(slot);
+            }}
+            onSkipTutorial={() => {
+              markTutorialSeen(username, game.id);
+              setShowTutorial(false);
+              begin(slot);
+            }}
+            onBackToRules={() => setShowTutorial(false)}
+          />
+        ) : (
+          <section className="daily-guide">
+            <Portal game={game.id} />
+            <small>
+              {CATEGORY_MAP[slot.category].name} · Tier {slot.level} · {game.durationLabel}
+            </small>
+            <h1>{game.title}</h1>
+            <ol>
+              {game.howToPlay.map((step) => (
+                <li key={step}>{step}</li>
+              ))}
+            </ol>
+            <p>{game.controls}</p>
+            <p>One official attempt. Timers keep running if you leave.</p>
+            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', flexWrap: 'wrap' }}>
+              <button className="btn btn-primary" disabled={busy} onClick={() => begin(slot)}>
+                {slot.started ? 'Resume attempt' : 'Start official attempt'}
+              </button>
+              <button className="btn btn-secondary" type="button" onClick={() => setShowTutorial(true)}>
+                <BookOpen size={15} /> Replay Tutorial
+              </button>
+            </div>
+          </section>
+        )
       ) : (
         day && (
           <>

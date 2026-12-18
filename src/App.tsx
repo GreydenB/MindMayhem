@@ -27,6 +27,7 @@ import { OrderUp } from './play/OrderUp';
 import { MessageMatch } from './play/MessageMatch';
 import { Jester } from './play/Jester';
 import { RuneForge } from './play/RuneForge';
+import { Checkmate } from './play/Checkmate';
 
 // Processing Speed (5)
 import { TeaCups } from './play/TeaCups';
@@ -66,6 +67,7 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'stray-dispatch': MessageMatch,
   'pirates-journey': Jester,
   reasonable: RuneForge,
+  checkmate: Checkmate,
 
   'polar-drift': TeaCups,
   'wake-memory': Alchemist,

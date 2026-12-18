@@ -1,6 +1,6 @@
 import { type Rules, choice } from '../engine.js';
 type Car = { x: number; y: number; direction: number };
-type Grid = { center: number; cars: Car[] };
+type Grid = { center: number; cars: Car[]; limit: number };
 
 // Place each pair on opposite sides of the target. Distances are percentages
 // of the road, excluding the stands. Rotating the lattice preserves spacing.
@@ -47,16 +47,30 @@ export const rules: Rules<Grid> = {
         cars.push({ x: x + sign * dx, y: y + sign * dy, direction });
       }
     }
-    r.wait(2380 - level * 126);
-    return { center, cars };
+    const limit = Math.max(900, 2380 - level * 126);
+    r.wait(limit);
+    return { center, cars, limit };
   },
   act(r, input) {
     if (choice(input, 4) < 0) return;
-    r.rapid(+input === r.state.center, 24);
+    r.rapid(+input === r.state.center, 26);
     r.next();
   },
   alarm(r) {
     r.judge(false, 0, 'Missed');
     r.next();
+  },
+  end(r) {
+    const acc = r.attempts ? r.correct / r.attempts : 0;
+    const bonus = Math.round(r.correct * 12 * acc);
+    r.points += bonus;
+    r.finish(r.correct + ' right (' + Math.round(acc * 100) + '% accuracy)', {
+      levelReached: r.tier + Math.floor(r.correct / 8),
+      metrics: [
+        { label: 'Correct', value: String(r.correct) },
+        { label: 'Accuracy', value: Math.round(acc * 100) + '%' },
+        { label: 'Best streak', value: String(r.best) },
+      ],
+    });
   },
 };

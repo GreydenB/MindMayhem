@@ -34,7 +34,12 @@ export function Shapesmith(props: GameProps) {
     );
   };
   return (
-    <Arena run={run} theme="mosaics" status={'Frame ' + (run.round + 1) + '/4'} prompt={forms[s.id][0]}>
+    <Arena
+      run={run}
+      theme="mosaics"
+      status={'Frame ' + (run.round + 1) + '/4 · Misses ' + s.errors + '/5'}
+      prompt={forms[s.id][0]}
+    >
       <svg className="frame" viewBox="0 0 100 100">
         <defs>
           <linearGradient id={id + '-well'} x2=".68" y2="1">

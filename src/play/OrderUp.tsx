@@ -117,7 +117,7 @@ export function OrderUp(props: GameProps) {
     <Arena
       run={run}
       theme="diner"
-      status={'Table ' + (run.round + 1) + '/5'}
+      status={'Table ' + (run.round + 1) + '/5 · Misses ' + s.errors + '/5'}
       prompt={
         source >= 0
           ? 'Move or swap the ' + selectedMeal
@@ -172,7 +172,11 @@ export function OrderUp(props: GameProps) {
         <button className="action" disabled={s.plates.includes(-1)} onClick={() => send('serve')}>
           Serve
         </button>
-        {s.advanced && <button onClick={() => send('none')}>Impossible</button>}
+        {s.advanced && (
+          <button disabled={s.served} onClick={() => send('none')}>
+            Impossible
+          </button>
+        )}
       </div>
     </Arena>
   );

@@ -75,6 +75,12 @@
   width: 100%;
   filter: drop-shadow(0 3px 1px #17162d99);
 }
+.race-timer {
+  width: min(82%, 440px);
+  height: 7px;
+  accent-color: #ffd08f;
+  border: 0;
+}
 .race-instruction {
   font-weight: 550;
   text-shadow: 0 2px 4px #141331;
@@ -110,7 +116,13 @@
     width: min(98%, 104svh);
     aspect-ratio: 1.5;
   }
-  .race-instruction {
+  .race-timer {
+  width: min(82%, 440px);
+  height: 7px;
+  accent-color: #ffd08f;
+  border: 0;
+}
+.race-instruction {
     font-size: 0.82rem;
   }
 }

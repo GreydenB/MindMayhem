@@ -123,7 +123,7 @@ export function TeaCups(props: GameProps) {
     <Arena
       run={run}
       theme="tea"
-      status={'Garden ' + (run.round + 1) + '/3'}
+      status={'Garden ' + (run.round + 1) + '/3 · Bumps ' + s.bumps + '/8'}
       prompt={
         <div className="tea-guide">
           <span

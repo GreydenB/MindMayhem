@@ -3,6 +3,7 @@ import { BrainProfile, LeaderboardEntry, PlayRecord, UserProgress } from '../typ
 
 const ACTIVE_USER_KEY = 'mindmayhem_active_user_v2';
 const PROFILE_PREFIX = 'mindmayhem_profile_v2:';
+const TUTORIAL_PREFIX = 'mindmayhem_tutorials_v1:';
 const LEGACY_KEY_V2 = 'mindmayhem_progress_v2';
 const LEGACY_KEY_V1 = 'mindmayhem_progress_v1';
 
@@ -93,6 +94,43 @@ function keyFor(username: string | null): string {
   return `${PROFILE_PREFIX}${username ?? '__guest__'}`;
 }
 
+function tutorialKeyFor(username: string | null): string {
+  return `${TUTORIAL_PREFIX}${username ?? '__guest__'}`;
+}
+
+export function hasSeenTutorial(username: string | null, gameId: string): boolean {
+  const canonical = migrateGameId(gameId);
+  try {
+    const raw = localStorage.getItem(tutorialKeyFor(username));
+    if (!raw) return false;
+    const seen = JSON.parse(raw) as unknown;
+    return Array.isArray(seen) && seen.map((id) => migrateGameId(String(id))).includes(canonical);
+  } catch {
+    return false;
+  }
+}
+
+export function markTutorialSeen(username: string | null, gameId: string): void {
+  const canonical = migrateGameId(gameId);
+  try {
+    const raw = localStorage.getItem(tutorialKeyFor(username));
+    const list = raw ? (JSON.parse(raw) as unknown[]) : [];
+    const next = new Set(Array.isArray(list) ? list.map((id) => migrateGameId(String(id))) : []);
+    next.add(canonical);
+    localStorage.setItem(tutorialKeyFor(username), JSON.stringify([...next]));
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function clearTutorials(username: string | null): void {
+  try {
+    localStorage.removeItem(tutorialKeyFor(username));
+  } catch {
+    // ignore
+  }
+}
+
 export function loadProgress(usernameOverride?: string | null): UserProgress {
   const username = usernameOverride !== undefined ? usernameOverride : getActiveUsername();
   try {
@@ -151,6 +189,7 @@ export function clearProgress(username: string | null): UserProgress {
     gameTiers: {},
   };
   saveProgress(next);
+  clearTutorials(username);
   return next;
 }
 

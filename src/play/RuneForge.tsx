@@ -1,5 +1,5 @@
 import { memo, useEffect, useRef } from 'react';
-import { Check, X, ArrowRight, Flame, Link2, Unlink2 } from 'lucide-react';
+import { Check, X, ArrowRight, Flame, Link2, Unlink2, Flag } from 'lucide-react';
 import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
 import { range } from './engine';
@@ -93,7 +93,7 @@ export function RuneForge(props: GameProps) {
         {solved ? (
           <div className="forge-reveal" role="status">
             <Flame aria-hidden="true" />
-            <span>Rule revealed</span>
+            <span>{s.gaveUp ? 'Rule revealed · Gave up' : 'Rule revealed'}</span>
             <h2>{law.text}</h2>
             <button autoFocus onClick={() => send('continue')}>
               {run.round + 1 === levelCount ? 'See results' : 'Continue'} <ArrowRight size={20} />
@@ -125,12 +125,22 @@ export function RuneForge(props: GameProps) {
                 Compatible
               </button>
               <button
+                className="forge-no"
                 disabled={phase !== 'question'}
                 onClick={() => send('no')}
                 aria-keyshortcuts="ArrowRight"
               >
                 <X />
                 Incompatible
+              </button>
+              <button
+                type="button"
+                className="forge-giveup"
+                disabled={phase !== 'question'}
+                onClick={() => send('giveup')}
+              >
+                <Flag size={16} />
+                Give up
               </button>
             </div>
           </>

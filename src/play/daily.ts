@@ -1,18 +1,23 @@
 import { CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
-const rulesVersion = 4,
+const rulesVersion = 5,
   scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
 // Each entry marks the last rule change that invalidated earlier input logs.
 const minimumRules: Record<string, number> = {
-  reasonable: 2,
-  'polar-drift': 2,
-  'plot-line': 2,
-  vanguard: 3,
+  reasonable: 5,
+  'polar-drift': 5,
+  'plot-line': 5,
+  vanguard: 5,
   'pirates-journey': 4,
+  'sous-chef': 5,
+  'breaker-box': 5,
+  shapesmith: 5,
+  'stray-dispatch': 5,
+  oddity: 5,
 };
 export function canReplay(m: Manifest, game: string) {
   return (
@@ -52,6 +57,7 @@ export const scale: Record<string, [number, number, number]> = {
   oddity: [1, 4, 1650], // Oddity
   'tricks-recall': [1, 5, 2600], // Tricks Recall
   'pack-and-fold': [1, 5, 1950], // Folded Kingdom
+  checkmate: [1, 6, 980], // Checkmate
 };
 export function manifest(date: string): Manifest {
   const slots = CATEGORIES.map(({ id: category }) => {

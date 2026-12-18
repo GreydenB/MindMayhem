@@ -23,20 +23,7 @@ export function Jet() {
 export function FlightControl(props: GameProps) {
   const { s, run, send } = usePlay(props, rules, pair);
   return (
-    <Arena
-      run={run}
-      accent="#96fff4"
-      theme="flight-control"
-      prompt={
-        <div className="flight-instrument" data-mode={s.direction ? 'heading' : 'altitude'}>
-          {s.direction ? <Compass aria-hidden size={42} /> : <Gauge aria-hidden size={42} />}
-          <div>
-            {s.direction ? 'Heading' : 'Altitude'}
-            <small>{s.direction ? 'North or south?' : 'Above or below 10,000 ft?'}</small>
-          </div>
-        </div>
-      }
-    >
+    <Arena run={run} accent="#96fff4" theme="flight-control" prompt={null}>
       <div className="flight-scope">
         <span>N</span>
         <div style={{ rotate: s.heading + 'deg' }} key={run.round}>
@@ -44,7 +31,14 @@ export function FlightControl(props: GameProps) {
         </div>
         <b>{s.alt.toLocaleString('en-US')} ft</b>
       </div>
-      <progress max={s.limit} value={s.limit - run.elapsed} />
+      <progress max={s.limit} value={Math.max(0, s.limit - run.elapsed)} />
+      <div className="flight-instrument" data-mode={s.direction ? 'heading' : 'altitude'}>
+        {s.direction ? <Compass aria-hidden size={42} /> : <Gauge aria-hidden size={42} />}
+        <div>
+          {s.direction ? 'Heading' : 'Altitude'}
+          <small>{s.direction ? 'North or south?' : 'Above or below 10,000 ft?'}</small>
+        </div>
+      </div>
       <Choices labels={['North / Above', 'South / Below']} send={send} />
     </Arena>
   );

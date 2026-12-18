@@ -117,11 +117,21 @@ export const rules: Rules<Table> = {
     s.selected = -1;
     const ok =
       input === 'none' ? s.conflict : !s.plates.includes(-1) && s.clues.every((c) => fits(s.plates, c));
-    r.judge(ok, Math.max(80, 210 + r.round * 25 - s.errors * 35), ok ? 'Table cleared' : 'Check the clues');
-    if (ok) {
-      s.served = true;
-      r.wait(900);
-    } else s.errors++;
+    if (!ok) {
+      s.errors++;
+      r.judge(false, 0, s.errors >= 5 ? '5 misses · next table' : 'Check the clues');
+      if (s.errors >= 5) {
+        s.served = true;
+        r.wait(950);
+      }
+      return;
+    }
+    const targetMs = 15000 + s.tray.length * 4500;
+    const timeBonus = Math.min(90, Math.max(0, Math.round((targetMs - r.elapsed) / 260)));
+    const pts = Math.max(60, 175 + r.round * 20 + timeBonus - s.errors * 35);
+    r.judge(true, pts, timeBonus > 0 ? 'Table cleared (+' + timeBonus + ' speed)' : 'Table cleared');
+    s.served = true;
+    r.wait(900);
   },
   alarm(r) {
     if (r.round === 4) r.finish('All five tables resolved.');

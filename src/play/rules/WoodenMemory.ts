@@ -51,6 +51,17 @@ export const rules: Rules<Order> = {
     r.ready();
     if (!ok) {
       s.errors++;
+      if (s.errors >= 3) {
+        s.phase = 'done';
+        if (s.index > 0) {
+          r.points += Math.max(
+            0,
+            Math.round((s.index / s.steps.length) * (170 + r.round * 25) - 45 * s.errors),
+          );
+        }
+        r.flash(false, '3 misses · moving on');
+        r.wait(900);
+      }
       return;
     }
     if (++s.index === s.steps.length) {
@@ -60,7 +71,7 @@ export const rules: Rules<Order> = {
     }
   },
   alarm(r) {
-    if (r.round === 3) r.finish('Four orders finished with ' + (r.attempts - r.correct) + ' corrections.');
+    if (r.round === 3) r.finish('Four orders finished with ' + (r.attempts - r.correct) + ' misses.');
     else r.next();
   },
 };

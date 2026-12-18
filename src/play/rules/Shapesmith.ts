@@ -210,15 +210,24 @@ export const rules: Rules<Inlay> = {
     const i = choice(input, s.pieces.length);
     if (i < 0 || s.locked[i]) return;
     const ok = i === s.pick && s.angles[i] % 360 === 0;
-    r.judge(
-      ok,
-      Math.ceil(278 / s.pieces.length),
-      ok ? 'Locked' : i === s.pick ? 'Rotate the stone' : 'Try a different seam',
-    );
     if (!ok) {
       s.errors++;
+      r.judge(
+        false,
+        0,
+        s.errors >= 5
+          ? '5 misses · next frame'
+          : i === s.pick
+            ? 'Rotate the stone'
+            : 'Try a different seam',
+      );
+      if (s.errors >= 5) {
+        s.pick = -1;
+        r.wait(960);
+      }
       return;
     }
+    r.judge(true, Math.ceil(278 / s.pieces.length), 'Locked');
     s.locked[i] = true;
     s.pick = s.order.find((k) => !s.locked[k]) ?? -1;
     if (s.pick === -1) r.wait(960);

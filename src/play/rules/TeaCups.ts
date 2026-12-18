@@ -47,6 +47,13 @@ export const rules: Rules<Tray> = {
       else r.next();
       return;
     }
+    if (s.changes >= 10) {
+      r.attempts += s.cups.length;
+      s.cups = [];
+      r.flash(false, 'Time up · next garden');
+      r.wait(800);
+      return;
+    }
     const a = r.rng('turn', s.changes++);
     s.board += a.chance(0.7) ? 1 : 2;
     r.wait(turnDelay(r.level) + a.int(550));
@@ -59,7 +66,12 @@ export const rules: Rules<Tray> = {
     const j = s.at + [-s.n, 1, s.n, -1][d];
     if (!s.open[j]) {
       s.bumps++;
-      r.judge(false, 0, 'Hedge');
+      r.judge(false, 0, s.bumps >= 8 ? '8 bumps · next garden' : 'Hedge');
+      if (s.bumps >= 8) {
+        r.attempts += s.cups.length;
+        s.cups = [];
+        r.wait(800);
+      }
       return;
     }
     s.at = j;

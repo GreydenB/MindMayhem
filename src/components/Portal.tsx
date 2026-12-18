@@ -17,6 +17,7 @@ import { Jet } from '../play/FlightControl';
 import { Specimen } from '../play/art/Specimen';
 import { Artifact } from '../play/art/Artifact';
 import { GoldenPavilion } from '../games/speed/KingdomArt';
+import { ChessPiece } from '../play/Checkmate';
 import { useId, type CSSProperties, type ReactNode } from 'react';
 
 // Each miniature sits at (0, 0) on the upper landing, facing the viewer.
@@ -134,6 +135,7 @@ const symbols: Record<string, ReactNode> = {
   'split-even': mount(<Scout />),
   'wake-memory': mount(<Flask />),
   reasonable: mount(<Rune stone={{ shape: 2, color: 1, symbol: 0, number: 3 }} />),
+  checkmate: mount(<ChessPiece piece="K" />),
   'snap-twin': mount(<Gem id={5} />),
   'bellhop-tally': mount(<Magician />),
   vanguard: <g transform="rotate(-35 0 -40) scale(1.13) translate(0 5)">{mount(<Racer />)}</g>,
@@ -308,6 +310,7 @@ const palette: Record<string, number> = {
   shapesmith: 1,
   'pirates-journey': 0,
   reasonable: 4,
+  checkmate: 4,
   'snap-twin': 2,
   'shadow-trail': 6,
   'tricks-recall': 0,
