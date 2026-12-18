@@ -18,6 +18,36 @@ function demo(...steps: Step[]): DemoFrame[] {
 }
 
 export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
+  expedition: demo(
+    ['.atlas', 'Follow the river to Aster Vale. Travel 20 leagues in seven days. On a live journey, you get three actions each midnight UTC.'],
+    ['.supplies', 'Food fuels travel. Energy powers work. Wood buys upgrades. Keep morale at 3 or more to avoid slowing down.'],
+    ['[data-move="canoe"]', 'Research a sail with your three starting materials to move three leagues on water instead of two. Tap an action to preview, then confirm below.'],
+    ['.climate', 'A driftwood tide! Gather wood today while it yields five materials. Build a camp later for extra energy each dawn.', 300, 'canoe'],
+    ['.preview', 'You have one action left. Explore shows the travel cost. Confirm to move upriver.', 500, 'materials'],
+    ['.entry', 'Day one ends three leagues upstream. Survey for bonus relics when you can spare an action. Practice lets you skip straight to tomorrow.', 800, 'explore'],
+  ),
+  kiln: demo(
+    ['[data-order="2"]', 'This carafe pays 85 coins. It arrives on turn 2 and needs two turns, so you must fire it on turns 2 and 3.'],
+    ['[data-order="4"]', 'Look ahead. The pitcher needs turns 3 through 5. The carafe would block it. Can you earn more with smaller orders first?'],
+    ['[data-order="1"]', 'Fire the crock for 60. A one-turn job leaves the kiln free again on turn 2.'],
+    ['[data-order="0"]', 'Now fire the moon jar for 35. Together with the pitcher, that’s 155 coins. The crock and carafe would pay 145.', 500, '1'],
+    ['[data-order="4"]', 'Start the pitcher on turn 3. Busy turns advance automatically. You can also wait for a more valuable order.', 900, '0'],
+    ['.kiln-summary', 'All remaining orders have closed. This schedule earns the maximum. At higher tiers, you can load two kilns in one turn.', 1300, '4'],
+  ),
+  stormwatch: demo(
+    ['.readings', 'The heat gauge reads 35 out of 100. The log beside it shows how often heat struck on ten similar days in this fictional valley.'],
+    ['.forecast tbody tr:first-child', 'The forecast gives heat a 35% chance. If it strikes, orchards lose 39 points and gear loses 27. Clear skies cause no losses.'],
+    ['[data-asset="2"]', 'You have one supply. Cover the trees to protect the largest expected loss. That saves 39 × 0.35, or 13.65 points on average.'],
+    ['.commit', 'The green column is protected. Commit the plan before the weather arrives. In later days, check each joint storm as its own outcome.', 400, '2'],
+    ['.storm-report', 'The weather affects this scene. The forecast at the time of your choice determines your strategy score, even if the skies stay clear.', 900, 'commit'],
+  ),
+  wildframe: demo(
+    ['.photo-quality', 'This toucan shot scores 40. Capture ends this round. Pass gives up the shot forever and reveals the next one.'],
+    ['.odds', 'Every new sighting has a 20% chance at each of these five scores. Even a single random shot averages 60 here.'],
+    ['.pass', 'Nine chances remain, so waiting is worth more than 40. Pass. If just one chance remained, passing would keep it automatically.'],
+    ['.commit', 'This shot scores 100, the highest possible. Capture it now.', 400, 'pass'],
+    ['.contact-sheet', 'The gold shot goes into your scrapbook. Later scores are revealed for curiosity. Only the odds you knew at the time count toward strategy.', 800, 'capture'],
+  ),
   'breaker-box': demo(
     ['[aria-label="Gate 2"]', 'Read the gates from left to right. From 7 to 13 is a jump of 6. From 25 to 31 is also 6.'],
     ['.valves button:last-child', 'Add 6 to 13 to get 19. Select the 19 valve in the tray.'],
@@ -28,6 +58,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   ),
   shapesmith: demo(
     ['[aria-label="Stone 2"]', 'Start with the selected triangle. Its long edge is horizontal, but the left seam needs a vertical edge.'],
+    ['.stone-count', 'This is the fewest turns for the whole frame. Each extra turn on a stone costs 8 points. Finish fast for up to 40 more.'],
     ['.tools button:last-child', 'Turn it clockwise twice. Each tap rotates the selected stone 45 degrees.'],
     ['[data-slot="1"]', 'Now the long edge runs down the left. Tap the matching space or drag the stone there.', 500, 'right', 'right'],
     ['[data-slot="1"]', 'The stone locks in and the next one is selected. Compare its edges with the remaining seams.', 900, '1'],

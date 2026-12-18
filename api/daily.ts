@@ -1,3 +1,4 @@
+import { legacyRules } from '../src/play/rules/Shapesmith.js';
 import { getSql, ensureSchema, normalizeUsername } from './_db.js';
 import { getManifest } from './_challenge.js';
 import { canReplay, normalize, type Slot, type Outcome } from '../src/play/daily.js';
@@ -62,8 +63,13 @@ function valid(events: unknown, elapsed: number): events is PlayEvent[] {
   }
   return true;
 }
-function replay(slot: Slot, events: PlayEvent[], elapsed: number): Outcome | null {
-  const run = new Run(registry[slot.id], slot.seed, slot.level, events);
+function replay(slot: Slot, rulesVersion: number, events: PlayEvent[], elapsed: number): Outcome | null {
+  const run = new Run(
+    slot.id === 'shapesmith' && rulesVersion < 6 ? legacyRules : registry[slot.id],
+    slot.seed,
+    slot.level,
+    events,
+  );
   run.advance(elapsed);
   const result = run.result;
   if (!result) return null;
@@ -108,8 +114,9 @@ export async function POST(request: Request) {
     if (history.length > log.length || history.some(([t, v], i) => log[i][0] !== t || log[i][1] !== v))
       return failure('An attempt is already active. Reopen to resume.', 409);
     // A checkpoint in transit at the deadline may still have a newer batch queued behind it.
-    const result = action === 'save' ? null : replay(slot, log, elapsed);
-    if (action === 'start' && !result) return reply({ seed: slot.seed, events: history, elapsed });
+    const result = action === 'save' ? null : replay(slot, m.rulesVersion, log, elapsed);
+    if (action === 'start' && !result)
+      return reply({ rulesVersion: m.rulesVersion, seed: slot.seed, events: history, elapsed });
     // Compare the stored prefix as well as the key, so conflicting tabs cannot replace a successful update.
     const saved =
       await sql`UPDATE mm_attempts SET events=${JSON.stringify(log)}::jsonb,result=${result ? JSON.stringify(result) : null}::jsonb

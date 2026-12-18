@@ -72,7 +72,8 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       if (!done.current)
         id = window.setTimeout(frame, Math.max(12, Math.min(80, run.due - run.now, run.remaining)));
     }
-    frame();
+    // Untimed, input-only boards render when a decision changes the state.
+    if (rules.duration || rules.alarm) frame();
     return () => {
       window.clearTimeout(id);
       window.removeEventListener('keydown', press);

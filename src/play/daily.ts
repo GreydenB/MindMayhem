@@ -1,13 +1,16 @@
-import { CATEGORIES, GAMES } from '../engine/categories.js';
+import { categoriesOf, CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
-const rulesVersion = 5,
+const rulesVersion = 6,
   scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
 // Each entry marks the last rule change that invalidated earlier input logs.
 const minimumRules: Record<string, number> = {
+  kiln: 6,
+  stormwatch: 6,
+  wildframe: 6,
   reasonable: 5,
   'polar-drift': 5,
   'plot-line': 5,
@@ -29,6 +32,9 @@ export function canReplay(m: Manifest, game: string) {
 }
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
 export const scale: Record<string, [number, number, number]> = {
+  kiln: [1, 8, 1000],
+  stormwatch: [1, 9, 1000],
+  wildframe: [1, 8, 1000],
   janus: [2, 6, 2050], // Janus
   crosswire: [2, 7, 2300], // Crosswire
   'split-axis': [2, 6, 2100], // Flight Control
@@ -60,14 +66,24 @@ export const scale: Record<string, [number, number, number]> = {
   checkmate: [1, 6, 980], // Checkmate
 };
 export function manifest(date: string): Manifest {
-  const slots = CATEGORIES.map(({ id: category }) => {
+  const used = new Set<string>();
+  const categories = random(date + '|categories')
+    .shuffle(CATEGORIES)
+    .slice(0, 5);
+  const slots = categories.map(({ id: category }) => {
     const ids = GAMES.filter(
-      (g) => g.category === category && g.implemented && g.id !== 'roll-call' && Object.hasOwn(scale, g.id),
+      (g) =>
+        categoriesOf(g).includes(category) &&
+        g.implemented &&
+        !g.persistent &&
+        !used.has(g.id) &&
+        Object.hasOwn(scale, g.id),
     )
       .map((g) => g.id)
       .sort();
     const key = date + '|' + category + '|';
     const id = random(key + 'selection').pick(ids);
+    used.add(id);
     const [lo, hi, target] = scale[id];
     const level = lo + random(key + id + '|difficulty').int(hi - lo + 1);
     return { category, id, level, seed: key + id + '|puzzle', target };

@@ -172,68 +172,109 @@ type Inlay = {
   pieces: ReturnType<typeof split>;
   order: number[];
   angles: number[];
+  minimum: number[];
+  turns: number[];
+  penalties: number;
+  bonus: number;
   locked: boolean[];
   pick: number;
   errors: number;
 };
-export const rules: Rules<Inlay> = {
-  chime: 494,
-  init(r) {
-    const a = r.rng(),
-      set = r.rng('set', 0).shuffle([4, 5, 6, 7, 8, 9, 10]);
-    const id = r.round === 0 ? a.int(4) : set[r.round - 1],
-      n = Math.min(forms[id][2].length, 3 + r.round + Math.floor(r.level / 3));
-    const pieces = split(id, n, a.int(forms[id][2].length)),
-      order = a.shuffle(range(n));
-    return {
-      id,
-      pieces,
-      order,
-      angles: range(n).map(() => 45 * (a.int(7) + 1)),
-      locked: range(n).map(() => false),
-      pick: order[0],
-      errors: 0,
-    };
-  },
-  act(r, input) {
-    const s = r.state;
-    if (s.pick < 0) return;
-    if (input === 'left' || input === 'right') {
-      s.angles[s.pick] += input === 'left' ? -45 : 45;
-      return;
-    }
-    if (input.startsWith('p')) {
-      const i = choice(input.slice(1), s.pieces.length);
-      if (i >= 0 && !s.locked[i]) s.pick = i;
-      return;
-    }
-    const i = choice(input, s.pieces.length);
-    if (i < 0 || s.locked[i]) return;
-    const ok = i === s.pick && s.angles[i] % 360 === 0;
-    if (!ok) {
-      s.errors++;
-      r.judge(
-        false,
-        0,
-        s.errors >= 5
-          ? '5 misses · next frame'
-          : i === s.pick
-            ? 'Rotate the stone'
-            : 'Try a different seam',
-      );
-      if (s.errors >= 5) {
-        s.pick = -1;
+export function speedBonus(s: Inlay, elapsed: number) {
+  return Math.max(0, 40 - Math.floor(elapsed / (550 + 80 * s.pieces.length)));
+}
+function buildRules(updated: boolean): Rules<Inlay> {
+  return {
+    chime: 494,
+    init(r) {
+      const a = r.rng(),
+        set = r.rng('set', 0).shuffle([4, 5, 6, 7, 8, 9, 10]);
+      const id = r.round === 0 ? a.int(4) : set[r.round - 1],
+        n = Math.min(forms[id][2].length, 3 + r.round + Math.floor(r.level / 3));
+      const pieces = split(id, n, a.int(forms[id][2].length)),
+        order = a.shuffle(range(n)),
+        angles = range(n).map(() => 45 * (a.int(7) + 1));
+      return {
+        id,
+        pieces,
+        order,
+        angles,
+        minimum: angles.map((a) => Math.min(a, 360 - a) / 45),
+        turns: range(n).fill(0),
+        penalties: r.state?.penalties ?? 0,
+        bonus: r.state?.bonus ?? 0,
+        locked: range(n).map(() => false),
+        pick: order[0],
+        errors: 0,
+      };
+    },
+    act(r, input) {
+      const s = r.state;
+      if (s.pick < 0) return;
+      if (input === 'left' || input === 'right') {
+        if (updated && ++s.turns[s.pick] > s.minimum[s.pick]) {
+          s.penalties += 8;
+          r.points -= 8;
+          r.flash(false, 'Extra turn −8');
+        }
+        s.angles[s.pick] += input === 'left' ? -45 : 45;
+        return;
+      }
+      if (input.startsWith('p')) {
+        const i = choice(input.slice(1), s.pieces.length);
+        if (i >= 0 && !s.locked[i]) s.pick = i;
+        return;
+      }
+      const i = choice(input, s.pieces.length);
+      if (i < 0 || s.locked[i]) return;
+      const ok = i === s.pick && s.angles[i] % 360 === 0;
+      if (!ok) {
+        s.errors++;
+        r.judge(
+          false,
+          0,
+          s.errors >= 5
+            ? '5 misses · next frame'
+            : i === s.pick
+              ? 'Rotate the stone'
+              : 'Try a different seam',
+        );
+        if (s.errors >= 5) {
+          s.pick = -1;
+          r.wait(960);
+        }
+        return;
+      }
+      r.judge(true, Math.ceil(278 / s.pieces.length), 'Locked');
+      s.locked[i] = true;
+      s.pick = s.order.find((k) => !s.locked[k]) ?? -1;
+      if (s.pick === -1) {
+        if (updated) {
+          const bonus = speedBonus(s, r.elapsed);
+          r.points += bonus;
+          s.bonus += bonus;
+          r.flash(true, 'Inlay complete · Speed +' + bonus);
+        }
         r.wait(960);
       }
-      return;
-    }
-    r.judge(true, Math.ceil(278 / s.pieces.length), 'Locked');
-    s.locked[i] = true;
-    s.pick = s.order.find((k) => !s.locked[k]) ?? -1;
-    if (s.pick === -1) r.wait(960);
-  },
-  alarm(r) {
-    if (r.round === 3) r.finish('Four mosaics complete.');
-    else r.next();
-  },
-};
+    },
+    alarm(r) {
+      if (r.round === 3)
+        r.finish(
+          'Four mosaics complete.',
+          updated
+            ? {
+                score: Math.max(0, r.points),
+                metrics: [
+                  { label: 'Extra turns', value: '−' + r.state.penalties },
+                  { label: 'Speed', value: '+' + r.state.bonus },
+                ],
+              }
+            : {},
+        );
+      else r.next();
+    },
+  };
+}
+export const legacyRules = buildRules(false);
+export const rules = buildRules(true);

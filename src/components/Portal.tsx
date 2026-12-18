@@ -1,3 +1,7 @@
+import { Wildlife } from '../play/art/Wildlife';
+import { Vessel } from '../play/art/Studio';
+import { Tent } from '../play/art/Atlas';
+import { Observatory } from '../play/art/Valley';
 import { Diner } from '../play/art/Diner';
 import { Cup, SugarCube } from '../play/TeaCups';
 import { Courier } from '../play/MessageMatch';
@@ -135,6 +139,10 @@ const symbols: Record<string, ReactNode> = {
   'split-even': mount(<Scout />),
   'wake-memory': mount(<Flask />),
   reasonable: mount(<Rune stone={{ shape: 2, color: 1, symbol: 0, number: 3 }} />),
+  expedition: mount(<Tent/>),
+  stormwatch: mount(<Observatory/>),
+  wildframe: mount(<svg viewBox="-83 -91 140 96"><Wildlife kind={2}/></svg>),
+  kiln: mount(<Vessel kind={2}/>),
   checkmate: mount(<ChessPiece piece="K" />),
   'snap-twin': mount(<Gem id={5} />),
   'bellhop-tally': mount(<Magician />),
@@ -310,7 +318,11 @@ const palette: Record<string, number> = {
   shapesmith: 1,
   'pirates-journey': 0,
   reasonable: 4,
-  checkmate: 4,
+  checkmate: 0,
+  expedition: 5,
+  stormwatch: 2,
+  wildframe: 3,
+  kiln: 1,
   'snap-twin': 2,
   'shadow-trail': 6,
   'tricks-recall': 0,

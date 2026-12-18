@@ -45,3 +45,17 @@
     width: 32svh;
   }
 }
+.stone-count {
+  display: block;
+  font: 700 0.94rem var(--font-sans);
+  color: #ffe1a7;
+  margin-top: 3px;
+}
+.stone-count[data-over='true'] {
+  color: #ff777b;
+}
+.mosaics .stone-count small {
+  display: inline;
+  color: #aff5e9;
+  font-size: 0.86em;
+}

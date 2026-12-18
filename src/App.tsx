@@ -60,6 +60,11 @@ import { FlightControl } from './play/FlightControl';
 import { BeaconRush } from './play/BeaconRush';
 import { Wired } from './play/Wired';
 
+import { Kiln } from './play/Kiln';
+import { Wildframe } from './play/Wildframe';
+import { Stormwatch } from './play/Stormwatch';
+import { Expedition } from './play/Expedition';
+
 const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'breaker-box': Waterworks,
   shapesmith: Shapesmith,
@@ -68,6 +73,10 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'pirates-journey': Jester,
   reasonable: RuneForge,
   checkmate: Checkmate,
+  kiln: Kiln,
+  stormwatch: Stormwatch,
+  wildframe: Wildframe,
+  expedition: Expedition,
 
   'polar-drift': TeaCups,
   'wake-memory': Alchemist,

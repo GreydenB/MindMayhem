@@ -64,6 +64,7 @@ async function createSchema() {
     result JSONB, PRIMARY KEY(day,username,game)
   )`;
   await sql`CREATE INDEX IF NOT EXISTS mm_attempt_history ON mm_attempts(username,day DESC)`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_expeditions(owner TEXT PRIMARY KEY,state JSONB NOT NULL)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_albums(username TEXT PRIMARY KEY REFERENCES mm_profiles(username),state JSONB NOT NULL)`;
 }
 

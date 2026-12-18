@@ -343,7 +343,7 @@ export function Daily({ username, back, signIn, games, gameTiers, sound, toggleS
                 </button>
               </form>
             )}
-            <p>One attempt per game, in any order. Training scores stay separate.</p>
+            <p>Five categories each day. One attempt per game, in any order. Training scores stay separate.</p>
             <div className="daily-slots">
               {day.slots.map((item) => {
                 const cat = CATEGORY_MAP[item.category],

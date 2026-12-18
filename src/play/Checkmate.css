@@ -1,37 +1,27 @@
-.chess-prompt {
-  display: grid;
-  gap: 2px;
-  justify-items: center;
-}
-.chess-prompt strong {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  color: #f6e7ff;
-  font-size: clamp(1.04rem, 2.2vw, 1.35rem);
-}
-.chess-prompt small {
-  color: #d7cbeb;
-  font-size: clamp(0.76rem, 1.5vw, 0.9rem);
+.checkmate .arena-prompt {
+  display: none;
 }
 .chess-stage {
   display: grid;
   justify-items: center;
-  gap: 12px;
+  gap: 30px;
   width: 100%;
 }
 .chess-board {
   position: relative;
   display: grid;
   grid-template-columns: repeat(8, 1fr);
-  width: min(94vw, 56svh, 460px);
+  width: min(100% - 20px, 63svh, 500px);
   aspect-ratio: 1;
   border-radius: 10px;
   overflow: hidden;
-  border: 3px solid #e6d1aa;
+  background: linear-gradient(#646094, #4d477a 56%, #32335a);
   box-shadow:
-    0 6px #3f3159,
-    0 18px 34px #110c247a;
+    0 0 0 2px #fff5c7,
+    0 0 0 6px #f1b68c,
+    0 5px 0 6px #c57879,
+    0 10px 0 6px #904e70,
+    0 18px 24px #26162988;
 }
 .chess-sq {
   position: relative;
@@ -46,18 +36,19 @@
   cursor: pointer;
 }
 .chess-sq.light {
-  background: #ead9bc;
-  color: #5c4652;
+  background: #ffb9d43d;
+  box-shadow: inset 2px 2px #ffffff0d;
+  color: #fff5c7;
 }
 .chess-sq.dark {
-  background: #67779c;
+  background: #15184955;
   color: #f7ebd2;
 }
 .chess-sq.last.light {
-  background: #f5df8c;
+  background: #916ca4;
 }
 .chess-sq.last.dark {
-  background: #929c64;
+  background: #67518c;
 }
 .chess-sq.selected {
   box-shadow: inset 0 0 0 3px #ffd36b;
@@ -74,10 +65,13 @@
   opacity: 1;
 }
 .chess-piece {
-  width: 84%;
-  height: 84%;
-  filter: drop-shadow(0 2px 2px #14122655);
+  width: 98%;
+  height: 98%;
+  filter: drop-shadow(0 2px 1px #14122699);
   pointer-events: none;
+}
+.chess-piece[data-dark='true'] {
+  filter: drop-shadow(0 -1px 0 #ffefd8ad) drop-shadow(0 1px 1px #181433) drop-shadow(0 0 1px #f5d8ff);
 }
 .coord {
   position: absolute;
@@ -98,14 +92,14 @@
   width: 28%;
   height: 28%;
   border-radius: 50%;
-  background: #1b24406b;
+  background: #84ffeb;
   pointer-events: none;
 }
 .target-mark.capture {
   width: 84%;
   height: 84%;
   background: transparent;
-  border: 4px solid #1b244070;
+  border: 4px solid #84ffeb;
 }
 .chess-promo {
   position: absolute;

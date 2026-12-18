@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 
 import { ArrowUpRight, Play, RotateCcw, BookOpen } from 'lucide-react';
-import { CATEGORY_MAP } from '../engine/categories';
+import { categoriesOf, CATEGORY_MAP } from '../engine/categories';
 import { GameTheater } from './GameTheater';
 import { Portal } from './Portal';
 import { Emblem } from './Emblem';
@@ -114,7 +114,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               <Portal game={game.id} tier={currentTier} />
               <div>
                 <div className="guide-category">
-                  {catMeta.name} · {game.durationLabel}
+                  {categoriesOf(game).map(id => CATEGORY_MAP[id].name).join(' · ')} · {game.durationLabel}
                 </div>
                 <h1>{game.title}</h1>
                 <p>{game.tagline}</p>
@@ -137,7 +137,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                     ? 'Start Tutorial'
                     : game.id === 'roll-call'
                       ? 'Open today’s album'
-                      : 'Start Tier ' + currentTier}
+                      : game.id === 'expedition' ? 'Open expedition' : 'Start Tier ' + currentTier}
                 </button>
                 {tutorialSeen && (
                   <button type="button" className="btn btn-secondary replay-tutorial" onClick={openTutorial}>
@@ -249,7 +249,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               )}
 
               <div style={{ display: 'flex', justifyContent: 'center', gap: 10, flexWrap: 'wrap' }}>
-                {game.id !== 'roll-call' && (
+                {!game.persistent && (
                   <button className="btn btn-primary" onClick={launchPlay}>
                     <RotateCcw size={15} /> Play Tier {newTier}
                   </button>

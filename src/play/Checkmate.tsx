@@ -1,76 +1,117 @@
-import { memo, useMemo, useState } from 'react';
-import { Crown, Lightbulb } from 'lucide-react';
+import { memo, useId, useMemo, useState } from 'react';
+import { Chessman } from './art/Court';
+import { carve, brass, porcelain } from './art/carve';
+import { Lightbulb } from 'lucide-react';
 import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
-import { findKing, inCheck, legalMoves, moveToUci, pieceColor, sqName, type Promo } from './rules/chessEngine';
+import {
+  findKing,
+  inCheck,
+  legalMoves,
+  moveToUci,
+  pieceColor,
+  sqName,
+  type Promo,
+} from './rules/chessEngine';
 import { maxMisses, puzzleCount, rules } from './rules/Checkmate';
 import './Checkmate.css';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 
+const { sweep, gem } = carve(0.21, 0.26, 49);
 export const ChessPiece = memo(function ChessPiece({ piece }: { piece: string }) {
-  const isWhite = pieceColor(piece) === 'w';
-  const fill = isWhite ? '#fff4dc' : '#1e253d';
-  const shade = isWhite ? '#e7cfa2' : '#12172a';
-  const stroke = isWhite ? '#382a3e' : '#b4c6f0';
-  const t = piece.toLowerCase();
-
+  const white = pieceColor(piece) === 'w';
+  const id = useId();
+  const type = piece.toLowerCase(),
+    kind = 'rbnq'.indexOf(type);
   return (
-    <svg className="chess-piece" viewBox="0 0 48 48" aria-hidden="true">
-      <g fill={fill} stroke={stroke} strokeWidth="2.1" strokeLinejoin="round" strokeLinecap="round">
-        {t === 'p' && (
-          <>
-            <circle cx="24" cy="14" r="6" />
-            <path d="M18 22h12l-2 10h-8z" fill={shade} />
-            <path d="M13 38h22l-3-6H16z" />
-            <rect x="11" y="38" width="26" height="4" rx="1.5" fill={shade} />
-          </>
-        )}
-        {t === 'r' && (
-          <>
-            <path d="M13 10h5v4h3v-4h6v4h3v-4h5v8l-3 3v11H16V21l-3-3z" />
-            <path d="M16 21h16v11H16z" fill={shade} />
-            <path d="M12 38h24l-3-6H15z" />
-            <rect x="10" y="38" width="28" height="4" rx="1.5" fill={shade} />
-          </>
-        )}
-        {t === 'n' && (
-          <>
-            <path d="M15 36c0-6 5-9 6-13-2 0-4 2-6 1-2-1-2-5 1-8 2-2 5-4 8-7l3 3c4 0 8 4 8 11 0 6-2 10-4 13z" />
-            <path d="M22 14c3 4 4 10 2 22h11c1-6 0-14-4-18-3-3-6-4-9-4z" fill={shade} />
-            <circle cx="21" cy="16" r="1.4" fill={stroke} stroke="none" />
-            <rect x="11" y="36" width="26" height="5" rx="1.5" />
-          </>
-        )}
-        {t === 'b' && (
-          <>
-            <circle cx="24" cy="9" r="3" />
-            <path d="M17 24c0-7 4-11 7-12 3 1 7 5 7 12 0 4-2 7-3 9h-8c-1-2-3-5-3-9z" />
-            <path d="M21 17l6 6M27 17l-6 6" stroke={stroke} strokeWidth="1.8" />
-            <path d="M14 38h20l-3-5H17z" fill={shade} />
-            <rect x="11" y="38" width="26" height="4" rx="1.5" />
-          </>
-        )}
-        {t === 'q' && (
-          <>
-            <circle cx="10" cy="15" r="2.2" />
-            <circle cx="17" cy="11" r="2.2" />
-            <circle cx="24" cy="9" r="2.4" />
-            <circle cx="31" cy="11" r="2.2" />
-            <circle cx="38" cy="15" r="2.2" />
-            <path d="M11 18l5 15h16l5-15-6 6-4-10-3 9-3-9-4 10z" />
-            <path d="M15 33h18l-2 5H17z" fill={shade} />
-            <rect x="11" y="38" width="26" height="4" rx="1.5" />
-          </>
-        )}
-        {t === 'k' && (
-          <>
-            <path d="M24 6v7M20.5 9.5h7" stroke={stroke} strokeWidth="2.4" />
-            <path d="M13 21c0-5 5-7 11-7s11 2 11 7l-3 12H16z" />
-            <path d="M16 22c3-2 13-2 16 0l-2 11H18z" fill={shade} />
-            <path d="M14 38h20l-2-5H16z" />
-            <rect x="11" y="38" width="26" height="4" rx="1.5" fill={shade} />
-          </>
+    <svg className="chess-piece" data-dark={!white} viewBox="-28 -28 56 56" aria-hidden="true">
+      <defs>
+        <filter id={id} colorInterpolationFilters="sRGB">
+          <feColorMatrix
+            values={
+              white
+                ? '.42 .56 .16 0 .10  .32 .51 .14 0 .07  .28 .31 .12 0 .09  0 0 0 1 0'
+                : '.14 .18 .06 0 .03  .11 .13 .04 0 .04  .21 .28 .08 0 .16  0 0 0 1 0'
+            }
+          />
+        </filter>
+      </defs>
+      <g filter={'url(#' + id + ')'}>
+        {kind >= 0 ? (
+          <Chessman kind={kind} />
+        ) : (
+          <g transform="scale(.55) translate(0 -46)">
+            {sweep(
+              [
+                [65, 24, 24],
+                [74, 33, 33],
+                [82, 33, 33],
+                [86, 29, 29],
+              ],
+              porcelain,
+              8,
+            )}
+            {sweep(
+              [
+                [69, 29, 29],
+                [74, 34, 34],
+                [77, 34, 34],
+              ],
+              brass,
+              8,
+            )}
+            {sweep(
+              [
+                [37, 17, 17],
+                [53, 14, 14],
+                [65, 25, 25],
+                [69, 25, 25],
+              ],
+              porcelain,
+              8,
+            )}
+            {sweep(
+              [
+                [35, 19, 19],
+                [40, 23, 23],
+                [44, 20, 20],
+              ],
+              brass,
+              8,
+            )}
+            {type === 'k' ? (
+              <>
+                {sweep(
+                  [
+                    [15, 26, 26],
+                    [23, 30, 30],
+                    [38, 18, 18],
+                  ],
+                  porcelain,
+                  8,
+                )}
+                {sweep(
+                  [
+                    [-7, 6, 6],
+                    [18, 6, 6],
+                  ],
+                  brass,
+                  4,
+                )}
+                {sweep(
+                  [
+                    [-1, 18, 6],
+                    [6, 18, 6],
+                  ],
+                  brass,
+                  4,
+                )}
+              </>
+            ) : (
+              gem([0, 23, 0], 21, 21, porcelain, 8)
+            )}
+          </g>
         )}
       </g>
     </svg>
@@ -129,17 +170,7 @@ export function Checkmate(props: GameProps) {
       theme="checkmate"
       accent="#d4b3ff"
       status={`Puzzle ${run.round + 1}/${puzzleCount} · Misses ${s.errors}/${maxMisses}`}
-      prompt={
-        <div className="chess-prompt">
-          <strong>
-            <Crown size={18} /> White to move · Mate in {s.puzzle.mateIn}
-          </strong>
-          <small>
-            {s.puzzle.title} — {s.puzzle.motif} (Move {Math.min(s.step + 1, s.puzzle.mateIn)} of{' '}
-            {s.puzzle.mateIn})
-          </small>
-        </div>
-      }
+      prompt={null}
     >
       <div className="chess-stage">
         <div className="chess-board" role="grid" aria-label="Chess puzzle board">

@@ -6,7 +6,7 @@ import {
 import { Portal } from './Portal';
 import { Emblem, FoxMark } from './Emblem';
 import { FeatureModel, Nightfall } from './Nightfall';
-import { CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
+import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import {
   BrainProfile,
   CognitiveCategory,
@@ -139,7 +139,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     const q = searchQuery.trim().toLowerCase();
     return library.filter((g) => {
       if (favoritesOnly && !favorites.includes(g.id)) return false;
-      if (selectedCategories.length > 0 && !selectedCategories.includes(g.category)) {
+      if (selectedCategories.length > 0 && !categoriesOf(g).some((id) => selectedCategories.includes(id))) {
         return false;
       }
       if (!q) return true;
@@ -523,7 +523,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               </button>
             </div>
           </section>
-          <button className="daily-entry" onClick={onDaily}><span aria-hidden="true">{CATEGORIES.map(c=><i key={c.id} style={{background:c.color}}/>)}</span><strong>The Daily Five</strong><small>One game per category · New every day</small><ChevronRight/></button>
+          <button className="daily-entry" onClick={onDaily}><span aria-hidden="true">{CATEGORIES.slice(0, 5).map(c=><i key={c.id} style={{background:c.color}}/>)}</span><strong>The Daily Five</strong><small>Five of six categories · New every day</small><ChevronRight/></button>
           <div className="library-heading">
             <h2>Game library <span aria-live="polite">{filteredGames.length}</span></h2>
             <label className="game-search">
@@ -550,7 +550,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
           </div>
           <section className="games-grid" aria-label="Games">
             {filteredGames.map((game) => {
-              const cat = CATEGORY_MAP[game.category];
+              const tags = categoriesOf(game).map(id => CATEGORY_MAP[id]);
               const stats = bestByGame.get(game.id);
               return (
                 <article className="game-card" key={game.id}>
@@ -560,7 +560,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                     <span className="card-copy">
                       <strong>{game.title}</strong>
                       <span className="game-meta">
-                        <span style={{ color: cat.color }}>{cat.name}</span>
+                        <span>{tags.map((cat, i) => <span key={cat.id} style={{ color: cat.color }}>{i > 0 && ' · '}{cat.name}</span>)}</span>
                         <span className="length">{game.durationLabel}</span>
                       </span>
                       {stats && <span className="game-history">Tier {gameTiers[game.id] ?? 1} · Best CPI {stats.bestCpi} · {stats.plays} played</span>}

@@ -855,6 +855,13 @@ const { manifest, normalize, scale } = require('../src/play/daily.ts'),
   for (const [id, frames] of Object.entries(GAME_TUTORIALS)) {
     assert(frames.length >= 2, id);
     const { seed, events, elapsed } = frames.at(-1).replay;
+    if (id === 'expedition') {
+      const { depart, move } = require('../src/play/journal.ts');
+      const state = events.reduce((s, [, input]) => move(s, input), depart(0, 1, seed));
+      assert.equal(state.actions, 0);
+      assert.equal(state.distance, 3);
+      continue;
+    }
     if (id === 'roll-call') {
       const example = review(0, seed, 1);
       assert.equal(names[example.study[0]], 'Tomas');
@@ -884,10 +891,15 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.deepEqual(
-    table.slots.map((s) => s.category),
-    ['memory', 'attention', 'flexibility', 'reasoning', 'speed'],
-  );
+  assert.equal(table.rulesVersion, 6);
+  assert.equal(table.slots.length, 5);
+  assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
+  assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
+  const { GAME_MAP, categoriesOf } = require('../src/engine/categories.ts');
+  for (const slot of table.slots) {
+    assert(categoriesOf(GAME_MAP[slot.id]).includes(slot.category));
+    assert(!GAME_MAP[slot.id].persistent);
+  }
   days.add(table.slots.map((s) => s.id).join());
   for (const s of table.slots) {
     ids.add(s.id);
@@ -923,11 +935,21 @@ async function dailyTest() {
     await sql`INSERT INTO mm_profiles(username,display_name) VALUES ('alice','Alice'),('bob','Bob')`;
     const load = async (user = 'alice') =>
       (await api.GET(new Request('http://localhost/?username=' + user))).json();
+    // Published before the addition of Strategy. Start, save and finish on
+    // this exact edition even though the generator would now pick other games.
+    const date = '2026-12-17';
+    const published = { date, rulesVersion: 5, scoringVersion: 1, slots: [
+      ['memory','tricks-recall',1,2600], ['attention','vanguard',2,2200],
+      ['flexibility','split-axis',3,2100], ['reasoning','breaker-box',1,1250],
+      ['speed','polar-drift',3,1170],
+    ].map(([category,id,level,target]) => ({category,id,level,target,seed:[date,category,id,'puzzle'].join('|')})) };
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${date},${JSON.stringify(published)}::jsonb)`;
     const [one, two] = await Promise.all([load(), load('bob')]);
     assert.deepEqual(one, two);
     assert.equal(one.slots.length, 5);
     const m = await getManifest(one.date);
-    assert.deepEqual(m, manifest(one.date));
+    assert.deepEqual(m, published);
+    assert.notDeepEqual(m, manifest(one.date));
     assert.equal((await sql`SELECT day FROM mm_daily`).length, 1);
     const post = (values, handler = api) =>
       handler.POST(
@@ -1055,7 +1077,8 @@ async function dailyTest() {
     // Use a real dated Rune Forge slot, including an official save on a reveal.
     const forgeDay = range(120)
       .map((i) => manifest(new Date(clock + i * 86400000).toISOString().slice(0, 10)))
-      .find((day) => day.slots.some((slot) => slot.id === 'reasonable'));
+      .find((day) => day.slots.some((slot) => slot.id === 'reasonable') &&
+        day.slots.some(s => s.category === 'memory' && s.id !== 'sous-chef'));
     const slot = forgeDay.slots.find((slot) => slot.id === 'reasonable');
     clock = Date.parse(forgeDay.date) + 3600000;
     const began = clock;
@@ -1176,6 +1199,9 @@ async function dailyTest() {
       const memory = legacy.slots.find((s) => s.category === 'memory');
       assert.equal((await (await post({ date, game: memory.id, action: 'start' })).json()).seed, memory.seed);
     }
+    const strategy = require('./strategy.cjs');
+    await strategy.testCampaign(post, (day) => { clock = day; });
+    await strategy.testDaily(post, sql, (day) => { clock = day; });
     console.log(
       'PostgreSQL manifest, attempts, expired timer, same-day lock, standings, rollover and album OK',
     );

@@ -34,7 +34,7 @@ export function random(seed: string) {
 export type Random = ReturnType<typeof random>;
 export const range = (n: number) => Array.from({ length: n }, (_, i) => i);
 export type PlayEvent = [number, string];
-export type Replay = { seed: string; events: PlayEvent[]; elapsed: number; onAction: (e: PlayEvent) => void };
+export type Replay = { rulesVersion?: number; seed: string; events: PlayEvent[]; elapsed: number; onAction: (e: PlayEvent) => void };
 export type Rules<S> = {
   chime?: number;
   duration?: number;

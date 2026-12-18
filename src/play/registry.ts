@@ -28,8 +28,14 @@ import { rules as Oddity } from './rules/Oddity.js';
 import { rules as Tricks } from './rules/Tricks.js';
 import { rules as Kingdom } from './rules/Kingdom.js';
 import { rules as Checkmate } from './rules/Checkmate.js';
+import { rules as kiln } from './rules/Kiln.js';
+import { rules as stormwatch } from './rules/Stormwatch.js';
+import { rules as wildframe } from './rules/Wildframe.js';
 // Heterogeneous state stays private to each rules object and its Run.
 export const registry: Record<string, Rules<any>> = {
+  kiln,
+  stormwatch,
+  wildframe,
   janus: Janus,
   crosswire: Crosswire,
   'split-axis': FlightControl,

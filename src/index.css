@@ -165,7 +165,7 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .game-search input {background:transparent;color:#fff;font-size:.94rem;outline:none;border:0;padding:6px 0;width:0;flex:1;}
 .game-search input::placeholder {color:#becadc;}
 .game-search:focus-within {border-color:var(--primary);}
-.filters {border-bottom:1px solid var(--border);gap:clamp(20px,2.7vw,49px);margin:10px 0 27px;}
+.filters {flex-wrap:wrap;border-bottom:1px solid var(--border);gap:clamp(20px,2.7vw,49px);margin:10px 0 27px;}
 .filters button {
   gap:9px;white-space:nowrap;font-size:.94rem;position:relative;padding:0;min-height:53px;color:#bfccdd;font-weight:500;
 }

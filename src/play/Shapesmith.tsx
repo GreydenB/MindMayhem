@@ -1,6 +1,6 @@
 import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
-import { rules, forms } from './rules/Shapesmith';
+import { legacyRules, speedBonus, rules, forms } from './rules/Shapesmith';
 import './Shapesmith.css';
 import { useState, useId } from 'react';
 const colors = [
@@ -15,7 +15,8 @@ const colors = [
   '#f59779',
 ];
 export function Shapesmith(props: GameProps) {
-  const { s, run, send } = usePlay(props, rules, {
+  const legacy = (props.challenge?.rulesVersion ?? 6) < 6;
+  const { s, run, send } = usePlay(props, legacy ? legacyRules : rules, {
     q: 'left',
     e: 'right',
     arrowleft: 'left',
@@ -33,12 +34,29 @@ export function Shapesmith(props: GameProps) {
       </g>
     );
   };
+  const turns = s.turns.reduce((a, b) => a + b, 0);
+  const required = s.minimum.reduce((a, b) => a + b, 0);
   return (
     <Arena
       run={run}
       theme="mosaics"
       status={'Frame ' + (run.round + 1) + '/4 · Misses ' + s.errors + '/5'}
-      prompt={forms[s.id][0]}
+      prompt={
+        <>
+          {forms[s.id][0]}
+          {!legacy && (
+            <span
+              className="stone-count"
+              role="group"
+              aria-label="Frame turns and available bonus"
+              data-over={turns > required}
+            >
+              Turns {turns} of {required}
+              {s.pick >= 0 && <small> · Speed +{speedBonus(s, run.elapsed)}</small>}
+            </span>
+          )}
+        </>
+      }
     >
       <svg className="frame" viewBox="0 0 100 100">
         <defs>

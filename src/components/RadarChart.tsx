@@ -60,8 +60,8 @@ export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
         const a = angleAt(i);
         const x2 = cx + Math.cos(a) * maxR;
         const y2 = cy + Math.sin(a) * maxR;
-        const lx = Math.max(47, cx + Math.cos(a) * (maxR + 26));
-        const ly = cy + Math.sin(a) * (maxR + 22) - (i === 1 || i === 4 ? 28 : 0);
+        const lx = cx + Math.cos(a) * (maxR + 24);
+        const ly = cy + Math.sin(a) * (maxR + 28) + (Math.sin(a) < 0 ? -13 : 6);
         const cpi = categories[cat.id]?.cpi;
         return (
           <g key={cat.id}>

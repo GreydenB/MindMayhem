@@ -15,7 +15,7 @@ export default defineConfig({
         const { sql } = await (state.localForethought ??= database());
         server.middlewares.use(async (req, res, next) => {
           const url = new URL(req.url ?? '/', 'http://localhost');
-          if (!['/api/profile', '/api/leaderboard', '/api/daily', '/api/roll'].includes(url.pathname))
+          if (!['/api/profile', '/api/leaderboard', '/api/daily', '/api/roll', '/api/expedition'].includes(url.pathname))
             return next();
           try {
             const db = await server.ssrLoadModule('/api/_db.ts');
@@ -46,6 +46,12 @@ export default defineConfig({
       },
     },
   ],
+  build: {
+    rollupOptions: {
+      // Keep the stable UI runtime cacheable between game and artwork updates.
+      output: { manualChunks: { react: ['react', 'react-dom/client'] } },
+    },
+  },
   server: {
     port: 5173,
     watch: { ignored: ['**/.forethought-dev/**'] },

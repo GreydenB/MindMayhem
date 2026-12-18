@@ -9,6 +9,8 @@ import {
 } from '../types/game';
 
 export function tierScoreTarget(game: GameMeta, tier: number) {
+  // Strategy games have bounded scores, so an optimal session can always advance.
+  if (game.category === 'strategy') return Math.round(game.benchmarkScore * (.82 + Math.min(9, tier - 1) * .03));
   return game.benchmarkScore * (1 + (tier - 1) * 0.08) * 0.8;
 }
 

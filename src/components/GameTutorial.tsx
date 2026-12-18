@@ -88,7 +88,7 @@ export function GameTutorial({
   const frame = frames[index];
   const ratedLabel = daily?.started ? 'Resume official attempt'
     : daily ? 'Start official attempt'
-    : game.id === 'roll-call' ? 'Open today’s album' : `Play Tier ${tier} for CPI`;
+    : game.id === 'roll-call' ? 'Open today’s album' : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for CPI`;
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [phase]);
   useEffect(() => {
@@ -206,7 +206,7 @@ export function GameTutorial({
                   Practice never changes your CPI or tier.
                   {daily?.started ? ' Your official timer is still running.'
                     : daily ? ' Your official attempt stays available.'
-                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : ''}
+                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Play all seven days without waiting or saving.' : ''}
                 </p>
                 <div className="briefing-actions">
                   <button className={`btn ${phase === 'complete' ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setPhase('practice')}>

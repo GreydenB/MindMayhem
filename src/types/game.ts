@@ -1,4 +1,4 @@
-export type CognitiveCategory = 'reasoning' | 'speed' | 'memory' | 'attention' | 'flexibility';
+export type CognitiveCategory = 'reasoning' | 'speed' | 'memory' | 'attention' | 'flexibility' | 'strategy';
 
 export interface CategoryMeta {
   id: CognitiveCategory;
@@ -43,6 +43,9 @@ export interface GameMeta {
   id: string;
   title: string;
   category: CognitiveCategory;
+  /** Discovery and daily pools only. Records always use the primary category. */
+  secondary?: CognitiveCategory[];
+  persistent?: boolean;
   cognitiveFocus: string;
   tagline: string;
   howToPlay: string[];

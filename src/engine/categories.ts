@@ -41,7 +41,19 @@ export const CATEGORIES: CategoryMeta[] = [
     accentBg: 'transparent',
     description: 'Rapid visual processing, quick comparisons, subitizing, and reaction speed.',
   },
+  {
+    id: 'strategy',
+    name: 'Strategy',
+    shortName: 'Strategy',
+    color: '#f7a8d8',
+    accentBg: 'transparent',
+    description: 'Plan ahead, weigh uncertain outcomes and decide when to commit.',
+  },
 ];
+
+export function categoriesOf(game: GameMeta) {
+  return [game.category, ...(game.secondary ?? [])];
+}
 
 export const CATEGORY_MAP: Record<CognitiveCategory, CategoryMeta> = CATEGORIES.reduce(
   (acc, c) => {
@@ -78,7 +90,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Pick a stone in the tray. Compare its edges with the seams of the frame.',
       'Use the rotate controls to line up the stone. Drag it into place or tap its matching space.',
-      'When the stone fits, it locks in place. Five misses on a frame advance to the next inlay.',
+      'Take the shortest turn for each stone. Extra turns cost 8 points each. Finish quickly for a bonus. Five misses skip the frame.',
     ],
     controls: 'Drag or tap to place. Q and E or the arrow keys turn a stone.',
     durationLabel: '4 inlays',
@@ -120,6 +132,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'pirates-journey',
+    secondary: ['strategy'],
     title: "Jester's Gambit",
     category: 'reasoning',
     cognitiveFocus: 'Strategic Anticipation & Pathfinding',
@@ -219,6 +232,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'pack-and-fold',
+    secondary: ['reasoning'],
     title: 'Folded Kingdom',
     category: 'speed',
     cognitiveFocus: 'Rapid Spatial Visualization',
@@ -285,6 +299,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'shadow-trail',
+    secondary: ['speed'],
     title: 'Time Rift',
     category: 'memory',
     cognitiveFocus: 'N-Back Working Memory',
@@ -349,6 +364,7 @@ export const GAMES: GameMeta[] = [
   },
   {
     id: 'roll-call',
+    persistent: true,
     title: 'Roll Call',
     category: 'memory',
     cognitiveFocus: 'Face-Name Associative Memory',
@@ -541,6 +557,71 @@ export const GAMES: GameMeta[] = [
     controls: 'Drag or tap. Z undoes, R resets, Enter submits.',
     durationLabel: '45 seconds',
     benchmarkScore: 950,
+    implemented: true,
+  },
+  {
+    id: 'expedition',
+    title: 'Expedition',
+    category: 'strategy',
+    persistent: true,
+    cognitiveFocus: 'Long-term planning',
+    tagline: 'Follow the Glasswater to a lost city in seven days.',
+    howToPlay: [
+      'Spend three actions each UTC day. Unused actions expire at midnight UTC. Your journal saves after every action.',
+      'Explore to advance. Check today’s special opportunity and tomorrow’s weather. Gather food or rest before supplies run low.',
+      'Build camps for overnight recovery or research gear to tackle rough terrain. Reach the city by day seven with a healthy crew and a full journal.',
+    ],
+    controls: 'Choose an action, check its effects and confirm. Practice runs all seven days in one sitting.',
+    durationLabel: '7 days',
+    benchmarkScore: 1150,
+    implemented: true,
+  },
+  {
+    id: 'kiln',
+    title: 'Kiln',
+    category: 'strategy',
+    cognitiveFocus: 'Scheduling & opportunity costs',
+    tagline: 'Time the firings in a hillside pottery studio.',
+    howToPlay: [
+      'Read the order windows. A two-turn pot started on turn 3 finishes at the end of turn 4.',
+      'Tap a ready order to start firing. It must finish by its deadline. Busy kilns advance automatically.',
+      'Wait to save space for a later commission. Earn as much as possible across three working days.',
+    ],
+    controls: 'Tap an order to fire it or wait one turn.',
+    durationLabel: '3 days',
+    benchmarkScore: 900,
+    implemented: true,
+  },
+  {
+    id: 'stormwatch',
+    title: 'Stormwatch',
+    category: 'strategy',
+    cognitiveFocus: 'Reasoning under uncertainty',
+    tagline: 'Read the instruments and protect a valley town.',
+    howToPlay: [
+      'Each forecast row is one possible day. In a joint storm both hazards strike together.',
+      'Spend supplies on protection. Multiply each possible loss by its chance to compare plans.',
+      'Commit before the weather arrives. Your score rewards expected protection, even on a clear day. Later tiers add permanent improvements.',
+    ],
+    controls: 'Tap to toggle preparations, then commit. All weather and instruments are fictional.',
+    durationLabel: '3–5 days',
+    benchmarkScore: 900,
+    implemented: true,
+  },
+  {
+    id: 'wildframe',
+    title: 'Wildframe',
+    category: 'strategy',
+    cognitiveFocus: 'Optimal stopping',
+    tagline: 'Choose a single photograph in each of five habitats.',
+    howToPlay: [
+      'Every sighting has a quality score. The field guide shows how likely each score is on every independent draw.',
+      'Capture to keep this photograph or pass forever. The last shot is automatic.',
+      'Your strategy score compares each choice to the expected value of waiting. Photo quality is recorded separately in your album.',
+    ],
+    controls: 'Capture or pass with the buttons or the C and P keys.',
+    durationLabel: '5 rounds',
+    benchmarkScore: 900,
     implemented: true,
   },
 ];
