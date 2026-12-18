@@ -79,6 +79,9 @@ export const rules: Rules<Route> = {
       a.int(2) ? [4, 8] : [5, 7],
     ])
       edges.push([i, j, 1 + a.int(3)]);
+    // The square grid remains connected when the shortcuts disappear.
+    if (r.level >= 8) edges.pop();
+    if (r.level >= 9) edges.splice(2, 1);
     const s: Route = {
       posts,
       edges,
@@ -92,7 +95,8 @@ export const rules: Rules<Route> = {
       solved: false,
     };
     const optimum = shortest(s);
-    s.budget = optimum.spent + Math.max(1, 4 - Math.floor(r.level / 2));
+    const spare = r.level >= 9 ? 0 : Math.max(1, 4 - Math.floor(r.level / 2));
+    s.budget = optimum.spent + spare;
     // Offer the star only when a feasible alternative delivers sooner at extra cost.
     if (a.chance(0.34)) {
       for (const id of a.shuffle(range(n))) {

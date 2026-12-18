@@ -21,7 +21,7 @@ function Pines({ amber }: { amber: boolean }) {
   ));
 }
 
-export const PostalValley = memo(function PostalValley({ east }: { east: boolean }) {
+export const PostalValley = memo(function PostalValley({ east }: { east?: boolean }) {
   return (
     <svg className="valley" viewBox="0 0 500 500" aria-hidden="true">
       <path fill="#77b792" d="M0 0H500V500H0Z" />
@@ -46,7 +46,7 @@ export const PostalValley = memo(function PostalValley({ east }: { east: boolean
           <Pines amber={i % 5 === 0} />
         </g>
       ))}
-      {[75, 250, 425, east ? 311 : 364].map((left, i) => (
+      {[75, 250, 425, ...(east === undefined ? [] : [east ? 311 : 364])].map((left, i) => (
         <g key={i} transform={`translate(${left} 311) rotate(${i < 3 ? 0 : east ? -45 : 45})`}>
           <path fill="#985447" stroke="#754846" strokeWidth="3" d="M-17 -28H17V28H-17Z" />
           <path stroke="#ffce83" strokeDasharray="6 2" strokeWidth="26" d="M0 -28V28" />

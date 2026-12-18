@@ -2,7 +2,6 @@ import { type Rules } from '../engine.js';
 import { laws } from './runeLaws.js';
 import { makeLab, nextComparison, record, type Lab } from './runeEvidence.js';
 
-export const streakTarget = 5;
 export const levelCount = 3;
 type Forge = {
   lab: Lab;
@@ -10,6 +9,7 @@ type Forge = {
   phase: 'question' | 'feedback' | 'reveal';
   mistakes: number;
   gaveUp: boolean;
+  streakTarget: number;
 };
 
 export const rules: Rules<Forge> = {
@@ -28,6 +28,7 @@ export const rules: Rules<Forge> = {
       current: nextComparison(lab, r.rng('pair.' + r.round, 0)),
       mistakes: 0,
       gaveUp: false,
+      streakTarget: 5 + Math.max(0, r.level - 6),
     };
   },
   act(r, input) {
@@ -49,8 +50,8 @@ export const rules: Rules<Forge> = {
     record(s.lab, s.current);
     r.judge(ok, 0, ok ? 'Correct' : 'Streak reset');
     if (!ok) s.mistakes++;
-    if (r.streak === streakTarget) {
-      const extra = s.lab.history.length - s.lab.examples - streakTarget;
+    if (r.streak === s.streakTarget) {
+      const extra = s.lab.history.length - s.lab.examples - s.streakTarget;
       r.points += Math.max(90, 370 - extra * 10 - s.mistakes * 9);
     }
     s.phase = 'feedback';
@@ -58,7 +59,7 @@ export const rules: Rules<Forge> = {
   },
   alarm(r) {
     const s = r.state;
-    if (r.streak === streakTarget) {
+    if (r.streak === s.streakTarget) {
       s.phase = 'reveal';
       return;
     }

@@ -14,13 +14,13 @@ import {
 import { PUZZLES, type ChessPuzzle } from './chessPuzzles.js';
 
 export const puzzleCount = 4;
-export const maxMisses = 4;
 
 type BoardState = {
   puzzle: ChessPuzzle;
   pos: Position;
   step: number;
   errors: number;
+  maxMisses: number;
   usedHint: boolean;
   hintFrom: number;
   phase: 'white' | 'black' | 'done';
@@ -61,6 +61,8 @@ export const rules: Rules<BoardState> = {
       pos: parseFen(puzzle.fen),
       step: 0,
       errors: 0,
+      // Remove one retry across the four puzzles with each promotion.
+      maxMisses: 4 - Math.floor((r.level - 1 + r.round) / puzzleCount),
       usedHint: false,
       hintFrom: -1,
       phase: 'white',
@@ -93,9 +95,9 @@ export const rules: Rules<BoardState> = {
       r.judge(
         false,
         0,
-        s.errors >= maxMisses ? `${maxMisses} misses · next puzzle` : 'Not forced mate',
+        s.errors >= s.maxMisses ? 'No attempts left · next puzzle' : 'Not forced mate',
       );
-      if (s.errors >= maxMisses) {
+      if (s.errors >= s.maxMisses) {
         s.phase = 'done';
         r.wait(1050);
       }

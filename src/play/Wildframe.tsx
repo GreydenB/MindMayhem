@@ -4,16 +4,14 @@ import type { GameProps } from '../types/game';
 import { usePlay } from './Arena';
 import { lens, subject } from './art/wild/photo';
 import { LandscapeShot } from './art/Wildlife';
-import { atRisk, habitats, rules, species } from './rules/Wildframe';
+import { chanceLabel, habitats, improvementChance, rules, species } from './rules/Wildframe';
 import './strategy.css';
 
 function riskNote(s: ReturnType<typeof rules.init>) {
   const quality = s.shots[s.index];
-  if (s.wager && quality > s.wager) return `You beat ${s.wager}. Capture now for +5.`;
-  if (s.wager) return `Risk taken · Beat ${s.wager} or lose 35–90 points.`;
-  if (!atRisk(s)) return '';
-  if (quality === Math.max(...s.guide.quality)) return 'Best possible shot. Passing guarantees a penalty.';
-  return `Risky pass · Beat ${quality} for +5 or lose 35–90 points.`;
+  const odds = improvementChance(s.guide, quality, s.shots.length - s.index - 1);
+  const best = s.wager ? `Passed ${s.wager} · ` : '';
+  return best + (odds ? `${chanceLabel(odds)} chance to beat ${quality}` : 'Best possible shot');
 }
 
 export function Wildframe(props: GameProps) {
@@ -140,12 +138,13 @@ export function Wildframe(props: GameProps) {
               the value of another pass. Average the better values using their chances.
             </p>
             <p>
-              Planning starts at 90. Capturing below the value of waiting costs two points per quality point.
-              Photo points scale to 105 for the best quality in this light.
+              Planning starts at 90. Every pass and capture counts. Giving up a small edge costs little,
+              but repeated or large mistakes add up, even if you get lucky. The best photo in this light earns 105.
             </p>
             <p>
-              Passing a shot above the value of waiting puts it at risk. Beat the highest such shot for +5.
-              A tie costs 35 points. Each quality point below it costs two more, up to a total penalty of 90.
+              Pass a shot worth more than waiting and the best such shot becomes your benchmark.
+              Beating it adds up to 5 for the size and rarity of the gain. A tie adds nothing.
+              Falling short costs 12 plus 3 per quality point lost, up to 90.
             </p>
           </details>
           <button className="commit" onClick={() => send('next')}>

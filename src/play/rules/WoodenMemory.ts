@@ -15,7 +15,7 @@ export const rules: Rules<Order> = {
   chime: 294,
   init(r) {
     const a = r.rng(),
-      n = Math.min(8, 3 + r.round + Math.floor((r.level - 1) / 2)),
+      n = Math.min(8, 3 + r.round + Math.floor((r.level - (r.rulesVersion < 8 ? 1 : r.round % 2)) / 2)),
       pool = a.shuffle(range(8));
     return {
       steps: pool.slice(0, n).map((i) => [a.int(i >= 5 ? 6 : 5), i]),

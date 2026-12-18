@@ -19,7 +19,7 @@ export function weatherName(row: Outcome) {
   return row.events.map((i) => hazards[i]).join(' + ') || 'Clear';
 }
 export function forecast(level: number, rng: import('../engine.js').Random): Forecast {
-  const [a, b] = rng.shuffle(range(hazards.length));
+  const [a, b, c] = rng.shuffle(range(hazards.length));
   const odds = 35 + rng.int(6) * 5;
   const scenarios: [number[], number][] =
     level <= 2
@@ -39,15 +39,17 @@ export function forecast(level: number, rng: import('../engine.js').Random): For
             [[a, b], 30],
             [[], 20],
           ];
+  // Keep the first and joint rows in place for the two station updates.
+  if (level >= 9) scenarios.splice(3, 1, [[c], 15], [[], 5]);
   const rows = scenarios.map(([events, chance]) => ({
     chance,
     events,
     losses: range(4).map((i) => events.reduce((sum, j) => sum + damage[j][i], 0)),
   }));
-  const costs = level <= 2 ? [1, 1, 1, 1] : rng.shuffle([1, 2, 2, 3]);
+  const costs = level <= 3 ? [1, 1, 1, 1] : rng.shuffle([1, 2, 2, 3]);
   const lasting = level >= 8 ? rng.int(4) : -1;
   if (lasting >= 0) costs[lasting] = 3;
-  return { rows, costs, lasting, budget: level <= 2 ? 1 : level < 8 ? 3 : 4 };
+  return { rows, costs, lasting, budget: level <= 3 ? 1 : level < 8 ? 3 : 4 };
 }
 export function revised(f: Forecast, direction: number): Forecast {
   return {
@@ -110,7 +112,7 @@ export const rules: Rules<Day> = {
   init(r) {
     const days =
       r.state?.days ??
-      range(r.level <= 2 ? 3 : r.level < 6 ? 4 : 5).map((d) => forecast(r.level, r.rng('outlook', d)));
+      range([3, 4, 4, 4, 5, 5, 6, 6, 6, 7][r.level - 1]).map((d) => forecast(r.level, r.rng('outlook', d)));
     const built = r.state?.built ?? 0;
     const update = r.level >= 8 ? r.rng('observation').pick([-1, 1]) : 0;
     const outlook = revised(days[r.round], update);

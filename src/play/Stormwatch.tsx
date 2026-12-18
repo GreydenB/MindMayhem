@@ -167,7 +167,7 @@ export function Stormwatch(props: GameProps) {
             <>
               {f.rows.length > 2 && (
                 <small className="station-guide">
-                  {f.rows.length === 4
+                  {f.rows.length >= 4
                     ? 'Gauges include joint storms. The combined row already adds both losses.'
                     : 'Compare chance × loss for each row. Supplies refresh tomorrow.'}
                 </small>

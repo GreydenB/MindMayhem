@@ -78,7 +78,7 @@ console.log('Strategy discovery and shared category progress OK');
     if (tier <= 2) assert.equal(slow.score, fast.score);
     else assert(slow.score >= 800 && slow.score < fast.score);
     if (tier < 10) assert.equal(evaluateNextTier(tier, fast, GAME_MAP.parallax).nextTier, tier + 1);
-    assert.equal(evaluateNextTier(tier, missed, GAME_MAP.parallax).nextTier, Math.max(1, tier - 1));
+    assert.equal(evaluateNextTier(tier, missed, GAME_MAP.parallax).nextTier, tier);
 
     for (let i = 0; i < 300; i++) {
       const { town } = new Run(registry.parallax, 'vista' + i, tier).state;
@@ -273,7 +273,7 @@ for (const plan of plans.plans) {
 }
 for (let t = 1; t <= 10; t++) {
   const r = new Run(registry.stormwatch, 'town', t);
-  assert.equal(r.state.days.length, t <= 2 ? 3 : t < 6 ? 4 : 5);
+  assert.equal(r.state.days.length, [3, 4, 4, 4, 5, 5, 6, 6, 6, 7][t - 1]);
   while (!r.result) {
     const s = r.state;
     if (t >= 8) act(r, 'update');
@@ -333,8 +333,9 @@ const last = new Run(registry.wildframe, 'last', 1);
 while (last.state.phase === 'ready') act(last, 'pass');
 assert.equal(last.state.album[0].quality, last.state.shots.at(-1));
 assert.equal(last.state.index, last.state.shots.length - 1);
-const shoot = (shots, actions) => {
+const shoot = (shots, actions, guide = guides[0]) => {
   const r = new Run(registry.wildframe, 'risk', 1);
+  r.state.guide = guide;
   r.state.shots = shots;
   for (const action of actions) act(r, action);
   return r.state.album[0];
@@ -344,12 +345,25 @@ const won = shoot([80, 100], ['pass']);
 const tied = shoot([80, 80], ['pass']);
 const lost = shoot([80, 20], ['pass']);
 assert.equal(safe.merit, 195);
-assert.equal(won.merit, 200);
-assert.equal(tied.risk, -35);
+assert(won.merit < 200 && won.risk > 0);
+assert.equal(tied.risk, 0);
+assert(tied.planning < 90);
 assert.equal(lost.risk, -90);
 assert(lost.merit < tied.merit && tied.merit < shoot([80, 20], ['capture']).merit);
-assert.equal(shoot([80, 100, 20], ['pass', 'capture']).merit, won.merit);
-assert.equal(shoot([100, 80, 100], ['pass', 'pass']).risk, -35);
+const smart = shoot([80, 100, 20], ['pass', 'capture']);
+assert(smart.merit > won.merit && smart.merit >= 190);
+assert(shoot([100, 80, 100], ['pass', 'pass']).merit < won.merit);
+assert.equal(shoot([84, 96, 40, 40, 40], ['pass', 'capture'], guides[2]).merit, 200);
+const { improvementChance } = require('../src/play/rules/Wildframe.ts');
+const light = guides.find((g) => g.quality.includes(85));
+close(improvementChance(light, 85, 2), 0.2775);
+const gamble = (quality) => shoot([85, quality, 40], ['pass', 'capture'], light);
+assert(gamble(100).merit > shoot([85, 100, 40], ['capture'], light).merit);
+assert(gamble(100).merit < 200);
+assert(gamble(100).merit > gamble(85).merit);
+assert(gamble(85).merit > gamble(40).merit + 70);
+assert.deepEqual([100, 85, 70].map((quality) => gamble(quality).merit), [194, 173, 101]);
+assert(gamble(100).merit > shoot([85, 100], ['pass'], { ...light, weights: [93, 2, 2, 2, 1] }).merit);
 assert.equal(shoot([40, 100], ['pass']).merit, safe.merit);
 assert(shoot([20, 100], ['capture']).planning < 90);
 console.log('Wildframe planning, risk payouts, unseen shots and forced capture OK');
@@ -479,8 +493,8 @@ for (const tier of [...range(13).map((i) => i + 1), 30, 500]) {
   for (let seed = 0; seed < 24; seed++) {
     const s = depart(seed, 1, tier);
     assert.deepEqual(s, depart(seed, 1, tier));
-    assert.notEqual(s.seed, depart(seed, 1, tier + 1).seed);
-    assert.equal(s.tier, tier);
+    assert.equal(s.seed === depart(seed, 1, tier + 1).seed, tier >= 10);
+    assert.equal(s.tier, Math.min(10, tier));
     plannedTravel(s);
   }
 }
@@ -585,6 +599,13 @@ exports.testCampaign = async (post, setClock) => {
   const failed = await get();
   assert.equal((await get('claim', failed.journal.rev)).tier, 2);
   assert.equal(await savedTier(), 2);
+  const finalTrip = plannedTravel(depart(Math.floor(begin / dayMs) + 14, 1, 10));
+  await sql`INSERT INTO mm_expeditions(owner,state) VALUES('player/summit',${JSON.stringify(finalTrip)}::jsonb)`;
+  const atCap = await get('claim', finalTrip.rev, 'summit');
+  assert.equal(atCap.awarded, true);
+  assert.equal(atCap.journal.nextTier, 10);
+  assert.equal((await send('claim', atCap.journal.rev, 'summit')).status, 409);
+  assert.equal((await get('start', atCap.journal.rev, 'summit')).journal.tier, 10);
   console.log('Expedition PostgreSQL persistence, two devices, rollover and final claim OK');
 };
 
@@ -632,7 +653,7 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 7);
+    assert.equal(fresh.rulesVersion, 8);
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level);
     while (!r.result) {

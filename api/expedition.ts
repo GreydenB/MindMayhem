@@ -1,4 +1,5 @@
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
+import { masteryTier } from '../src/engine/tiers.js';
 import {
   complete,
   dawn,
@@ -34,7 +35,7 @@ export async function POST(request: Request) {
       if (rev !== (current?.rev ?? 0)) return new Response(null, { status: 409 });
       if (action === 'start' && canStart) next = depart(today, rev + 1, unlockedTier(current));
       else if (current && complete(current) && !current.claimed && action === 'claim') {
-        const nextTier = (current.tier ?? 1) + Number(current.distance === routeFor(current).goal);
+        const nextTier = masteryTier((current.tier ?? 1) + Number(current.distance === routeFor(current).goal));
         next = { ...current, claimed: true, nextTier, rev: rev + 1 };
         awarded = true;
       } else if (current) next = move(current, action);

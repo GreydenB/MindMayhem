@@ -41,7 +41,7 @@ const GlyphSvg = memo(function GlyphSvg({ g }: { g: SearchGlyph }) {
 
 export function Oddity(props: GameProps) {
   const { s, run, send } = usePlay(props, rules);
-  const cols = s.items.length <= 9 ? 3 : s.items.length <= 16 ? 4 : 5;
+  const cols = Math.ceil(Math.sqrt(s.items.length));
   return (
     <Arena run={run} theme="oddity" status={run.correct + ' found'} prompt="Find the symbol without a twin.">
       <div className="odd-tray plinth" style={{ gridTemplateColumns: 'repeat(' + cols + ',1fr)' }}>

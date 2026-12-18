@@ -150,7 +150,9 @@ export function RollCall({
               <div className="arena-meter">
                 {studying
                   ? 'Meet someone new · ' + s.study.length + ' left'
-                  : 'Recall · ' + (s.index + 1) + ' / ' + s.questions.length}
+                  : (s.questions.length === names.length ? 'All 100 names' : 'Recall') +
+                    ' · ' + (s.index + 1) + ' / ' + s.questions.length}
+                <span>People met <b>{Object.keys(s.history).length}/{names.length}</b></span>
               </div>
               {studying ? (
                 <>

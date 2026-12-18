@@ -3,7 +3,7 @@ import { Check, X, ArrowRight, Flame, Link2, Unlink2, Flag } from 'lucide-react'
 import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
 import { range } from './engine';
-import { rules, streakTarget, levelCount } from './rules/RuneForge';
+import { rules, levelCount } from './rules/RuneForge';
 import { laws, tiers, type RuneData } from './rules/runeLaws';
 import type { Experiment } from './rules/runeEvidence';
 import { Rune, Anvil, description } from './art/Rune';
@@ -80,11 +80,11 @@ export function RuneForge(props: GameProps) {
       prompt={
         <div className="forge-streak">
           <span>Streak</span>
-          {range(streakTarget).map((i) => (
+          {range(s.streakTarget).map((i) => (
             <i key={i} data-lit={run.streak > i} />
           ))}
           <strong>
-            {run.streak} / {streakTarget}
+            {run.streak} / {s.streakTarget}
           </strong>
         </div>
       }

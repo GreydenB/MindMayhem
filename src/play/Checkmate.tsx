@@ -13,7 +13,7 @@ import {
   sqName,
   type Promo,
 } from './rules/chessEngine';
-import { maxMisses, puzzleCount, rules } from './rules/Checkmate';
+import { puzzleCount, rules } from './rules/Checkmate';
 import './Checkmate.css';
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
@@ -169,7 +169,7 @@ export function Checkmate(props: GameProps) {
       run={run}
       theme="checkmate"
       accent="#d4b3ff"
-      status={`Puzzle ${run.round + 1}/${puzzleCount} · Misses ${s.errors}/${maxMisses}`}
+      status={`Puzzle ${run.round + 1}/${puzzleCount} · Misses ${s.errors}/${s.maxMisses}`}
       prompt={`Checkmate in ${s.puzzle.mateIn}`}
     >
       <div className="chess-stage">

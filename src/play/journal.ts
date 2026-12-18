@@ -1,5 +1,6 @@
 import type { GameSessionOutput } from '../types/game';
 import { random } from './engine.js';
+import { masteryTier, MAX_TIER } from '../engine/tiers.js';
 
 export const dayMs = 86400000;
 type Route = {
@@ -19,7 +20,7 @@ const tutorial: Route = { days: 2, goal: 10, markers: [0, 2, 4, 6, 8, 10], ridge
 function chart(seed: string, tier: number): Route {
   if (tier === 1) return { ...campaign, forecast: random(seed + '|weather').shuffle([0, 0, 1, 2, 3, 3, 4]) };
   const rng = random(seed + '|map');
-  const goal = tier >= 12 ? 30 : tier >= 9 ? 27 : tier >= 6 ? 24 : 21;
+  const goal = tier === MAX_TIER ? 30 : tier >= 9 ? 27 : tier >= 6 ? 24 : 21;
   const lengths = [3, 3, 3, 3, 3];
   for (let i = 15; i < goal; i++) lengths[rng.int(5)]++;
   const markers = [0];
@@ -87,8 +88,9 @@ export function depart(
   start: number,
   rev = 1,
   tier = 1,
-  seed = 'Glasswater · ' + new Date(start * dayMs).toISOString().slice(0, 10) + ' · Tier ' + tier,
+  seed = 'Glasswater · ' + new Date(start * dayMs).toISOString().slice(0, 10) + ' · Tier ' + masteryTier(tier),
 ): Journal {
+  tier = masteryTier(tier);
   return {
     seed,
     tier,
@@ -98,8 +100,8 @@ export function depart(
     day: 1,
     actions: 3,
     distance: 0,
-    food: tier >= 11 ? 5 : tier >= 5 ? 6 : 7,
-    energy: tier >= 11 ? 7 : 8,
+    food: tier >= 9 ? 5 : tier >= 5 ? 6 : 7,
+    energy: tier === MAX_TIER ? 7 : 8,
     materials: 3,
     morale: 8,
     opportunityUsed: false,
@@ -125,7 +127,7 @@ export function position(s: Journal) {
   return { leg, rough: ridges.includes(leg), progress: (leg + fraction) / (markers.length - 1) };
 }
 export function unlockedTier(s?: Journal | null) {
-  return s?.nextTier ?? s?.tier ?? 1;
+  return masteryTier(s?.nextTier ?? s?.tier);
 }
 export function climate(s: Journal, day = s.day) {
   return routeFor(s).forecast?.[day - 1] ?? random(s.seed + '|weather|' + day).int(weather.length);
@@ -327,7 +329,7 @@ export function expeditionScore(s: Journal, tier: number): GameSessionOutput {
   return {
     score: s.distance * 25 + (city ? 400 : 0) + 55 * s.discoveries.length + supplies,
     accuracy: (s.distance / goal) * 0.8 + (s.energy + s.morale) / 120,
-    levelReached: s.practice ? tier : (s.tier ?? 1),
+    levelReached: masteryTier(s.practice ? tier : s.tier),
     completed: city,
     proof: s.practice ? undefined : { rev: s.rev, day: s.start },
     expeditionTier: s.practice ? undefined : s.nextTier,

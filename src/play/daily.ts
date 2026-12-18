@@ -1,8 +1,7 @@
 import { categoriesOf, CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
-import { random } from './engine.js';
-const rulesVersion = 7,
-  scoringVersion = 1;
+import { random, CURRENT_RULES_VERSION as rulesVersion } from './engine.js';
+const scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };

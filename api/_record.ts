@@ -2,6 +2,7 @@ import { getSql } from './_db.js';
 import { GAME_MAP } from '../src/engine/categories.js';
 import { evaluateNextTier, sessionFcr } from '../src/engine/scoring.js';
 import { migrateRecords, migrateTiers } from '../src/engine/migration.js';
+import { masteryTier, MAX_TIER } from '../src/engine/tiers.js';
 import { registry } from '../src/play/registry.js';
 import { kingdomRules } from '../src/play/rules/Kingdom.js';
 import { Run } from '../src/play/engine.js';
@@ -148,10 +149,13 @@ export async function settle(username: string, input: PlayRecord) {
    WHERE ${!!game.persistent}::boolean OR EXISTS(SELECT 1 FROM consumed)
    ON CONFLICT(id) DO NOTHING RETURNING id
  )
- UPDATE mm_profiles SET game_tiers=game_tiers || ${JSON.stringify({ [gameId]: next })}::jsonb,
+ UPDATE mm_profiles SET game_tiers=game_tiers || jsonb_build_object(${gameId}::text,
+     GREATEST(COALESCE((game_tiers->>${gameId}::text)::int, 1), ${next}::int)),
    total_plays=total_plays+1,updated_at=NOW()
- WHERE username=${username} AND EXISTS(SELECT 1 FROM inserted) RETURNING username`;
-  return Response.json(saved ? { ok: true, record, nextTier: next } : { ok: true, duplicate: true });
+ WHERE username=${username} AND EXISTS(SELECT 1 FROM inserted) RETURNING game_tiers`;
+  return Response.json(saved
+    ? { ok: true, record, nextTier: masteryTier(saved.game_tiers[gameId]) }
+    : { ok: true, duplicate: true });
 }
 
 // Local history predating server replays remains available to its owner.
@@ -181,8 +185,9 @@ export async function importLocal(username: string, items: PlayRecord[], more: b
  ON CONFLICT(id) DO NOTHING`;
   if (more) return Response.json({ ok: true });
   // Reconstruct adaptive levels for a guest transfer using the same rules.
-  // Existing cloud tiers and the server-owned journal take precedence.
-  const earned: Record<string, number> = {};
+  // Start from the server's tier so offline promotions also work for existing players.
+  const [profile] = await sql`SELECT game_tiers FROM mm_profiles WHERE username=${username}`;
+  const earned = migrateTiers(profile?.game_tiers ?? {});
   const imported = storedRecords(
     await sql`SELECT * FROM mm_records WHERE username=${username} AND personal ORDER BY ts,id`,
   );
@@ -192,6 +197,11 @@ export async function importLocal(username: string, items: PlayRecord[], more: b
     if (r.tierPlayed !== tier) continue;
     earned[r.gameId] = evaluateNextTier(tier, { ...r, score: r.rawScore }, GAME_MAP[r.gameId]).nextTier;
   }
-  await sql`UPDATE mm_profiles SET game_tiers=${JSON.stringify(earned)}::jsonb || game_tiers WHERE username=${username}`;
+  // Merge under the row lock. A delayed upload cannot overwrite a newer win.
+  await sql`UPDATE mm_profiles SET game_tiers=game_tiers || COALESCE((
+    SELECT jsonb_object_agg(key, LEAST(${MAX_TIER}::int, value::int))
+    FROM jsonb_each_text(${JSON.stringify(earned)}::jsonb)
+    WHERE value::int > COALESCE((game_tiers->>key)::int, 0)
+  ), '{}'::jsonb) WHERE username=${username}`;
   return Response.json({ ok: true });
 }

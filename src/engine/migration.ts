@@ -1,5 +1,6 @@
 import { GAME_MAP } from './categories.js';
 import { sessionFcr } from './scoring.js';
+import { masteryTier } from './tiers.js';
 import type { PlayRecord } from '../types/game';
 const LEGACY_GAME_ID_MAP: Record<string, string> = {
   'fuse-clues': 'breaker-box',
@@ -71,7 +72,7 @@ export function migrateTiers(tiers: Record<string, number>) {
   for (const [id, value] of Object.entries(tiers)) {
     const key = migrateGameId(id);
     if (Object.hasOwn(GAME_MAP, key) && Number.isSafeInteger(value) && value >= 1)
-      next[key] = Math.max(next[key] ?? 1, value);
+      next[key] = Math.max(next[key] ?? 1, masteryTier(value));
   }
   return next;
 }

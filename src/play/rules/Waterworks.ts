@@ -13,7 +13,7 @@ type Channel = {
 export const rules: Rules<Channel> = {
   chime: 523,
   init(r) {
-    const e = r.round + 1 + Math.floor((r.level - 1) * 0.75),
+    const e = r.round + (r.rulesVersion < 8 ? 1 + Math.floor((r.level - 1) * 0.75) : r.level),
       kind = e < 6 ? e : [6, 5, 4, 6, 3, 5][(e - 6) % 6],
       n = e <= 2 ? 6 : e <= 5 ? 7 : 8;
     const a = r.rng(),
@@ -44,9 +44,12 @@ export const rules: Rules<Channel> = {
       .shuffle(range(n - 2 - (kind === 6 ? 2 : kind === 3 ? 1 : 0)))
       .slice(0, count)
       .map((i) => i + (kind === 6 ? 4 : kind === 3 ? 3 : 2));
+    // At the top end the pattern families rotate. Add a near miss to
+    // one more channel per tier so the same family still gets harder.
+    const extra = r.rulesVersion >= 8 && r.level + r.round >= 11 ? 1 : 0;
     const fake = a
       .shuffle([...new Set(seq.flatMap((v) => [v + 1, v + 2, v - 1]))].filter((v) => !seq.includes(v)))
-      .slice(0, Math.min(5, e + 1));
+      .slice(0, Math.min(5, e + 1) + extra);
     return {
       seq,
       hint,

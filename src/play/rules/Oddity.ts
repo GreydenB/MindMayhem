@@ -13,8 +13,8 @@ function glyphKey(g: SearchGlyph): string {
   return `${g.shape}|${g.color}|${g.innerDot}|${g.hollow}`;
 }
 
-function generateSearchBoard(level: number, a: Random): { items: SearchGlyph[]; uniqueIdx: number } {
-  const numPairs = Math.min(12, 4 + Math.floor(level * 1.2));
+function generateSearchBoard(level: number, a: Random, limit: number): { items: SearchGlyph[]; uniqueIdx: number } {
+  const numPairs = Math.min(limit, 4 + Math.floor(level * 1.2));
   const pool: SearchGlyph[] = [];
   const usedKeys = new Set<string>();
 
@@ -53,7 +53,8 @@ function generateSearchBoard(level: number, a: Random): { items: SearchGlyph[]; 
 export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: number; errors: number }> = {
   duration: 45000,
   init(r) {
-    return { ...generateSearchBoard(r.tier + r.round, r.rng()), wrongIdx: -1, errors: 0 };
+    const limit = Math.max(12, r.level + 5);
+    return { ...generateSearchBoard(r.level + r.round, r.rng(), limit), wrongIdx: -1, errors: 0 };
   },
   act(r, input) {
     const i = choice(input, r.state.items.length);

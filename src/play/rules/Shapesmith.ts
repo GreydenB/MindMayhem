@@ -189,8 +189,17 @@ function buildRules(updated: boolean): Rules<Inlay> {
     init(r) {
       const a = r.rng(),
         set = r.rng('set', 0).shuffle([4, 5, 6, 7, 8, 9, 10]);
-      const id = r.round === 0 ? a.int(4) : set[r.round - 1],
-        n = Math.min(forms[id][2].length, 3 + r.round + Math.floor(r.level / 3));
+      let id = r.round === 0 ? a.int(4) : set[r.round - 1];
+      let n = Math.min(forms[id][2].length, 3 + r.round + Math.floor(r.level / 3));
+      if (updated && r.rulesVersion >= 8 && r.round > 0) {
+        // Each tier adds one piece across the three larger frames. Allocate
+        // the largest first so a short outline never silently caps a puzzle.
+        for (let round = 3; round >= r.round; round--) {
+          n = 3 + round + Math.floor((r.level + round - 2) / 3);
+          const index = set.findIndex((shape) => forms[shape][2].length >= n);
+          id = set.splice(index, 1)[0];
+        }
+      }
       const pieces = split(id, n, a.int(forms[id][2].length)),
         order = a.shuffle(range(n)),
         angles = range(n).map(() => 45 * (a.int(7) + 1));

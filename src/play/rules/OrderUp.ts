@@ -26,6 +26,7 @@ type Table = {
   advanced: boolean;
   served: boolean;
   errors: number;
+  maxMisses: number;
 };
 
 function place(s: Table, meal: number, target: number | 'kitchen') {
@@ -59,7 +60,14 @@ export const rules: Rules<Table> = {
     const arrangements = orders(tray);
     let possible = arrangements;
     const clues: Clue[] = [];
-    for (const c of a.shuffle(pool)) {
+    // Rely less on explicit neighboring pairs once all six seats are in use.
+    const indirect = Math.max(0, r.level - 6);
+    const candidates = a.shuffle(pool);
+    if (indirect) {
+      const direct = candidates.filter((c) => c.k === 1).slice(0, indirect);
+      candidates.sort((a, b) => Number(direct.includes(a)) - Number(direct.includes(b)));
+    }
+    for (const c of candidates) {
       const kept = possible.filter((o) => fits(o, c));
       if (kept.length < possible.length) {
         clues.push(c);
@@ -85,6 +93,7 @@ export const rules: Rules<Table> = {
       advanced,
       served: false,
       errors: 0,
+      maxMisses: 5 - indirect,
     };
   },
   act(r, input) {
@@ -119,8 +128,8 @@ export const rules: Rules<Table> = {
       input === 'none' ? s.conflict : !s.plates.includes(-1) && s.clues.every((c) => fits(s.plates, c));
     if (!ok) {
       s.errors++;
-      r.judge(false, 0, s.errors >= 5 ? '5 misses · next table' : 'Check the clues');
-      if (s.errors >= 5) {
+      r.judge(false, 0, s.errors >= s.maxMisses ? 'No attempts left · next table' : 'Check the clues');
+      if (s.errors >= s.maxMisses) {
         s.served = true;
         r.wait(950);
       }

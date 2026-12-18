@@ -1,5 +1,6 @@
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
 import { localDay, review, respond, type Album } from '../src/play/roll.js';
+import { migrateTiers } from '../src/engine/migration.js';
 export async function POST(request: Request) {
   try {
     const { username, zone, tier, action, rev, ms } = await request.json();
@@ -11,7 +12,7 @@ export async function POST(request: Request) {
 
     const [{ state } = {}] = await sql`SELECT state FROM mm_albums WHERE username=${user}`;
     const [profile] = await sql`SELECT game_tiers FROM mm_profiles WHERE username=${user}`;
-    const played = Number(profile?.game_tiers?.['roll-call'] ?? 1);
+    const played = migrateTiers(profile?.game_tiers ?? {})['roll-call'] ?? 1;
     const today = review(localDay(new Date(), zone), user, played, state as Album);
     today.tier ??= played;
     const next = today.rev === rev && Number.isInteger(action) ? respond(today, action, ms) : today;

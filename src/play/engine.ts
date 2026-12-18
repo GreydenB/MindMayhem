@@ -1,4 +1,6 @@
 import type { GameSessionOutput } from '../types/game';
+import { masteryTier } from '../engine/tiers.js';
+export const CURRENT_RULES_VERSION = 8;
 // One stream per round and purpose. Decorative draws never shift the puzzles.
 export function random(seed: string) {
   let x = 2166136261;
@@ -66,7 +68,9 @@ export class Run<S> {
     readonly seed: string,
     readonly tier: number,
     events: PlayEvent[] = [],
+    readonly rulesVersion: number = CURRENT_RULES_VERSION,
   ) {
+    this.tier = masteryTier(tier);
     this.state = rules.init(this);
     for (const [time, input] of events) this.action(time, input);
   }
@@ -74,7 +78,7 @@ export class Run<S> {
     return random([this.seed, index, key].join('|'));
   }
   get level() {
-    return Math.min(10, this.tier);
+    return this.tier;
   }
   get elapsed() {
     return this.now - this.since;

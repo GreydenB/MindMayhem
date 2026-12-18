@@ -1,4 +1,5 @@
 import { random, range } from './engine.js';
+import { masteryTier } from '../engine/tiers.js';
 import type { GameSessionOutput } from '../types/game';
 // Index is the permanent studio sheet and frame. Append new portraits without reordering.
 export const names = (
@@ -18,7 +19,7 @@ export type Album = {
   correct: number;
   history: Record<number, Memory>;
   answer: number | null;
-  tier?:number;
+  tier?: number;
   result?: GameSessionOutput;
 };
 export function localDay(date = new Date(), zone = Intl.DateTimeFormat().resolvedOptions().timeZone) {
@@ -40,25 +41,31 @@ export function review(day: number, user: string, tier: number, last?: Album): A
     due = known
       .filter((i) => history[i].due <= day)
       .sort((i, j) => history[i].confidence - history[j].confidence || history[i].due - history[j].due);
-  const capacity = Math.min(12, 7 + Math.floor(tier / 2));
+  // Album size grows independently of the permanent tier, even at mastery.
+  tier = masteryTier(tier);
+  const capacity = Math.min(names.length, Math.max(
+    6 + tier,
+    (last?.questions.length ?? 0) + Number(!!last?.result),
+    known.length === names.length ? names.length : Math.floor(known.length * 0.85),
+  ));
   const confidence = known.reduce((v, i) => v + history[i].confidence, 0) / Math.max(1, known.length);
   const study = ids
     .filter((i) => !history[i])
-    .slice(
-      0,
-      known.length ? Math.min(1 + Math.floor(confidence * 3), Math.max(0, capacity - due.length)) : 4,
-    );
+    .slice(0, known.length ? 1 + Math.floor(confidence * 3) : Math.ceil(capacity / 2));
   const pool = [
     ...new Set([...study, ...due, ...known.sort((i, j) => history[i].due - history[j].due)]),
   ].slice(0, capacity);
   const trials = a.shuffle(pool);
-  if (trials.length < capacity) trials.push(...a.shuffle(pool).slice(0, capacity - trials.length));
+  // Reserve 100 questions for a full face-to-name challenge with no repeats.
+  const limit = pool.length === names.length ? names.length : Math.min(names.length - 1, capacity);
+  if (trials.length < limit) trials.push(...a.shuffle(pool).slice(0, limit - trials.length));
+  const full = trials.length === names.length;
   const questions = trials.map((face, i) => ({
     face,
-    reverse: i % 4 === 2,
+    reverse: !full && i % 4 === 2,
     options: a.shuffle([face, ...a.shuffle(pool.filter((k) => k !== face)).slice(0, 3)]),
   }));
-  return { day, rev: (last?.rev ?? 0) + 1, study, questions, history, index: 0, answer: null, correct: 0 };
+  return { day, tier, rev: (last?.rev ?? 0) + 1, study, questions, history, index: 0, answer: null, correct: 0 };
 }
 export function respond(album: Album, action: number, ms: number) {
   if (album.result) return album;
@@ -78,8 +85,9 @@ export function respond(album: Album, action: number, ms: number) {
         accuracy,
         levelReached: Object.keys(s.history).length,
         mistakes: s.index - s.correct,
-        summary:
-          s.correct + ' of ' + s.index + ' associations recalled. Your next session opens at local midnight.',
+        summary: s.correct === names.length && s.index === names.length
+          ? 'You named all 100 people correctly! A new album opens at local midnight.'
+          : s.correct + ' of ' + s.index + ' associations recalled. Your next session opens at local midnight.',
         metrics: [{ label: 'People met', value: String(Object.keys(s.history).length) }],
       };
     }

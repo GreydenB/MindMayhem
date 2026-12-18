@@ -855,8 +855,14 @@ assert.equal(
 );
 let album;
 for (let day = 0; day < 100; day++) {
-  album = review(day, 'a', 4, album);
-  assert(album.questions.some((q) => q.reverse));
+  const previous = album?.questions.length ?? 0;
+  album = review(day, 'a', Math.min(10, day + 1), album);
+  assert(album.questions.length >= previous);
+  if (album.questions.length < 100) assert(album.questions.some((q) => q.reverse));
+  else {
+    assert.equal(new Set(album.questions.map((q) => q.face)).size, 100);
+    assert(album.questions.every((q) => !q.reverse));
+  }
   while (!album.result) {
     const i = album.index,
       q = album.questions[i],
@@ -873,7 +879,13 @@ for (let day = 0; day < 100; day++) {
   assert.equal(album, respond(album, -1, 1));
 }
 assert.equal(Object.keys(album.history).length, 100);
+assert.equal(album.questions.length, 100);
+album = review(101, 'a', 10, album);
+while (!album.result)
+  album = respond(album, album.answer === null ? album.questions[album.index].face : -1, 1000);
+assert.match(album.result.summary, /all 100/);
 console.log('100 albums OK');
+require('./tiers.cjs');
 const { manifest, normalize, scale, editionKey } = require('../src/play/daily.ts'),
   { registry } = require('../src/play/registry.ts');
 {
@@ -930,7 +942,7 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 7);
+  assert.equal(table.rulesVersion, 8);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
@@ -1302,7 +1314,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 7);
+    assert.equal(upgraded.rulesVersion, 8);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1322,7 +1334,7 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 7);
+        assert.equal(fallback.rulesVersion, 8);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
@@ -1343,7 +1355,7 @@ async function dailyTest() {
       const send = async (action, events) => (await post({ date, game, action, events })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
-      assert.equal(fresh.rulesVersion, 7);
+      assert.equal(fresh.rulesVersion, 8);
       const run = new Run(registry[game], fresh.seed, item.level);
       const { shortest } = require('../src/play/rules/MessageMatch.ts');
       const events = [];

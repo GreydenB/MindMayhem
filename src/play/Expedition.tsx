@@ -15,6 +15,7 @@ import {
   Moon,
 } from 'lucide-react';
 import type { GameProps } from '../types/game';
+import { masteryTier } from '../engine/tiers';
 import { Atlas } from './art/Atlas';
 import {
   climate,
@@ -164,7 +165,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
   const result = expeditionScore(s, initialTier);
   return (
     <div className="strategy-game expedition">
-      {!s.practice && <strong className="expedition-tier">Expedition · Tier {s.tier ?? 1}</strong>}
+      {!s.practice && <strong className="expedition-tier">Expedition · Tier {masteryTier(s.tier)}</strong>}
       <header>
         <span>
           Day {s.day}/{days}
@@ -199,8 +200,8 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
                 {s.claimed
                   ? 'Next expedition · Tier ' + page?.tier
                   : s.distance === goal
-                    ? 'Next expedition · Tier ' + ((s.tier ?? 1) + 1)
-                    : 'You stay at Tier ' + (s.tier ?? 1)}
+                    ? 'Next expedition · Tier ' + masteryTier((s.tier ?? 1) + 1)
+                    : 'You stay at Tier ' + masteryTier(s.tier)}
               </p>
             )}
             <p>

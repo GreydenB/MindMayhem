@@ -1,5 +1,6 @@
 import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
 import { GAME_MAP } from './categories.js';
+import { mergeTiers } from './tiers.js';
 import { curate, preferences } from './training.js';
 import { computeFcrProfile, utcDay } from './scoring.js';
 import type { LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
@@ -140,14 +141,21 @@ export function saveProgress(progress: UserProgress): void {
   }
 }
 
+export function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
+  const map = new Map<string, PlayRecord>();
+  for (const r of a) map.set(r.id, r);
+  for (const r of b) map.set(r.id, r);
+  return Array.from(map.values()).sort((x, y) => x.timestamp - y.timestamp);
+}
+
 export function appendRecord(progress: UserProgress, record: PlayRecord, nextTier: number): UserProgress {
+  // A different tab may have finished a higher-tier session during this one.
+  const saved = loadProgress(progress.username);
+  const tiers = mergeTiers(progress.gameTiers, saved.gameTiers);
   const next: UserProgress = {
     ...progress,
-    records: [...progress.records, record],
-    gameTiers: {
-      ...progress.gameTiers,
-      [record.gameId]: nextTier,
-    },
+    records: mergeRecords(saved.records, [...progress.records, record]),
+    gameTiers: mergeTiers(tiers, { [record.gameId]: nextTier }),
   };
   saveProgress(next);
   return next;

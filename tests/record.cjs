@@ -251,6 +251,27 @@ module.exports = async (sql, setClock) => {
   assert.equal(after.categoryFcr.speed, after.overallFcr);
   assert.equal(after.records[0].rawScore, 1000);
 
+  // A second device finishes an old Tier 2 run after this player has
+  // already reached the cap. Keep both the actual play tier and the win.
+  const delayed = await (await post({ action: 'begin', gameId: 'parallax' }, player)).json();
+  assert.equal(delayed.tier, 2);
+  await sql`UPDATE mm_profiles SET game_tiers='{"parallax":10}'::jsonb WHERE username=${player}`;
+  const stale = new Run(registry.parallax, delayed.seed, delayed.tier);
+  const misses = [];
+  while (!stale.result) {
+    misses.push([stale.now + 1000, String((stale.state.town.answer + 1) % 4)]);
+    stale.action(...misses.at(-1));
+    stale.advance(stale.due);
+  }
+  setClock(Date.now() + stale.now);
+  const late = await (await post({
+    record: { gameId: 'parallax', proof: { seed: delayed.seed, events: misses, elapsed: stale.now } },
+  }, player)).json();
+  assert.equal(late.record.tierPlayed, 2);
+  assert.equal(late.nextTier, 10);
+  assert.equal((await read(player)).gameTiers.parallax, 10);
+  assert.equal((await (await post({ action: 'begin', gameId: 'parallax' }, player)).json()).tier, 10);
+
   console.log(
     'Server FCR replay, forged input rejection, duplicate writes, 407-play migration, preferences and day rollover OK',
   );

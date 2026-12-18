@@ -9,7 +9,7 @@ export function kingdomRules(reduced = false): Rules<Town> {
   return {
     duration: 45000,
     init(r) {
-      return { board: generateKingdom(r.tier + r.round, r.rng().shuffle), fold: null };
+      return { board: generateKingdom(r.tier + r.round, r.rng().shuffle, Math.max(0, r.level - 7)), fold: null };
     },
     act(r, input) {
       const { board, fold } = r.state,

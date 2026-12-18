@@ -24,7 +24,7 @@ export type Village = {
 
 // North is -Z. Keep the square clear, with a different focal building
 // down each sightline. The river occupies the gap between streets.
-export function village(rng: Random, level: number, theme: number): Village {
+export function village(rng: Random, level: number, theme: number, legacy = false): Village {
   const stage = level <= 2 ? 0 : level <= 5 ? 1 : level <= 8 ? 2 : 3;
   const jitter = (a: number) => ((rng.int(201) - 100) * a) / 100;
   const wide = stage === 3;
@@ -147,7 +147,11 @@ export function village(rng: Random, level: number, theme: number): Village {
   }
   const answer = rng.int(4),
     artSeed = String(rng.int(0x100000000));
-  const bearing = stage === 0 ? 0 : rng.pick([0, Math.PI]) + jitter(stage === 1 ? 0.18 : 0.4);
+  // Rotate the overview a little farther at each tier within a landscape
+  // stage. Keep the first view aligned with the cardinal directions.
+  const bearing = legacy
+    ? stage === 0 ? 0 : rng.pick([0, Math.PI]) + jitter(stage === 1 ? 0.18 : 0.4)
+    : (stage === 0 ? 0 : rng.pick([0, Math.PI])) + (level - 1) * 0.05 * rng.pick([-1, 1]);
   return { theme, stage, river, plots, people, answer, artSeed, bearing };
 }
 
@@ -156,7 +160,7 @@ export const rules: Rules<Question> = {
   chime: 620,
   init(r) {
     const tour = r.rng('tour', 0).shuffle(range(places.length));
-    return { town: village(r.rng(), r.level, tour[r.round % tour.length]), picked: -1 };
+    return { town: village(r.rng(), r.level, tour[r.round % tour.length], r.rulesVersion < 8), picked: -1 };
   },
   act(r, input) {
     const picked = choice(input, 4);

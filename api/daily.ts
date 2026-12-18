@@ -100,6 +100,7 @@ function replay(slot: Slot, rulesVersion: number, events: PlayEvent[], elapsed: 
     slot.seed,
     slot.level,
     events,
+    rulesVersion,
   );
   run.advance(elapsed);
   const result = run.result;

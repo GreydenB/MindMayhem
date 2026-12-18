@@ -1,29 +1,46 @@
 import { CATEGORIES, GAME_MAP, GAMES, categoriesOf } from './categories.js';
 import { FcrProfile, CognitiveCategory, GameMeta, GameSessionOutput, PlayRecord } from '../types/game';
+import { masteryTier, MAX_TIER } from './tiers.js';
+
+// Fixed-length games can run out of available points before the normal
+// promotion curve ends. Reserve some headroom even for the final promotion.
+const finalTargets: Record<string, number> = {
+  'stray-dispatch': 1200,
+  shapesmith: 1100,
+  'pirates-journey': 1090,
+  reasonable: 1050,
+  checkmate: 1060,
+  'polar-drift': 1100,
+  'marsh-hop': 1070,
+  'bellhop-tally': 980,
+  'low-tide': 1000,
+  'roll-call': 1040,
+  'pond-watch': 1080,
+  'train-of-thought': 1100,
+  'steam-and-pour': 1100,
+};
 
 export function tierScoreTarget(game: GameMeta, tier: number) {
-  // Strategy games have bounded scores, so an optimal session can always advance.
+  const step = masteryTier(tier) - 1;
   if (game.category === 'strategy')
-    return Math.round(game.benchmarkScore * (0.82 + Math.min(9, tier - 1) * 0.03));
-  return game.benchmarkScore * (1 + (tier - 1) * 0.08) * 0.8;
+    return Math.round(game.benchmarkScore * (0.82 + step * 0.03));
+  const start = game.benchmarkScore * 0.8;
+  const final = finalTargets[game.id];
+  return final
+    ? Math.round(start + (final - start) * Math.min(1, step / (MAX_TIER - 2)))
+    : Math.ceil((game.benchmarkScore * 80 * (100 + step * 8)) / 10000);
 }
 
 export function evaluateNextTier(
   currentTier: number,
   output: GameSessionOutput,
   game: GameMeta,
-): { nextTier: number; delta: -1 | 0 | 1 } {
-  if (game.id === 'expedition') {
-    const promoted = output.expeditionTier === currentTier + 1;
-    return { nextTier: promoted ? currentTier + 1 : currentTier, delta: promoted ? 1 : 0 };
-  }
-  if (output.accuracy >= 0.78 && output.score >= tierScoreTarget(game, currentTier)) {
-    return { nextTier: currentTier + 1, delta: 1 };
-  }
-  if (output.accuracy < 0.45 && currentTier > 1) {
-    return { nextTier: currentTier - 1, delta: -1 };
-  }
-  return { nextTier: currentTier, delta: 0 };
+): { nextTier: number; delta: 0 | 1 } {
+  const tier = masteryTier(currentTier);
+  const qualified = game.id === 'expedition'
+    ? output.expeditionTier === tier + 1
+    : output.accuracy >= 0.78 && output.score >= tierScoreTarget(game, tier);
+  return qualified && tier < MAX_TIER ? { nextTier: tier + 1, delta: 1 } : { nextTier: tier, delta: 0 };
 }
 
 // Each benchmark is for one whole game (a timed run, a fixed set of puzzles,
@@ -38,7 +55,7 @@ export function sessionFcr(
   const accuracy = clamp(record.accuracy);
   const ratio = Math.max(0, record.rawScore) / game.benchmarkScore;
   const points = 0.85 * clamp(ratio) + 0.15 * clamp((ratio - 1) / 0.6);
-  const difficulty = clamp((record.tierPlayed - 1) / 9);
+  const difficulty = clamp((record.tierPlayed - 1) / (MAX_TIER - 1));
   const completion =
     game.id === 'expedition' && !(record.completed ?? record.summary?.startsWith('Aster Vale discovered'))
       ? 0.8

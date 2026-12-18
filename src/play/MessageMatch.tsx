@@ -94,7 +94,7 @@ const RouteBoard = memo(function RouteBoard({
   const occupied = here >= 0 && mail[here >> 1] < (here % 2 ? 2 : 1);
   return (
     <div className="post-map">
-      <PostalValley east={edges.some(([a, b]) => a === 4 && b === 8)} />
+      <PostalValley east={edges.length < 14 ? undefined : edges.some(([a, b]) => a === 4 && b === 8)} />
       <Roads node={node} edges={edges} energy={energy} />
       {range(9).map((i) => {
         const index = posts.indexOf(i);

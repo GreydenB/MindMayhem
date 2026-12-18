@@ -106,7 +106,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the clues from left to right. Pick a meal from the kitchen or a plate, then tap its destination.',
       'Two filled plates swap meals. Tap the same plate twice to return its meal to the kitchen.',
-      'Serve quickly for a speed bonus. Five misses on a table advance automatically.',
+      'Serve quickly for a speed bonus. Each table shows its miss limit. Higher tiers give you fewer tries.',
       'Some advanced orders contain contradictory clues. Choose Impossible if nothing fits.',
     ],
     controls: 'Tap or drag meals between plates. Escape cancels a selection.',
@@ -157,7 +157,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Study the examples. Compare shape, color, symbol and number to find the hidden rule.',
       'You have unlimited attempts. Choose Compatible or Incompatible — the history always records the true result.',
-      'Get five right in a row to reveal the rule, or press Give Up to reveal it and advance.',
+      'Build the streak shown to reveal the rule. It starts at five and rises to nine in expert play. Give Up reveals it and advances.',
     ],
     controls: 'Tap a choice or use Left for Compatible and Right for Incompatible.',
     durationLabel: '3 levels',
@@ -191,7 +191,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'White always moves first. Calculate forcing checks, sacrifices, and mating nets.',
       'Tap a White piece and choose its destination. Black automatically responds with the strongest defense.',
-      'Four wrong attempts on a puzzle advance to the next board. Use Hint if you need help spotting the starting piece.',
+      'Each puzzle shows how many misses you have before the next board. Higher tiers allow fewer misses. Hint highlights a starting piece.',
     ],
     controls: 'Tap a White piece, then tap a highlighted square.',
     durationLabel: '4 puzzles',
@@ -389,7 +389,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Meet new faces and keep their names fresh with one daily album.',
     howToPlay: [
       'Study each new face and name. Your album remembers the people you’ve met.',
-      'Choose the matching name or portrait. Difficult names return sooner for review.',
+      'Choose the matching name or portrait. Albums keep growing past Tier 10 until you can name all 100 people in one sitting.',
       'One session opens each local midnight. Reopen today’s album to continue where you left off.',
     ],
     controls: 'Tap a name or face.',
@@ -622,7 +622,7 @@ export const GAMES: GameMeta[] = [
       'Commit before the weather arrives. Your score rewards expected protection, even on a clear day. Later tiers add permanent improvements.',
     ],
     controls: 'Tap to toggle preparations, then commit. All weather and instruments are fictional.',
-    durationLabel: '3–5 days',
+    durationLabel: '3–7 days',
     benchmarkScore: 900,
     implemented: true,
   },
@@ -635,7 +635,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Every sighting has a quality score. The field guide shows how likely each score is on every independent draw.',
       'Capture to keep this photograph or pass forever. The last shot is automatic.',
-      'Planning and photo quality earn up to 195. Pass a shot worth more than waiting and beat it for 5 extra points. A tie or worse costs 35–90.',
+      'Every decision and the photo you keep count. Beating a strong shot you passed earns up to 5 extra points. A worse photo can cost up to 90.',
     ],
     controls: 'Capture or pass with the buttons or the C and P keys.',
     durationLabel: '5 rounds',

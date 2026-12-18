@@ -3,6 +3,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
 import { GAMES, GAME_MAP } from './engine/categories';
+import { mergeTiers } from './engine/tiers';
 import { computeFcrProfile, sessionFcr, evaluateNextTier, DAY, utcDay } from './engine/scoring';
 import { sound } from './engine/sound';
 import {
@@ -13,6 +14,7 @@ import {
   fetchLeaderboard,
   getActiveUsername,
   loadProgress,
+  mergeRecords,
   normalizeUsernameLocal,
   profileRequest,
   guestTraining,
@@ -118,13 +120,6 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   constellations: Wired,
 };
 
-function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
-  const map = new Map<string, PlayRecord>();
-  for (const r of a) map.set(r.id, r);
-  for (const r of b) map.set(r.id, r);
-  return Array.from(map.values()).sort((x, y) => x.timestamp - y.timestamp);
-}
-
 export default function App() {
   const [progress, setProgress] = useState<UserProgress>(() => {
     const loaded = guestTraining(loadProgress());
@@ -199,6 +194,7 @@ export default function App() {
       commit({
         ...cloud,
         records: mergeRecords(newPlays, cloud.records),
+        gameTiers: mergeTiers(current.gameTiers, cloud.gameTiers),
         preferences: current.preferences !== local.preferences ? current.preferences : cloud.preferences,
         soundEnabled: current.soundEnabled !== local.soundEnabled ? current.soundEnabled : cloud.soundEnabled,
       });
@@ -235,14 +231,13 @@ export default function App() {
         cloud = await fetchCloudProfile(norm);
       }
       setActiveUsername(norm);
+      const cached = fresh ? undefined : loadProgress(norm);
       commit({
         ...cloud,
-        records: fresh
-          ? cloud.records
-          : mergeRecords(
-              loadProgress(norm).records.filter((r) => !r.synced),
-              cloud.records,
-            ),
+        gameTiers: cached ? mergeTiers(cached.gameTiers, cloud.gameTiers) : cloud.gameTiers,
+        records: cached
+          ? mergeRecords(cached.records.filter((r) => !r.synced), cloud.records)
+          : cloud.records,
       });
       setSyncStatus('synced');
     } catch (error) {
@@ -282,6 +277,7 @@ export default function App() {
 
   const handleRecordResult = (game: GameMeta, output: GameSessionOutput, tierPlayed: number) => {
     const { nextTier, delta } = evaluateNextTier(tierPlayed, output, game);
+    const previous = latest.current.gameTiers[game.id] ?? 1;
     const proof = progress.username ? output.proof : undefined;
     const id = proof
       ? 'seed' in proof
@@ -316,6 +312,9 @@ export default function App() {
           if (current.username !== user) return;
           commit({
             ...current,
+            gameTiers: data?.nextTier
+              ? mergeTiers(current.gameTiers, { [game.id]: data.nextTier })
+              : current.gameTiers,
             records: current.records.map((r) =>
               r.id === rec.id ? { ...(data?.record ?? r), proof: undefined, synced: true } : r,
             ),
@@ -324,7 +323,8 @@ export default function App() {
         })
         .catch(() => setSyncStatus('offline'));
     }
-    return { record: rec, nextTier, tierDelta: delta };
+    const tierDelta: 0 | 1 = nextTier > previous ? delta : 0;
+    return { record: rec, nextTier: next.gameTiers[game.id], tierDelta };
   };
 
   const handleResetProgress = () => {

@@ -4,6 +4,7 @@ import { migrateTiers } from '../src/engine/migration.js';
 import { computeFcrProfile, utcDay } from '../src/engine/scoring.js';
 import { curate, preferences } from '../src/engine/training.js';
 import { GAME_MAP } from '../src/engine/categories.js';
+import { masteryTier } from '../src/engine/tiers.js';
 
 export async function GET(request: Request) {
   try {
@@ -53,7 +54,7 @@ export async function GET(request: Request) {
         tutorials: [...tutorials],
         gameTiers: {
           ...migrateTiers(profile.game_tiers),
-          expedition: Number(campaign?.next ?? campaign?.tier ?? 1),
+          expedition: masteryTier(Number(campaign?.next ?? campaign?.tier ?? 1)),
         },
         soundEnabled: profile.sound_enabled,
         preferences: focus,

@@ -25,6 +25,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       replay?.seed ?? props.sessionSeed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
       props.initialTier,
       replay?.events,
+      challenge?.rulesVersion,
     );
     // Resolve expired study windows before the first paint of a resumed session.
     if (replay) instance.advance(replay.elapsed);

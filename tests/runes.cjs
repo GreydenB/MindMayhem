@@ -162,7 +162,8 @@ for (let tier = 1; tier <= 10; tier++) {
       assert.equal(r.streak, 0);
       if (i === 0) send('continue');
       const initial = s.lab.history.length;
-      for (let j = 0; j < 10; j++) {
+      const comparisons = 10 + Math.max(0, tier - 6);
+      for (let j = 0; j < comparisons; j++) {
         const ok = j !== 4;
         const actual = compatible(law.id, s.current);
         send(ok === actual ? 'yes' : 'no');
@@ -173,18 +174,18 @@ for (let tier = 1; tier <= 10; tier++) {
         assert.equal(s.lab.history.length, initial + j + 1);
         if (j === 4 && i === 0) assert.deepEqual(new Run(rules, seed, tier, log).state, r.state);
         r.advance(r.due);
-        assert.equal(s.phase, j === 9 ? 'reveal' : 'question');
+        assert.equal(s.phase, j === comparisons - 1 ? 'reveal' : 'question');
       }
       r.advance(r.now + 60000);
       send('no');
       assert.equal(r.round, level);
       assert.equal(s.phase, 'reveal');
-      assert.equal(s.lab.history.length, initial + 10);
+      assert.equal(s.lab.history.length, initial + comparisons);
       assert.equal(laws[s.lab.rule - 1].text, law.text);
       send('continue');
     }
     assert.equal(r.result.mistakes, 3);
-    assert.equal(r.attempts, 30);
+    assert.equal(r.attempts, 30 + 3 * Math.max(0, tier - 6));
     assert.deepEqual(new Run(rules, seed, tier, log).result, r.result);
   }
 }

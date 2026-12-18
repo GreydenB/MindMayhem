@@ -9,6 +9,7 @@ import { GameTutorial } from './GameTutorial';
 import '../scenes.css';
 import '../games.css';
 import { tierScoreTarget } from '../engine/scoring';
+import { MAX_TIER } from '../engine/tiers';
 import { sound } from '../engine/sound';
 import { hasSeenTutorial, startSession } from '../engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from '../types/game';
@@ -26,7 +27,7 @@ interface GameShellProps {
     game: GameMeta,
     output: GameSessionOutput,
     tierPlayed: number,
-  ) => { record: PlayRecord; nextTier: number; tierDelta: -1 | 0 | 1 };
+  ) => { record: PlayRecord; nextTier: number; tierDelta: 0 | 1 };
   onBack: () => void;
 }
 
@@ -47,8 +48,9 @@ export const GameShell: React.FC<GameShellProps> = ({
   const [activeRunTier, setActiveRunTier] = useState(currentTier);
   const [lastOutput, setLastOutput] = useState<GameSessionOutput | null>(null);
   const [lastRecord, setLastRecord] = useState<PlayRecord | null>(null);
-  const [tierDelta, setTierDelta] = useState<-1 | 0 | 1>(0);
-  const [newTier, setNewTier] = useState(currentTier);
+  const [tierDelta, setTierDelta] = useState<0 | 1>(0);
+  const [resultTier, setNewTier] = useState(currentTier);
+  const newTier = Math.max(currentTier, resultTier);
   const player = progress.username ?? undefined;
   const tutorialSeen = phase === 'briefing' && hasSeenTutorial(progress, game.id);
 
@@ -186,7 +188,11 @@ export const GameShell: React.FC<GameShellProps> = ({
               )}
             </div>
             <small>
-              {game.id === 'expedition' ? (
+              {currentTier === MAX_TIER ? (
+                game.id === 'roll-call'
+                  ? 'Maximum tier reached. Your album keeps growing until you can recall all 100 people.'
+                  : `Maximum tier reached · Tier ${MAX_TIER} of ${MAX_TIER}`
+              ) : game.id === 'expedition' ? (
                 'Reach Aster Vale and finish all seven days to unlock the next tier. A missed destination keeps your current tier.'
               ) : (
                 <>
@@ -225,13 +231,11 @@ export const GameShell: React.FC<GameShellProps> = ({
             )}
             {tierDelta !== 0 && (
               <div
-                className={`feedback-banner ${tierDelta > 0 ? 'feedback-good' : 'feedback-info'}`}
+                className="feedback-banner feedback-good"
                 style={{ marginBottom: 14, display: 'inline-flex', alignItems: 'center', gap: 6 }}
               >
                 <ArrowUpRight size={15} />
-                {tierDelta > 0
-                  ? `Tier Up! Tier ${activeRunTier} → Tier ${newTier}`
-                  : `Adjusted to Tier ${newTier}`}
+                {newTier === MAX_TIER ? 'Maximum tier reached!' : 'Tier Up!'} Tier {activeRunTier} → Tier {newTier}
               </div>
             )}
 
