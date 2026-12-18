@@ -1,9 +1,11 @@
 .personal-day,
 .record-hero {
   display: grid;
-  grid-template-columns: minmax(310px, 1fr) minmax(0, 2.2fr);
-  gap: 16px;
   margin: 18px 0 0;
+}
+.personal-day {
+  grid-template-columns: minmax(350px, 1.2fr) minmax(0, 2.2fr);
+  gap: 16px;
 }
 .personal-day > *,
 .record-hero,
@@ -30,18 +32,18 @@
 .contributions button:hover {
   border-color: var(--primary);
 }
-.record-tile > span:last-child {
+.record-summary {
   display: grid;
   gap: 5px;
 }
-.record-tile > span:last-child > strong,
+.record-summary > strong,
 .training-strip h2,
 .record-panel h2,
 .preference-dialog h2 {
   margin: 0;
   font: 480 1.33rem/1.25 var(--display);
 }
-.record-tile > span:last-child > strong {
+.record-summary > strong {
   display: flex;
   gap: 6px;
   align-items: center;
@@ -237,7 +239,30 @@
   margin-bottom: 28px;
 }
 .record-hero {
+  grid-template-columns: minmax(240px, 0.85fr) minmax(310px, 1fr) minmax(0, 1.55fr);
   overflow: hidden;
+}
+.fcr-radar {
+  display: block;
+  width: 100%;
+  max-width: 380px;
+  place-self: center;
+  font-family: var(--display);
+}
+.record-tile .fcr-radar {
+  width: 27%;
+  max-width: 110px;
+  flex: none;
+}
+.record-tile {
+  gap: 12px;
+}
+.record-tile .score-dial {
+  width: 26%;
+  max-width: 100px;
+}
+.record-tile .score-dial strong {
+  font-size: 1.7rem;
 }
 .record-focus {
   text-align: center;
@@ -407,27 +432,30 @@
     justify-content: flex-start;
     padding: 9px 20px;
   }
-  .record-tile .score-dial {
-    width: 70px;
+  .record-tile .score-dial,
+  .record-tile .fcr-radar {
+    width: min(23%, 70px);
   }
   .record-tile .score-dial strong {
-    font-size: 1.45rem;
+    font-size: min(1.4rem, 5.3vw);
   }
-  .record-tile > span:last-child {
+  .record-summary {
     grid-template-columns: 1fr auto;
     align-items: center;
     flex: 1;
   }
-  .record-tile > span:last-child > small:first-of-type {
+  .record-summary > small:first-of-type {
     grid-row: 2;
   }
-  .record-tile > span:last-child > :last-child {
+  .record-summary > :last-child {
     grid-row: 1/3;
     grid-column: 2;
   }
   .record-hero {
-    grid-template-columns: minmax(215px, 1fr) minmax(0, 1.8fr);
-    gap: 0;
+    grid-template-columns: 1fr 1.2fr;
+  }
+  .fcr-history {
+    grid-column: 1 / -1;
   }
   .record-categories {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -506,15 +534,15 @@
   }
   .record-tile {
     padding: 10px 15px;
-    gap: 12px;
+    gap: 8px;
   }
-  .record-tile > span:last-child {
+  .record-summary {
     display: flex;
     flex-direction: column;
     align-items: start;
     gap: 1px;
   }
-  .record-tile > span:last-child > strong {
+  .record-summary > strong {
     font-size: 1.1rem;
   }
   .record-tile small {

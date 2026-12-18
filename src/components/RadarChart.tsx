@@ -1,124 +1,90 @@
-import React from 'react';
 import { CATEGORIES } from '../engine/categories';
-import { CategoryScoreSummary, CognitiveCategory } from '../types/game';
+import type { CognitiveCategory, FcrProfile } from '../types/game';
 
 interface RadarChartProps {
-  categories: Record<CognitiveCategory, CategoryScoreSummary>;
+  categories: FcrProfile['categories'];
+  selected?: CognitiveCategory;
+  compact?: boolean;
 }
 
-export const RadarChart: React.FC<RadarChartProps> = ({ categories }) => {
-  const size = 280;
-  const cx = size / 2;
-  const cy = size / 2;
-  const maxR = 79;
-  const n = CATEGORIES.length;
+const axes = CATEGORIES.map((category, i) => {
+  const angle = (i * Math.PI * 2) / CATEGORIES.length - Math.PI / 2;
+  return { ...category, x: Math.cos(angle) * 100, y: Math.sin(angle) * 100 };
+});
+const rings = [0.25, 0.5, 0.75, 1].map((scale) =>
+  axes.map(({ x, y }) => `${x * scale},${y * scale}`).join(' '),
+);
 
-  const angleAt = (idx: number) => -Math.PI / 2 + (idx * 2 * Math.PI) / n;
-  const rings = [0.25, 0.5, 0.75, 1];
-
-  const dataPoints = CATEGORIES.map((cat, i) => {
-    const fcr = categories[cat.id]?.fcr;
-    const norm = fcr === null ? 0.1 : Math.max(0.14, Math.min(1, fcr / 1000));
-    const r = norm * maxR;
-    const a = angleAt(i);
-    return {
-      x: cx + Math.cos(a) * r,
-      y: cy + Math.sin(a) * r,
-      color: cat.color,
-      hasData: fcr !== null,
-    };
+export function RadarChart({ categories, selected, compact = false }: RadarChartProps) {
+  const scores = axes.map((axis) => {
+    const score = categories[axis.id].fcr;
+    const ratio = (score ?? 0) / 1000;
+    return { ...axis, score, cx: axis.x * ratio, cy: axis.y * ratio };
   });
-
-  const polygonStr = dataPoints.map((p) => `${p.x.toFixed(1)},${p.y.toFixed(1)}`).join(' ');
+  const description = scores.map(({ name, score }) => name + ' ' + (score ?? 'unplayed')).join(', ');
 
   return (
     <svg
-      viewBox={`0 0 ${size} ${size}`}
-      style={{ width: '100%', maxWidth: 274, height: 'auto', display: 'block', margin: '0 auto' }}
-      aria-label="Cognitive Category Radar"
+      className="fcr-radar"
+      viewBox={compact ? '-112 -112 224 224' : '-181 -149 362 298'}
+      role="img"
+      aria-label={'Category FCR out of 1,000. ' + description}
+      textAnchor="middle"
+      strokeLinejoin="round"
     >
-      {rings.map((ratio) => {
-        const pts = CATEGORIES.map((_, i) => {
-          const a = angleAt(i);
-          return `${(cx + Math.cos(a) * maxR * ratio).toFixed(1)},${(
-            cy +
-            Math.sin(a) * maxR * ratio
-          ).toFixed(1)}`;
-        }).join(' ');
+      <title>{description}</title>
+      {rings.map((points, i) => (
+        <polygon
+          key={i}
+          points={points}
+          fill="none"
+          stroke={i === rings.length - 1 ? '#b1e5f491' : '#b1e5f43b'}
+          strokeWidth={compact ? 2.4 : 1.2}
+        />
+      ))}
+      {scores.map(({ id, x, y, color, shortName, score }) => {
+        const active = selected === id;
+        const lx = Math.abs(x) < 1 ? 0 : Math.sign(x) * 118;
+        const ly = Math.abs(x) < 1 ? Math.sign(y) * 126 : Math.sign(y) * 82;
         return (
-          <polygon
-            key={ratio}
-            points={pts}
-            fill="none"
-            stroke="rgba(148, 163, 184, 0.2)"
-            strokeWidth={1}
-          />
-        );
-      })}
-
-      {CATEGORIES.map((cat, i) => {
-        const a = angleAt(i);
-        const x2 = cx + Math.cos(a) * maxR;
-        const y2 = cy + Math.sin(a) * maxR;
-        const lx = cx + Math.cos(a) * (maxR + 24);
-        const ly = cy + Math.sin(a) * (maxR + 28) + (Math.sin(a) < 0 ? -13 : 6);
-        const fcr = categories[cat.id]?.fcr;
-        return (
-          <g key={cat.id}>
-            <line
-              x1={cx}
-              y1={cy}
-              x2={x2}
-              y2={y2}
-              stroke="rgba(148, 163, 184, 0.2)"
-              strokeWidth={1}
-            />
-            <text
-              x={lx}
-              y={ly}
-              textAnchor="middle"
-              dominantBaseline="middle"
-              fontSize="10"
-              fontWeight={700}
-              fill="#e2e8f0"
-            >
-              {cat.shortName}
-            </text>
-            {fcr !== null && (
-              <text
-                x={lx}
-                y={ly + 12}
-                textAnchor="middle"
-                dominantBaseline="middle"
-                fontSize="9.5"
-                fontWeight={800}
-                fill={cat.color}
-              >
-                {fcr}
-              </text>
+          <g key={id}>
+            <line x2={x} y2={y} stroke={active ? color : '#b1e5f44d'} strokeWidth={active || compact ? 2.5 : 1} />
+            {!compact && (
+              <g transform={`translate(${lx} ${ly})`}>
+                <text y="-3" fill={active ? color : 'var(--text)'} fontSize="13.5" fontWeight="550">
+                  {shortName}
+                </text>
+                <text y="14" fill={score === null ? 'var(--text-muted)' : color} fontSize="16" fontWeight="700">
+                  {score ?? '—'}
+                </text>
+              </g>
             )}
           </g>
         );
       })}
-
-      <polygon
-        points={polygonStr}
-        fill="rgba(130, 240, 210, 0.2)"
-        stroke="#90eed7"
-        strokeWidth={2}
-      />
-
-      {dataPoints.map((p, idx) => (
-        <circle
-          key={idx}
-          cx={p.x}
-          cy={p.y}
-          r={p.hasData ? 4 : 2.5}
-          fill={p.hasData ? p.color : '#8b9bb1'}
-          stroke="#151d2e"
-          strokeWidth={1.5}
+      {scores.some(({ score }) => score !== null) && (
+        <polygon
+          points={scores.map(({ cx, cy }) => `${cx},${cy}`).join(' ')}
+          fill="var(--primary)"
+          fillOpacity=".21"
+          stroke="var(--primary)"
+          strokeWidth={compact ? 5 : 2.5}
         />
-      ))}
+      )}
+      {scores.map(({ id, color, cx, cy, score }) => {
+        if (score === null) return null;
+        return (
+          <circle
+            key={id}
+            cx={cx}
+            cy={cy}
+            r={compact ? 8 : selected === id ? 7 : 5}
+            fill={color}
+            stroke={selected === id ? 'white' : '#142940'}
+            strokeWidth={compact ? 3 : 2}
+          />
+        );
+      })}
     </svg>
   );
-};
+}

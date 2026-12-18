@@ -4,6 +4,7 @@ import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engi
 import { change, DAY, utcDay } from '../engine/scoring';
 import { Emblem } from './Emblem';
 import { Portal } from './Portal';
+import { RadarChart } from './RadarChart';
 import type {
   CognitiveCategory as Category,
   FcrProfile,
@@ -153,7 +154,7 @@ export function Today({
         aria-label="Explore your Forethought Cognitive Record"
       >
         <Dial score={profile.overallFcr} />
-        <span>
+        <span className="record-summary">
           <strong>
             Your FCR <ChevronRight size={17} />
           </strong>
@@ -164,6 +165,7 @@ export function Today({
             <Deltas profile={profile} day={day} />
           )}
         </span>
+        <RadarChart categories={profile.categories} compact />
       </button>
       <div className="training-strip">
         <div className="record-line">
@@ -361,6 +363,7 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
             {profile.totalPlays} plays · {profile.todayPlays} today · {profile.streakDays} day streak
           </small>
         </div>
+        <RadarChart categories={profile.categories} selected={category} />
         <History key={category ?? 'all'} profile={profile} day={day} category={category} />
       </div>
       <div className="record-line">
