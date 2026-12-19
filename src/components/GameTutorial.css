@@ -11,6 +11,8 @@
   min-height: clamp(415px, 65svh, 565px);
 }
 .demo-board {
+  /* Measure the scaled board immediately, also with reduced motion enabled. */
+  transition-property: none;
   position: absolute;
   left: 50%;
   top: 50%;

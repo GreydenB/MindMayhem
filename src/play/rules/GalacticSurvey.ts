@@ -4,6 +4,7 @@ type Systems = { fields: Planet[][]; phase: 'scan' | 'choose' | 'jump'; target: 
 export const rules: Rules<Systems> = {
   chime: 659,
   duration: 45000,
+  rounds: 18,
   init(r) {
     const a = r.rng(),
       d = Math.min(10, r.level + Math.floor(r.round / 7)),

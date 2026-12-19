@@ -19,6 +19,7 @@ export function check(s: Panel) {
 export const rules: Rules<Panel> = {
   chime: 740,
   duration: 45000,
+  rounds: 5,
   init(r) {
     const a = r.rng(),
       k = r.level + r.round,

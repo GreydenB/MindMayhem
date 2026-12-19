@@ -6,8 +6,18 @@ export function preferences(value: unknown): CognitiveCategory[] {
   return CATEGORIES.map((c) => c.id).filter((id) => Array.isArray(value) && value.includes(id));
 }
 
+const recommended = (g: GameMeta) => g.implemented && g.id !== 'checkmate';
+const eligible = GAMES.filter((g) => recommended(g) && !g.persistent);
+
+// Repair a cached set consistently on every device, retaining the other four games.
+export function trainingIds(ids: string[]) {
+  if (!ids.includes('checkmate')) return ids;
+  const replacement = eligible.find((g) => g.category === 'reasoning' && !ids.includes(g.id))!;
+  return ids.map((id) => id === 'checkmate' ? replacement.id : id);
+}
+
 export function featuredGames(day: number, library: GameMeta[] = GAMES) {
-  const games = library.filter((g) => g.implemented).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+  const games = library.filter(recommended).sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
   const order = (d: number) => random('featured|' + d).shuffle(games);
   const today = order(day);
   if (day % 2 === 0) return today.slice(0, 3);
@@ -29,7 +39,6 @@ export function curate(
   previous: string[] = [],
   draw = Math.random,
 ) {
-  const eligible = GAMES.filter((g) => g.implemented && !g.persistent);
   const fresh = eligible.filter((g) => !previous.includes(g.id));
   const pool = fresh.length >= 5 ? fresh : eligible;
   const picked: string[] = [];

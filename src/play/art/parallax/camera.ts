@@ -13,9 +13,11 @@ export function camera(town: Village, index: number, travel: number) {
   const yaw = town.bearing + t * Math.atan2(Math.sin(delta), Math.cos(delta));
   const c = Math.cos(yaw),
     s = Math.sin(yaw);
-  const scale = [1.025, 1.06, 1.11, 1.2][town.stage] + 0.17 * Math.abs(Math.sin(town.bearing));
-  const height = (1 - t) * 33 * scale;
-  const back = 22 * scale * Math.pow(1 - t, 1.55);
+  // Look almost straight down into the alleys and leave room for the gold
+  // arrow along the waterfront. Move over the traveler before descending.
+  const height = (1 - t) * (58 + 57 * Math.abs(Math.sin(town.bearing)));
+  const back = 14 * (1 - t) ** 2;
+  const approach = 1 - (1 - t) ** 2;
   const lot = town.plots[p.plot];
   const near = Math.max(0, 8 - Math.hypot(lot.x - p.x, lot.z - p.z));
   const pitch = Math.atan2(
@@ -24,12 +26,12 @@ export function camera(town: Village, index: number, travel: number) {
   );
   const u = Math.cos(pitch),
     v = Math.sin(pitch);
-  const eye: Point = [p.x * t - s * back, 1.54 + height, p.z * t + c * back];
+  const eye: Point = [p.x * approach - s * back, 1.54 + height, p.z * approach + c * back];
   const right: Point = [c, 0, s],
     up: Point = [-s * v, u, c * v],
     forward: Point = [s * u, v, -c * u];
   const lens = 1 / (0.46 + (0.685 + 0.064 * near) * t);
-  return { eye, right, up, forward, lens, travel, index };
+  return { eye, right, up, forward, lens, travel };
 }
 type Camera = ReturnType<typeof camera>;
 export function project(cam: Camera, x: number, y: number, z: number) {
@@ -90,7 +92,7 @@ function studio() {
     fog = uniform('fog'),
     mist = uniform('mist');
   let previous: Float32Array | undefined;
-  return (ctx: CanvasRenderingContext2D, scene: Geometry, cam: Camera, first: number, last: number) => {
+  return (ctx: CanvasRenderingContext2D, scene: Geometry, cam: Camera, count: number) => {
     if (gl.isContextLost()) return false;
     const { data } = scene,
       { width, height } = ctx.canvas;
@@ -111,8 +113,7 @@ function studio() {
     gl.uniform1f(fog, 0.72 * cam.travel);
     gl.uniform3f(mist, (scene.mist >> 16) / 255, ((scene.mist >> 8) & 255) / 255, (scene.mist & 255) / 255);
     gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
-    gl.drawArrays(gl.TRIANGLES, 0, first);
-    if (last < scene.offsets.at(-1)!) gl.drawArrays(gl.TRIANGLES, last, scene.offsets.at(-1)! - last);
+    gl.drawArrays(gl.TRIANGLES, 0, count);
     ctx.drawImage(buffer, 0, 0);
     return true;
   };
@@ -126,13 +127,11 @@ export function render(canvas: HTMLCanvasElement, scene: Geometry, cam: Camera) 
   bg.addColorStop(1, hex(scene.mist));
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, canvas.width, canvas.height);
-  const { data, offsets } = scene;
-  // Only the overhead view includes the gold direction marker. Hide the
-  // camera's own body when it reaches eye height.
-  const first = cam.travel === 0 ? data.length / 6 : cam.travel < 0.76 ? offsets.at(-1)! : offsets[cam.index];
-  const last = cam.travel < 0.76 ? data.length / 6 : offsets[cam.index + 1];
+  const { data } = scene;
+  // Hide the gold figure in every street view, including the distractors.
+  const count = cam.travel === 0 ? data.length / 6 : cam.travel < 0.76 ? scene.withTraveler : scene.landscape;
   if (gpu === undefined) gpu = studio() ?? null;
-  if (gpu?.(ctx, scene, cam, first, last)) return true;
+  if (gpu?.(ctx, scene, cam, count)) return true;
 
   // Clip triangles at the near plane before perspective division. Reuse
   // the depth-tested CPU rasterizer on browsers without WebGL.
@@ -153,8 +152,7 @@ export function render(canvas: HTMLCanvasElement, scene: Geometry, cam: Camera) 
       b * (1 - haze) + ((scene.mist & 255) / 255) * haze,
     );
   }
-  for (let i = 0; i < data.length; i += 18) {
-    if (i >= first * 6 && (i < last * 6 || i >= offsets.at(-1)! * 6)) continue;
+  for (let i = 0; i < count * 6; i += 18) {
     const points = [i, i + 6, i + 12].map((k) => [
       ...project(cam, data[k], data[k + 1], data[k + 2]),
       data[k + 3],

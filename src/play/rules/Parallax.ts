@@ -10,7 +10,8 @@ export type Plot = Site & {
   roof: number;
   yaw: number;
 };
-export type Observer = Site & { yaw: number; plot: number };
+export type District = 'square' | 'alley' | 'outskirts';
+export type Observer = Site & { yaw: number; plot: number; district: District };
 export type Village = {
   theme: number;
   stage: number;
@@ -22,137 +23,105 @@ export type Village = {
   artSeed: string;
 };
 
-// North is -Z. Keep the square clear, with a different focal building
-// down each sightline. The river occupies the gap between streets.
-export function village(rng: Random, level: number, theme: number, legacy = false): Village {
-  const stage = level <= 2 ? 0 : level <= 5 ? 1 : level <= 8 ? 2 : 3;
-  const jitter = (a: number) => ((rng.int(201) - 100) * a) / 100;
-  const wide = stage === 3;
-  const depth = wide ? 9.5 : 8.45;
-  const span = wide ? 12.2 : 10;
-  const river = (wide ? 6.1 : 5) * rng.pick([-1, 1]);
-  const sites = [
-    [0, -depth],
-    [span, 0],
-    [0, depth],
-    [-span, 0],
-    ...rng
-      .shuffle([
-        [-span + 1, -depth + 1],
-        [span - 1, -depth + 1],
-        [-span + 1, depth - 1],
-        [span - 1, depth - 1],
-      ])
-      .slice(0, [0, 2, 4, 4][stage]),
-  ];
-  if (wide) {
-    const x = Math.sign(river) * -6;
-    sites.push([x, -depth + 1], [x, depth - 1]);
-  }
-  const colors = rng.shuffle(range(6));
-  const special = rng.shuffle(stage === 0 ? [0, 1, 3] : range(4));
-  let cottage = 0;
-  const plots: Plot[] = sites.map(([a, b], i) => {
-    const sway = i >= 8 ? 0.24 : stage >= 2 ? 0.79 : stage === 1 ? 0.5 : 0.28;
-    const x = a + jitter(sway),
-      z = b + jitter(sway);
-    const kind =
-      i === special[0]
-        ? theme === 1
-          ? 'beacon'
-          : 'mill'
-        : i === special[1]
-          ? 'clock'
-          : i === 4
-            ? 'chapel'
-            : 'cottage';
-    return {
-      x,
-      z,
-      kind,
-      roof: colors[(kind === 'cottage' ? cottage++ : i) % colors.length],
-      yaw: Math.atan2(-x, -z) + jitter(stage < 2 ? 0.06 : 0.34),
-    };
-  });
+// Seven blocks across, four deep. Streets and cameras share these dimensions.
+export const block = 6.4;
+export const cityWidth = 23.5, cityDepth = 14.8;
+const districts: District[] = ['square', 'alley', 'outskirts'];
+type Stop = Site & { district: District };
 
-  // Diagonals face the corner lots. At higher tiers, neighboring views
-  // share scenery, but never the same building at the centre of the lens.
-  const corners = range(Math.min(4, plots.length - 4)).map((i) => i + 4);
-  let neighbor = rng.pick([1, 3]);
-  const vantage = (plot: number, centered = false) => {
-    const lot = plots[plot];
-    const angle = Math.atan2(lot.x, -lot.z);
-    const r = (plot >= 4 ? 3.6 : 2.96) + (centered ? 0 : jitter(0.44));
-    const offset = centered ? 0 : jitter(stage === 0 ? 0.15 : 0.48);
-    const x = Math.sin(angle) * r + Math.cos(angle) * offset;
-    const z = -Math.cos(angle) * r + Math.sin(angle) * offset;
-    const yaw = Math.atan2(lot.x - x, z - lot.z) + (centered ? 0 : jitter([0, 0.06, 0.15, 0.195][stage]));
-    return { x, z, yaw, plot };
-  };
-  const diagonals = () => corners.filter((i) => plots[i].x * plots[neighbor].x > 0);
-  // An extra row of houses can obscure one of the two diagonal views.
-  // In that case use the two corner streets on the other bank.
-  if (
-    wide &&
-    diagonals().some((i) =>
-      plots.slice(8).some((p) => {
-        const { x, z } = plots[i];
-        return x * p.x > 0 && Math.abs(x * p.z - z * p.x) / Math.hypot(x, z) < 3.12;
-      }),
-    )
-  )
-    neighbor = 4 - neighbor;
-  const order =
-    stage === 0
-      ? range(4)
-      : stage === 1
-        ? [...rng.shuffle(range(4)).slice(0, 3), rng.pick(corners)]
-        : [neighbor, rng.pick([0, 2]), ...diagonals()];
-  const choices = rng.shuffle(order);
-  const extra = rng
-    .shuffle(
-      range(4)
-        .concat(corners)
-        .filter((i) => !order.includes(i)),
-    )
-    .slice(0, stage);
-  const positions = [...choices, ...extra];
-  // Keep hats separate, even in the crowded square. Reject a perspective
-  // if another facade falls in front of the landmark. The centre of each
-  // radial lane is always clear, so generation has a bounded fallback.
-  const crowded = (people: Observer[]) =>
-    people.some((p, i) => {
-      if (p.plot >= 4 && Math.abs(p.x - river) < 1.78) return true;
-      const dx = plots[p.plot].x - p.x,
-        dz = plots[p.plot].z - p.z;
-      return (
-        people
-          .slice(0, i)
-          .some((q) => Math.hypot(p.x - q.x, p.z - q.z) < 1.5 || Math.cos(p.yaw - q.yaw) > Math.cos(0.3)) ||
-        (i < 4 &&
-          plots.some((q, j) => {
-            if (j === p.plot) return false;
-            const x = q.x - p.x,
-              z = q.z - p.z,
-              along = x * dx + z * dz;
-            return (
-              along > 0 && along < dx * dx + dz * dz && Math.abs(dx * z - dz * x) < 2.6 * Math.hypot(dx, dz)
-            );
-          }))
-      );
-    });
-  let people = positions.map((i) => vantage(i));
-  for (let attempt = 1; attempt <= 4 && crowded(people); attempt++) {
-    people = positions.map((i) => vantage(i, attempt === 4));
+function sightlines(plots: Plot[], stops: Stop[], rng: Random, level: number) {
+  const views: Observer[] = [];
+  for (const stop of stops) {
+    const { x, z } = stop;
+    if (plots.some((p) => Math.hypot(p.x - x, p.z - z) < 2.85)) continue;
+    for (const [plot, p] of plots.entries()) {
+      const dx = p.x - x, dz = p.z - z;
+      const distance = Math.hypot(dx, dz);
+      if (distance < 4.1 || distance > 16) continue;
+      // Keep the focal building visible past the fountain and nearby roofs.
+      function blocks(a: number, b: number, radius: number) {
+        const along = (a - x) * dx + (b - z) * dz;
+        return along > 0 && along < distance * distance &&
+          Math.abs(dx * (b - z) - dz * (a - x)) < radius * distance;
+      }
+      if (blocks(0, 0, 1.7) || plots.some((q) => q !== p && blocks(q.x, q.z, 2.65))) continue;
+      // A continuous bearing, increasingly off-centre as the tier rises.
+      const yaw = Math.atan2(dx, -dz) + (rng.int(201) - 100) * (0.0007 + level * 0.00013);
+      views.push({ ...stop, plot, yaw });
+    }
   }
-  const answer = rng.int(4),
-    artSeed = String(rng.int(0x100000000));
-  // Rotate the overview a little farther at each tier within a landscape
-  // stage. Keep the first view aligned with the cardinal directions.
-  const bearing = legacy
-    ? stage === 0 ? 0 : rng.pick([0, Math.PI]) + jitter(stage === 1 ? 0.18 : 0.4)
-    : (stage === 0 ? 0 : rng.pick([0, Math.PI])) + (level - 1) * 0.05 * rng.pick([-1, 1]);
-  return { theme, stage, river, plots, people, answer, artSeed, bearing };
+  return rng.shuffle(views);
+}
+
+export function village(rng: Random, level: number, theme: number, district = rng.pick(districts)): Village {
+  const stage = level <= 2 ? 0 : level <= 5 ? 1 : level <= 8 ? 2 : 3;
+  const jitter = (radius: number) => (rng.int(201) - 100) * radius / 100;
+  const river = 1.5 * block * rng.pick([-1, 1]);
+  const lots: Site[] = [];
+  for (let col = -3; col <= 3; col++) {
+    for (const row of [-1.5, -0.5, 0.5, 1.5]) {
+      if (col === 0 && Math.abs(row) === 0.5) continue;
+      lots.push({ x: col * block + jitter(0.18), z: row * block + jitter(0.18) });
+    }
+  }
+  // Vacant lots become parks. Higher tiers fill in the blocks and repeat more colors.
+  const roofs = rng.shuffle(range(6));
+  const plots: Plot[] = rng.shuffle(lots).slice(0, 20 + 2 * stage).map(({ x, z }, i) => ({
+    x, z,
+    kind: i === 0 ? (theme === 1 ? 'beacon' : 'mill') : i === 1 ? 'clock' : i === 2 ? 'chapel' : 'cottage',
+    roof: roofs[i % (6 - stage)],
+    yaw: (Math.abs(z) > block || rng.chance(0.6)
+      ? z > 0 ? Math.PI : 0
+      : x > 0 ? -Math.PI / 2 : Math.PI / 2) + jitter(0.09),
+  }));
+
+  const stops: Stop[] = [];
+  for (let i = 0; i < 12; i++) {
+    const a = i * Math.PI / 6 + jitter(0.2);
+    stops.push({ x: Math.cos(a) * 3.3, z: Math.sin(a) * 3.3, district: 'square' });
+  }
+  for (const side of [-1, 1]) {
+    for (const k of [-1, 0, 1]) {
+      stops.push({ x: side * 22.4, z: k * block + jitter(0.8), district: 'outskirts' });
+      for (const col of [1, 2, 3]) {
+        stops.push({ x: side * col * block + jitter(0.7), z: k * block, district: 'alley' });
+      }
+    }
+    for (const col of [-2.5, -1.5, -0.5, 0.5, 1.5, 2.5]) {
+      const x = col * block;
+      if (x === river) continue;
+      stops.push({ x, z: side * 13.4 + jitter(0.32), district: 'outskirts' });
+      stops.push({ x, z: side * 1.5 * block + jitter(0.5), district: 'alley' });
+    }
+  }
+  const views = sightlines(plots, stops, rng, level);
+  const subject = views.find((v) => v.district === district)!;
+  const people = [subject];
+  const landmark = (p: Observer) => {
+    const lot = plots[p.plot];
+    return lot.kind === 'cottage' ? lot.roof : lot.kind;
+  };
+  // At higher tiers, prefer plausible nearby views from the same neighborhood.
+  // Players have to compare the foreground, left/right order and the horizon.
+  const priority = (v: Observer) =>
+    Number(v.district === district) * stage +
+    Number(landmark(v) === landmark(subject)) * Math.max(0, stage - 1) +
+    (stage >= 2 ? Math.cos(v.yaw - subject.yaw) : 0);
+  if (stage) views.sort((a, b) => priority(b) - priority(a));
+  for (const view of views) {
+    if (people.some((v) => v.plot === view.plot ||
+      (stage < 2 && landmark(v) === landmark(view)) ||
+      Math.hypot(v.x - view.x, v.z - view.z) < 1.5 ||
+      Math.cos(v.yaw - view.yaw) > 0.95)) continue;
+    people.push(view);
+    if (people.length === 4) break;
+  }
+  const choices = rng.shuffle(people);
+  const bearing = rng.pick([0, Math.PI]) + jitter(level * 0.036);
+  return {
+    theme, stage, river, plots, people: choices, answer: choices.indexOf(subject),
+    artSeed: String(rng.int(0x100000000)), bearing,
+  };
 }
 
 type Question = { town: Village; picked: number };
@@ -160,7 +129,8 @@ export const rules: Rules<Question> = {
   chime: 620,
   init(r) {
     const tour = r.rng('tour', 0).shuffle(range(places.length));
-    return { town: village(r.rng(), r.level, tour[r.round % tour.length], r.rulesVersion < 8), picked: -1 };
+    const route = r.rng('districts', Math.floor(r.round / 3)).shuffle(districts);
+    return { town: village(r.rng(), r.level, tour[r.round % tour.length], route[r.round % 3]), picked: -1 };
   },
   act(r, input) {
     const picked = choice(input, 4);
@@ -168,7 +138,7 @@ export const rules: Rules<Question> = {
     r.state.picked = picked;
     // No time pressure at first. Even at tier ten a correct answer
     // always earns at least 100 of the possible 125 points.
-    const share = Math.max(0, r.level - 2) / 8;
+    const share = r.untimed ? 0 : Math.max(0, r.level - 2) / 8;
     const delay = Math.min(1, Math.max(0, (r.elapsed - 3200) / 12000));
     r.judge(picked === r.state.town.answer, 125 - 25 * share * delay);
     r.wait(reveal);

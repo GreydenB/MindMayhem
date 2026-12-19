@@ -23,6 +23,7 @@ import { FcrProfile, CognitiveCategory, GameMeta, LeaderboardEntry, PlayRecord }
 import { Today, Settings, RecordPanel } from './RecordPanel';
 import { dailyCategories } from '../play/daily';
 import { featuredGames } from '../engine/training';
+import { trainingLength } from '../play/registry';
 import type { UserProgress } from '../types/game';
 
 const firstGames = [
@@ -57,7 +58,8 @@ interface DashboardProps {
   day: number;
   preferences: CognitiveCategory[];
   training: UserProgress['training'];
-  savePreferences: (ids: CognitiveCategory[]) => Promise<void>;
+  untimed: boolean;
+  savePreferences: (ids: CognitiveCategory[], untimed: boolean) => Promise<void>;
   onDaily: () => void;
   profile: FcrProfile;
   records: PlayRecord[];
@@ -79,6 +81,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   day,
   training,
   preferences,
+  untimed,
   savePreferences,
   onDaily,
   profile,
@@ -215,7 +218,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
     <div className="dashboard" data-view={gamesOpen ? 'games' : progressOpen ? 'progress' : 'leaderboard'}>
       <Nightfall />
       {settingsOpen && (
-        <Settings initial={preferences} save={savePreferences} close={() => settings(false)} />
+        <Settings initial={preferences} untimed={untimed} save={savePreferences} close={() => settings(false)} />
       )}
       <header className="nav-band">
         <div className="nav-inner">
@@ -588,7 +591,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                               </span>
                             ))}
                           </span>
-                          <span className="length">{game.durationLabel}</span>
+                          <span className="length">{trainingLength(game, untimed)}</span>
                         </span>
                         {stats && (
                           <span className="game-history">

@@ -52,7 +52,7 @@ export function Shapesmith(props: GameProps) {
               data-over={turns > required}
             >
               Turns {turns} of {required}
-              {s.pick >= 0 && <small> · Speed +{speedBonus(s, run.elapsed)}</small>}
+              {!run.untimed && s.pick >= 0 && <small> · Speed +{speedBonus(s, run.elapsed)}</small>}
             </span>
           )}
         </>

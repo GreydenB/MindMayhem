@@ -7,7 +7,9 @@ export type Slot = { category: CognitiveCategory; id: string; level: number; see
 export type Manifest = { date: string; rulesVersion: number; scoringVersion: number; slots: Slot[] };
 // Each entry marks the last rule change that invalidated earlier input logs.
 const minimumRules: Record<string, number> = {
-  parallax: 6,
+  parallax: 9,
+  'pack-and-fold': 9,
+  'marsh-hop': 9,
   kiln: 6,
   stormwatch: 6,
   wildframe: 7,
@@ -45,7 +47,7 @@ export const scale: Record<string, [number, number, number]> = {
   'split-even': [1, 5, 1320], // Galactic Survey
   'shadow-trail': [1, 5, 1600], // Time Rift
   'wake-memory': [2, 6, 1490], // Alchemist's Shelf
-  'marsh-hop': [1, 5, 1140], // Ghost Trail
+  'marsh-hop': [4, 6, 1140], // Ghost Trail keeps the competitive path progression
   monolith: [1, 5, 1950], // Summit
   'sous-chef': [1, 4, 1100], // Wooden Memory
   'low-tide': [2, 6, 1060], // Anatomy Lab
@@ -62,13 +64,14 @@ export const scale: Record<string, [number, number, number]> = {
   'pond-watch': [2, 7, 1120], // Cargo Relay
   'steam-and-pour': [2, 7, 1120], // Power Grid
   oddity: [1, 4, 1650], // Oddity
-  'tricks-recall': [1, 5, 2600], // Tricks Recall
+  'tricks-recall': [3, 3, 2600], // Four tiles, then adaptive
   'pack-and-fold': [1, 5, 1950], // Folded Kingdom
   checkmate: [1, 6, 980], // Checkmate
 };
 export const dailyZone = 'America/Chicago';
-// Keep the Central rotation separate from the old UTC manifests, checkpoints and seeds.
-export const editionKey = (date: string) => date + '@central';
+// A new namespace reopens today's set once, including guest seeds and cached saves.
+// Keep this independent of future rules updates so they don't reset a live edition.
+export const editionKey = (date: string) => date + '@central-balanced';
 export const dailyCategories = CATEGORIES.filter((category) => category.id !== 'strategy');
 const dailyGames = GAMES.filter(
   (game) =>
@@ -88,11 +91,17 @@ export function manifest(date: string): Manifest {
     const key = edition + '|' + category + '|';
     const id = random(key + 'selection').pick(ids);
     used.add(id);
-    const [lo, hi, target] = scale[id];
-    const level = lo + random(key + id + '|difficulty').int(hi - lo + 1);
-    return { category, id, level, seed: key + id + '|puzzle', target };
+    return { category, id, seed: key + id + '|puzzle', target: scale[id][2] };
   });
-  return { date, rulesVersion, scoringVersion, slots };
+  // One game at each step of its own range. The matrix's midpoint is tier 3:
+  // four tiles to start, followed by the normal adaptive progression.
+  const matrix = slots.findIndex((slot) => slot.id === 'tricks-recall');
+  if (matrix >= 0) [slots[2], slots[matrix]] = [slots[matrix], slots[2]];
+  const balanced = slots.map((slot, i) => {
+    const [lo, hi] = scale[slot.id];
+    return { ...slot, level: lo + Math.round((hi - lo) * i / (slots.length - 1)) };
+  });
+  return { date, rulesVersion, scoringVersion, slots: balanced };
 }
 export function normalize(slot: Slot, result: GameSessionOutput) {
   const factor = Math.min(1, Math.max(0, result.accuracy));

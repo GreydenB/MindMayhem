@@ -13,7 +13,7 @@ export function Janus(props: GameProps) {
             <b key={run.round}>{s.top === (i === 0) ? s.word : '◇'}</b>
           </div>
         ))}
-        <i style={{ scale: Math.max(0, 1 - run.elapsed / s.limit) + ' 1' }} />
+        {!run.untimed && <i style={{ scale: Math.max(0, 1 - run.elapsed / s.limit) + ' 1' }} />}
       </div>
       <Choices send={send} labels={['Yes', 'No']} />
     </Arena>

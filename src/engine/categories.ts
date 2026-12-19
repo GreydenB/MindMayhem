@@ -90,7 +90,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Pick a stone in the tray. Compare its edges with the seams of the frame.',
       'Use the rotate controls to line up the stone. Drag it into place or tap its matching space.',
-      'Take the shortest turn for each stone. Extra turns cost 8 points each. Finish quickly for a bonus. Five misses skip the frame.',
+      'Take the shortest turn for each stone. Extra turns cost 8 points each. Five misses skip the frame.',
     ],
     controls: 'Drag or tap to place. Q and E or the arrow keys turn a stone.',
     durationLabel: '4 inlays',
@@ -106,7 +106,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the clues from left to right. Pick a meal from the kitchen or a plate, then tap its destination.',
       'Two filled plates swap meals. Tap the same plate twice to return its meal to the kitchen.',
-      'Serve quickly for a speed bonus. Each table shows its miss limit. Higher tiers give you fewer tries.',
+      'Each table shows its miss limit. Higher tiers give you fewer tries.',
       'Some advanced orders contain contradictory clues. Choose Impossible if nothing fits.',
     ],
     controls: 'Tap or drag meals between plates. Escape cancels a selection.',
@@ -123,7 +123,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Ride over a letter to collect it, then visit the tower with the same seal. A full satchel leaves letters for later.',
       'Each road costs the energy shown. Moves are final. Your satchel holds 3 letters at tiers 1–2, 2 at tiers 3–6 and 1 at tier 7 and up.',
-      'Deliver starred mail early for extra points. The speed bonus fades over a minute, but the map has no time limit.',
+      'Deliver starred mail early for extra points. Save energy by planning the route before you ride.',
     ],
     controls: 'Tap a glowing post. The map ends when all mail arrives or no ride is affordable.',
     durationLabel: '4 kingdoms',
@@ -170,13 +170,13 @@ export const GAMES: GameMeta[] = [
     category: 'reasoning',
     secondary: ['speed'],
     cognitiveFocus: 'Spatial reasoning, mental rotation, visual perspective-taking & spatial relationships',
-    tagline: 'See a miniature village through a traveler’s eyes.',
+    tagline: 'Find the street view from a traveler’s spot in the city.',
     howToPlay: [
-      'Find the traveler in gold. The arrow shows which way they face.',
+      'Find the gold traveler in the square, in an alley or on the outskirts. The arrow shows which way they face.',
       'Picture the landmark ahead and what sits to either side. Choose the matching street view.',
-      'Follow the camera down to check your answer. Accuracy matters most. From tier 3, faster correct answers earn a growing bonus.',
+      'Follow the camera down to check your answer. Use roof colors, bridges and the fountain to tell similar views apart.',
     ],
-    controls: 'Choose a view or press 1–4.',
+    controls: 'Tap the map to zoom. Choose a view or press 1–4.',
     durationLabel: '8 views',
     benchmarkScore: 750,
     implemented: true,
@@ -209,7 +209,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Carry one whole sugar cube per cup. Visit every cup to finish the garden.',
       'Each key keeps moving toward the same edge of the garden.',
-      'Eight hedge bumps (or timing out on a garden) advances to the next garden.',
+      'Eight hedge bumps advance to the next garden. With timers off, the garden turns as you move and never times out.',
     ],
     controls: 'Tap the direction pad or use arrow keys or WASD.',
     durationLabel: '3 gardens',
@@ -256,9 +256,9 @@ export const GAMES: GameMeta[] = [
     cognitiveFocus: 'Rapid Spatial Visualization',
     tagline: 'Read the fold and find room for a golden pavilion in a floating town.',
     howToPlay: [
-      'Picture the glass folding over the town. If you see 90° or 180°, turn it in the direction shown first.',
+      'Picture the glass folding over the town. Turn it first when an arrow shows 90° from tier 5 or 180° from tier 7.',
       'Bridges span 2×1 tiles and palaces span 2×2. Pick a diamond that will stay clear.',
-      'You get one choice per kingdom. The next kingdom opens automatically while the clock keeps running.',
+      'You get one choice per kingdom. The next kingdom opens automatically.',
     ],
     controls: 'Click or tap a diamond to place the pavilion.',
     durationLabel: '45 seconds',
@@ -325,7 +325,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Watch the first objects arrive one at a time.',
       'Choose what appeared exactly two or three turns ago, as shown above the portal.',
-      'Remember the new arrival as you answer. The sequence never stops.',
+      'Remember the new arrival as you answer. Each choice moves the sequence forward.',
     ],
     controls: 'Tap an artifact or use 1–4.',
     durationLabel: '45 seconds',
@@ -408,7 +408,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Find the car in the middle of the group. The formation can appear anywhere on the track.',
       'The long pointed nose faces forward. The broad wing sits at the rear.',
-      'Answer before the bar runs out — score scales with both total right and overall accuracy.',
+      'Your score depends on both the number of correct answers and your accuracy.',
     ],
     controls: 'Use the arrow keys or swipe up, right, down or left on the track.',
     durationLabel: '45 seconds',
@@ -506,7 +506,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Top window — does the word have an even number of letters?',
       'Bottom window — does it start with A, E, I, O or U?',
-      'Answer before the golden line runs out. The rule can switch on every word.',
+      'Check the lit window each time. The rule can switch on every word.',
     ],
     controls: 'Tap Yes or No, or press ← for Yes and → for No.',
     durationLabel: '45 seconds',
@@ -522,7 +522,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Count how many digits appear together.',
       'Three copies of 4 means the answer is 3.',
-      'Respond quickly to keep a streak. The tile color is decorative.',
+      'Correct answers build a streak. The tile color is decorative.',
     ],
     controls: 'Tap a count or use the 1–4 keys.',
     durationLabel: '45 seconds',

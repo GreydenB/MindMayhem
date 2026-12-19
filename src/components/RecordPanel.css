@@ -207,6 +207,30 @@
 .preference-dialog [role='alert'] {
   color: var(--gold);
 }
+.training-pace {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  cursor: pointer;
+  padding: 14px;
+  border: 1px solid var(--border-strong);
+  border-radius: 12px;
+  margin-top: 16px;
+}
+.training-pace input {
+  flex: none;
+  width: 22px;
+  height: 22px;
+  margin: 0;
+  accent-color: var(--primary);
+}
+.training-pace span span {
+  display: block;
+  margin-top: 4px;
+  font-size: .94rem;
+  line-height: 1.4;
+  color: #d5e5f1;
+}
 .focus-options {
   display: grid;
   gap: 8px;

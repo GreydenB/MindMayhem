@@ -22,15 +22,18 @@ type Personal = {
 };
 export function Settings({
   initial,
+  untimed,
   save,
   close,
 }: {
   initial: Category[];
-  save: (ids: Category[]) => Promise<void>;
+  untimed: boolean;
+  save: (ids: Category[], untimed: boolean) => Promise<void>;
   close: () => void;
 }) {
   const dialog = useRef<HTMLDialogElement>(null);
   const [chosen, set] = useState(initial);
+  const [selfPaced, setSelfPaced] = useState(untimed);
   const [error, fail] = useState('');
   const [busy, wait] = useState(false);
   useEffect(() => {
@@ -45,6 +48,13 @@ export function Settings({
         </button>
       </div>
       <h2 id="settings-title">Training Preferences</h2>
+      <label className="training-pace">
+        <input type="checkbox" checked={selfPaced} onChange={(e) => setSelfPaced(e.target.checked)} />
+        <span>
+          <strong>Play without timers</strong>
+          <span>Play fixed rounds at your own pace. Daily Five, Equilibrium, Power Grid and brief memory displays keep their timing.</span>
+        </span>
+      </label>
       <p>
         Choose one or more areas for Curated Training. Your next set of five games arrives at midnight UTC.
       </p>
@@ -75,7 +85,7 @@ export function Settings({
         onClick={async () => {
           wait(true);
           try {
-            await save(chosen);
+            await save(chosen, selfPaced);
             close();
           } catch (e) {
             fail((e as Error).message);

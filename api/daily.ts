@@ -57,10 +57,10 @@ export async function GET(request: Request) {
         outcome: recover ? null : (attempt?.result ?? null),
       };
     });
-    // A completed UTC and Central set for the same date earn one streak day.
+    // Completing more than one edition on the same date earns one streak day.
     const dates = user
       ? await sql`SELECT left(day, 10) AS completed FROM mm_attempts
-            WHERE username=${user} AND result IS NOT NULL AND day<=${date}
+            WHERE username=${user} AND result IS NOT NULL AND day<${key}
             GROUP BY day HAVING count(*)=5`
       : [];
     const completed = new Set(dates.map((row) => row.completed));

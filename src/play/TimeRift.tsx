@@ -16,6 +16,9 @@ export function TimeRift(props: GameProps) {
         <Artifact id={s.current} />
       </div>
       <div className="relics">
+        {run.untimed && learn && (
+          <button className="btn btn-primary" onClick={() => send('ready')}>Next object</button>
+        )}
         {!learn && (
           <Choices
             labels={s.answers.map((id) => (

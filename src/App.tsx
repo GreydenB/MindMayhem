@@ -184,7 +184,7 @@ export default function App() {
         await profileRequest(user, { record });
       }
       if (local.preferencesPending)
-        await profileRequest(user, { action: 'preferences', preferences: local.preferences });
+        await profileRequest(user, { action: 'preferences', preferences: local.preferences, untimed: local.untimed });
       if (pending.length || local.preferencesPending) cloud = await fetchCloudProfile(user);
       if (cancelled) return;
       const current = latest.current;
@@ -196,6 +196,7 @@ export default function App() {
         records: mergeRecords(newPlays, cloud.records),
         gameTiers: mergeTiers(current.gameTiers, cloud.gameTiers),
         preferences: current.preferences !== local.preferences ? current.preferences : cloud.preferences,
+        untimed: current.preferences !== local.preferences ? current.untimed : cloud.untimed,
         soundEnabled: current.soundEnabled !== local.soundEnabled ? current.soundEnabled : cloud.soundEnabled,
       });
       setSyncStatus('synced');
@@ -225,8 +226,8 @@ export default function App() {
       const carry = cloud.isNew && !progress.username;
       if (carry) {
         await importLocal(norm, progress.records);
-        if (progress.preferences.length)
-          await profileRequest(norm, { action: 'preferences', preferences: progress.preferences });
+        if (progress.preferences.length || progress.untimed)
+          await profileRequest(norm, { action: 'preferences', preferences: progress.preferences, untimed: progress.untimed });
         if (!progress.soundEnabled) await profileRequest(norm, { action: 'sound', soundEnabled: false });
         cloud = await fetchCloudProfile(norm);
       }
@@ -262,12 +263,12 @@ export default function App() {
         setSyncStatus('offline'),
       );
   };
-  const savePreferences = async (focus: CognitiveCategory[]) => {
+  const savePreferences = async (focus: CognitiveCategory[], untimed: boolean) => {
     const user = progress.username;
-    commit({ ...latest.current, preferences: focus, preferencesPending: !!user });
+    commit({ ...latest.current, preferences: focus, untimed, preferencesPending: !!user });
     if (!user) return;
     try {
-      await profileRequest(user, { action: 'preferences', preferences: focus });
+      await profileRequest(user, { action: 'preferences', preferences: focus, untimed });
       if (latest.current.username === user) commit({ ...latest.current, preferencesPending: false });
     } catch {
       setSyncStatus('offline');
@@ -333,6 +334,7 @@ export default function App() {
       ...clearProgress(progress.username),
       training: progress.training,
       preferences: progress.preferences,
+      untimed: progress.untimed,
     });
     if (progress.username) void resetCloudProfile(progress.username);
   };
@@ -396,6 +398,7 @@ export default function App() {
       day={day}
       training={progress.training}
       preferences={progress.preferences}
+      untimed={progress.untimed}
       savePreferences={savePreferences}
       profile={profile}
       records={progress.records}

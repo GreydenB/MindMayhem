@@ -97,10 +97,6 @@ export function improvementChance(guide: Guide, quality: number, remaining: numb
   return 1 - (1 - better / 100) ** remaining;
 }
 
-export function chanceLabel(chance: number) {
-  return chance >= 0.9995 && chance < 1 ? '>99.9%' : (100 * chance).toFixed(1) + '%';
-}
-
 function scorePrint(s: Shoot): Photo {
   const { place, index, shots, guide, wager, odds, regret } = s;
   const quality = shots[index];
@@ -187,7 +183,7 @@ export const rules: Rules<Shoot> = {
       const difference = print.quality - s.wager;
       const result = difference === 0 ? 'tied' : difference > 0 ? `gained ${difference}` : `lost ${-difference}`;
       s.note = `You passed ${s.wager} when waiting was worth ${s.wagerValue.toFixed(1)} on average. ` +
-        `You had a ${chanceLabel(s.odds)} chance to improve and ${result}.` +
+        `You ${result}.` +
         (take ? '' : ' The last shot was automatic.');
     }
     r.judge(print.risk >= 0 && print.planning >= 85, 0);

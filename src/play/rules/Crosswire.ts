@@ -3,6 +3,7 @@ type Trial = { count: number; digit: number; tint: number };
 export const rules: Rules<Trial> = {
   chime: 698,
   duration: 45000,
+  rounds: 36,
   init(r) {
     const count = r.rng('count', Math.floor(r.round / 4)).shuffle([1, 2, 3, 4])[r.round % 4];
     const a = r.rng(),

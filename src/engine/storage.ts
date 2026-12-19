@@ -1,7 +1,7 @@
 import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
 import { GAME_MAP } from './categories.js';
 import { mergeTiers } from './tiers.js';
-import { curate, preferences } from './training.js';
+import { curate, preferences, trainingIds } from './training.js';
 import { computeFcrProfile, utcDay } from './scoring.js';
 import type { LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
 
@@ -17,6 +17,7 @@ const DEFAULT_PROGRESS: UserProgress = {
   records: [],
   gameTiers: {},
   soundEnabled: true,
+  untimed: false,
   dailyGoal: 5,
   preferences: [],
 };
@@ -119,7 +120,8 @@ export function loadProgress(usernameOverride?: string | null): UserProgress {
       username,
       tutorials: Array.isArray(parsed.tutorials) ? parsed.tutorials.map(migrateGameId) : [],
       preferences: preferences(parsed.preferences),
-      training: parsed.training,
+      training: parsed.training && { ...parsed.training, ids: trainingIds(parsed.training.ids) },
+      untimed: parsed.untimed === true,
       preferencesPending: parsed.preferencesPending,
       displayName: parsed.displayName ?? username,
       records: Array.isArray(parsed.records) ? migrateRecords(parsed.records) : [],

@@ -7,6 +7,7 @@ type Tray = {
   at: number;
   board: number;
   changes: number;
+  moves: number;
   bumps: number;
   total: number;
 };
@@ -37,8 +38,8 @@ export const rules: Rules<Tray> = {
     const cups = a
       .shuffle(range(n * n).filter((i) => open[i] && i !== at && (i % n) % 2 && Math.floor(i / n) % 2))
       .slice(0, count);
-    r.wait(turnDelay(r.level));
-    return { n, open, cups, at, board: 0, changes: 0, bumps: 0, total: count };
+    if (!r.untimed) r.wait(turnDelay(r.level));
+    return { n, open, cups, at, board: 0, changes: 0, moves: 0, bumps: 0, total: count };
   },
   alarm(r) {
     const s = r.state;
@@ -75,6 +76,10 @@ export const rules: Rules<Tray> = {
       return;
     }
     s.at = j;
+    // Move the garden with the player in self-paced training.
+    if (r.untimed && ++s.moves % (12 - Math.floor(r.level / 2)) === 0) {
+      s.board += r.rng('turn', s.changes++).chance(0.7) ? 1 : 2;
+    }
     if (!s.cups.includes(j)) {
       r.attempts++;
       r.correct++;

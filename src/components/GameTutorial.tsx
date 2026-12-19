@@ -13,7 +13,8 @@ interface GameTutorialProps {
   Component: ComponentType<GameProps>;
   username: string | null;
   tier: number;
-  daily?: { started: boolean; personalTier: number };
+  untimed?: boolean;
+  daily?: { started: boolean };
   soundEnabled: boolean;
   onToggleSound: () => void;
   onPlay: () => void;
@@ -75,7 +76,7 @@ function DemoBoard({ Component, frame, advance }: {
 }
 
 export function GameTutorial({
-  game, Component, username, tier, daily, soundEnabled, onToggleSound, onPlay, onBackToRules,
+  game, Component, username, tier, daily, untimed, soundEnabled, onToggleSound, onPlay, onBackToRules,
 }: GameTutorialProps) {
   const frames = GAME_TUTORIALS[game.id];
   const [phase, setPhase] = useState<'demo' | 'ready' | 'practice' | 'complete'>('demo');
@@ -133,6 +134,7 @@ export function GameTutorial({
       {playing ? (
         <Component
           initialTier={tier}
+          untimed={untimed}
           practice
           onExit={ready}
           onFinish={(output) => {
@@ -146,7 +148,7 @@ export function GameTutorial({
             <DemoBoard Component={Component} frame={frame} advance={advance} />
           ) : (
             <div className="briefing-art">
-              <Portal game={game.id} tier={daily?.personalTier ?? tier} />
+              <Portal game={game.id} tier={tier} />
               <div>
                 <div className="guide-category">Practice · Tier {tier}</div>
                 <h1>{game.title}</h1>

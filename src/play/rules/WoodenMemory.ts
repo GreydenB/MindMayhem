@@ -32,7 +32,7 @@ export const rules: Rules<Order> = {
     const s = r.state;
     if (s.phase === 'plan' && input === 'ready') {
       s.phase = 'work';
-      s.bonus = Math.max(0, 90 - Math.floor(r.elapsed / 140));
+      s.bonus = r.untimed ? 60 : Math.max(0, 90 - Math.floor(r.elapsed / 140));
       r.ready();
       return;
     }

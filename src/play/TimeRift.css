@@ -36,7 +36,7 @@
   place-items: center;
   margin-top: 18px;
 }
-.arena .relics button {
+.arena .relics .choices button {
   aspect-ratio: 1;
   padding: 2%;
   background: linear-gradient(135deg, #6d659d 18%, #554878 18%, #241949 80%, #181741 80%);

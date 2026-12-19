@@ -136,8 +136,8 @@ export const rules: Rules<Table> = {
       return;
     }
     const targetMs = 15000 + s.tray.length * 4500;
-    const timeBonus = Math.min(90, Math.max(0, Math.round((targetMs - r.elapsed) / 260)));
-    const pts = Math.max(60, 175 + r.round * 20 + timeBonus - s.errors * 35);
+    const timeBonus = r.untimed ? 0 : Math.min(90, Math.max(0, Math.round((targetMs - r.elapsed) / 260)));
+    const pts = Math.max(60, (r.untimed ? 220 : 175) + r.round * 20 + timeBonus - s.errors * 35);
     r.judge(true, pts, timeBonus > 0 ? 'Table cleared (+' + timeBonus + ' speed)' : 'Table cleared');
     s.served = true;
     r.wait(900);

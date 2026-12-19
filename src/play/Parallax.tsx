@@ -1,5 +1,5 @@
-import { useLayoutEffect, useRef } from 'react';
-import { Check, X } from 'lucide-react';
+import { useLayoutEffect, useRef, useState } from 'react';
+import { Check, X, ZoomIn, ZoomOut } from 'lucide-react';
 import type { GameProps } from '../types/game';
 import { numbers, usePlay } from './Arena';
 import { buildVillage } from './art/parallax/town';
@@ -9,7 +9,7 @@ import './Parallax.css';
 
 // Project a level ray through the traveler's hat. The arrow is always
 // on top, including when the traveler faces the overhead camera.
-function Bearing({ town }: { town: Village }) {
+function bearing(town: Village) {
   const p = town.people[town.answer];
   const cam = camera(town, town.answer, 0);
   function screen(x: number, z: number) {
@@ -18,9 +18,13 @@ function Bearing({ town }: { town: Village }) {
   }
   const [x, y] = screen(p.x, p.z);
   const [a, b] = screen(p.x + Math.sin(p.yaw), p.z - Math.cos(p.yaw));
+  return { x, y, angle: Math.atan2(b - y, a - x) * 180 / Math.PI };
+}
+
+function Bearing({ x, y, angle }: ReturnType<typeof bearing>) {
   return (
     <svg viewBox="0 0 800 500" aria-hidden="true">
-      <g transform={`translate(${x} ${y}) rotate(${(Math.atan2(b - y, a - x) * 180) / Math.PI})`}>
+      <g transform={`translate(${x} ${y}) rotate(${angle})`}>
         <circle className="parallax-traveler" r="21" fill="none" stroke="#522947" strokeWidth="5" />
         <circle r="21" fill="none" stroke="#fff099" strokeWidth="3" />
         <path
@@ -49,7 +53,12 @@ function Views({ town, picked, start, snapshot, choose }: ViewsProps) {
   const world = useRef<ReturnType<typeof buildVillage> | null>(null);
   const accelerated = useRef(false);
   const locked = picked !== -1;
+  const [zoomed, setZoom] = useState(false);
+  const arrow = bearing(town);
+  const zoom = zoomed && !locked;
+  const origin = (fraction: number) => Math.max(0, Math.min(100, 200 * fraction - 50)) + '%';
   useLayoutEffect(() => {
+    setZoom(false);
     const scene = buildVillage(town);
     world.current = scene;
     const views = strip.current!.querySelectorAll('canvas');
@@ -82,8 +91,23 @@ function Views({ town, picked, start, snapshot, choose }: ViewsProps) {
   return (
     <>
       <div className="parallax-world">
-        <canvas ref={main} aria-label={locked ? 'View from the gold traveler' : 'Village from above'} />
-        {!locked && <Bearing town={town} />}
+        <div style={zoom ? {
+          transform: 'scale(2)',
+          transformOrigin: origin(arrow.x / 800) + ' ' + origin(arrow.y / 500),
+        } : undefined}>
+          <canvas ref={main} aria-label={locked ? 'View from the gold traveler' : 'City from above'} />
+          {!locked && <Bearing {...arrow} />}
+        </div>
+        {!locked && snapshot === undefined && (
+          <button
+            className="parallax-zoom"
+            aria-pressed={zoom}
+            onClick={() => setZoom(!zoom)}
+            aria-label={zoom ? 'Show the whole city' : 'Zoom in on the gold traveler'}
+          >
+            {zoom ? <ZoomOut /> : <ZoomIn />}
+          </button>
+        )}
       </div>
       <div className="parallax-views" ref={strip}>
         {[0, 1, 2, 3].map((i) => {

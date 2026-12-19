@@ -140,7 +140,7 @@ export function MessageMatch(props: GameProps) {
         <span className="mail-stats">
           <span>Map {run.round + 1}/4</span>
           <span><Zap size={15} fill="currentColor" /> {s.budget - s.spent} energy</span>
-          <span><Timer size={15} /> +{speed} speed</span>
+          {!run.untimed && <span><Timer size={15} /> +{speed} speed</span>}
         </span>
       }
       prompt={

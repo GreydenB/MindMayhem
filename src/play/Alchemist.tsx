@@ -78,6 +78,9 @@ export function Alchemist(props: GameProps) {
           </button>
         ))}
       </div>
+      {run.untimed && s.phase === 'study' && (
+        <button className="btn btn-primary" onClick={() => send('ready')}>Close shutters</button>
+      )}
     </Arena>
   );
 }

@@ -124,7 +124,7 @@ export const rules: Rules<Route> = {
       s.solved = true;
       // Harder routes need enough base points to reach the higher tier targets without rushing.
       const base = 220 + 18 * Math.max(0, r.level - 4);
-      const speed = speedBonus(r.elapsed);
+      const speed = r.untimed ? 0 : speedBonus(r.elapsed);
       r.judge(
         true,
         base + 10 * energy + s.bonus + speed,

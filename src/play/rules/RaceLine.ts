@@ -20,6 +20,7 @@ const outer = [
 ];
 export const rules: Rules<Grid> = {
   duration: 45000,
+  rounds: 26,
   init(r) {
     const a = r.rng(),
       center = a.int(4),
@@ -48,7 +49,7 @@ export const rules: Rules<Grid> = {
       }
     }
     const limit = Math.max(900, 2380 - level * 126);
-    r.wait(limit);
+    if (!r.untimed) r.wait(limit);
     return { center, cars, limit };
   },
   act(r, input) {

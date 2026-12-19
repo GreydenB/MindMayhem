@@ -1,6 +1,6 @@
 import type { GameSessionOutput } from '../types/game';
 import { masteryTier } from '../engine/tiers.js';
-export const CURRENT_RULES_VERSION = 8;
+export const CURRENT_RULES_VERSION = 9;
 // One stream per round and purpose. Decorative draws never shift the puzzles.
 export function random(seed: string) {
   let x = 2166136261;
@@ -40,6 +40,8 @@ export type Replay = { rulesVersion?: number; seed: string; events: PlayEvent[];
 export type Rules<S> = {
   chime?: number;
   duration?: number;
+  /** Fixed training rounds for games whose countdown is optional. */
+  rounds?: number;
   init: (r: Run<S>) => S;
   act: (r: Run<S>, input: string) => void;
   alarm?: (r: Run<S>) => void;
@@ -50,6 +52,7 @@ export type Rules<S> = {
 export class Run<S> {
   state: S;
   round = 0;
+  warmup = 0;
   now = 0;
   since = 0;
   due = Infinity;
@@ -69,8 +72,11 @@ export class Run<S> {
     readonly tier: number,
     events: PlayEvent[] = [],
     readonly rulesVersion: number = CURRENT_RULES_VERSION,
+    readonly untimed = false,
   ) {
     this.tier = masteryTier(tier);
+    // Real-time simulations without a round limit must always keep their clock.
+    this.untimed = untimed && (!rules.duration || !!rules.rounds);
     this.state = rules.init(this);
     for (const [time, input] of events) this.action(time, input);
   }
@@ -83,8 +89,14 @@ export class Run<S> {
   get elapsed() {
     return this.now - this.since;
   }
+  private get deadline() {
+    return this.untimed ? Infinity : this.rules.duration ?? Infinity;
+  }
   get remaining() {
-    return (this.rules.duration ?? Infinity) - this.now;
+    return this.deadline - this.now;
+  }
+  get roundNumber() {
+    return Math.max(1, this.round + 1 - this.warmup);
   }
   wait(delay: number) {
     this.due = this.now + delay;
@@ -94,6 +106,10 @@ export class Run<S> {
     this.due = Infinity;
   }
   next() {
+    if (this.untimed && this.rules.rounds && this.round - this.warmup + 1 >= this.rules.rounds) {
+      this.endSession();
+      return;
+    }
     this.round++;
     this.ready();
     this.state = this.rules.init(this);
@@ -115,7 +131,8 @@ export class Run<S> {
     this.flash(ok, feedback ?? (ok ? 'Correct' : 'Miss'));
   }
   rapid(ok: boolean, base = 34, msg?: string) {
-    this.judge(ok, base + Math.max(0, 18 - this.elapsed / 90) + Math.min(12, this.streak * 2), msg);
+    const bonus = this.untimed ? 9 : Math.max(0, 18 - this.elapsed / 90);
+    this.judge(ok, base + bonus + Math.min(12, this.streak * 2), msg);
   }
   finish(
     summary = this.correct + ' correct out of ' + this.attempts,
@@ -132,9 +149,13 @@ export class Run<S> {
       ...extra,
     };
   }
+  private endSession() {
+    this.rules.end?.(this);
+    if (!this.result) this.finish(undefined, { levelReached: this.tier + Math.floor(this.correct / 8) });
+  }
   advance(time: number) {
     if (this.result || !Number.isFinite(time)) return;
-    const end = this.rules.duration ?? Infinity,
+    const end = this.deadline,
       target = Math.max(this.now, Math.floor(time));
     while (!this.result && this.due <= target && this.due < end) {
       this.now = this.due;
@@ -144,10 +165,7 @@ export class Run<S> {
     }
     if (this.result) return;
     this.now = Math.min(target, end);
-    if (target >= end) {
-      this.rules.end?.(this);
-      if (!this.result) this.finish(undefined, { levelReached: this.tier + Math.floor(this.correct / 8) });
-    }
+    if (target >= end) this.endSession();
   }
   action(time: number, input: string) {
     this.advance(time);

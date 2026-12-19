@@ -10,6 +10,7 @@ import '../scenes.css';
 import '../games.css';
 import { tierScoreTarget } from '../engine/scoring';
 import { MAX_TIER } from '../engine/tiers';
+import { trainingLength } from '../play/registry';
 import { sound } from '../engine/sound';
 import { hasSeenTutorial, startSession } from '../engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from '../types/game';
@@ -114,6 +115,7 @@ export const GameShell: React.FC<GameShellProps> = ({
         game={game}
         Component={Component}
         username={player ?? null}
+        untimed={progress.untimed}
         tier={currentTier}
         soundEnabled={soundEnabled}
         onToggleSound={onToggleSound}
@@ -154,7 +156,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                 {categoriesOf(game)
                   .map((id) => CATEGORY_MAP[id].name)
                   .join(' · ')}{' '}
-                · {game.durationLabel}
+                · {trainingLength(game, progress.untimed)}
               </div>
               <h1>{game.title}</h1>
               <p>{game.tagline}</p>
@@ -210,6 +212,7 @@ export const GameShell: React.FC<GameShellProps> = ({
           player={player}
           key={runKey}
           sessionSeed={sessionSeed}
+          untimed={progress.untimed}
           initialTier={activeRunTier}
           onFinish={handleFinish}
           onExit={() => setPhase('briefing')}

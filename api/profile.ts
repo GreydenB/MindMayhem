@@ -2,7 +2,7 @@ import { ensureSchema, getSql, normalizeUsername } from './_db.js';
 import { begin, importLocal, settle, storedRecords } from './_record.js';
 import { migrateTiers } from '../src/engine/migration.js';
 import { computeFcrProfile, utcDay } from '../src/engine/scoring.js';
-import { curate, preferences } from '../src/engine/training.js';
+import { curate, preferences, trainingIds } from '../src/engine/training.js';
 import { GAME_MAP } from '../src/engine/categories.js';
 import { masteryTier } from '../src/engine/tiers.js';
 
@@ -18,7 +18,7 @@ export async function GET(request: Request) {
       ? []
       : await sql`INSERT INTO mm_profiles(username,display_name) VALUES(${username},${raw.trim().slice(0, 24)}) ON CONFLICT(username) DO NOTHING RETURNING username`;
     const [profile] =
-      await sql`SELECT display_name,game_tiers,sound_enabled,training_preferences,tutorials FROM mm_profiles WHERE username=${username}`;
+      await sql`SELECT display_name,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
     if (!profile) return new Response(null, { status: 404 });
     const [campaign] =
       await sql`SELECT state->>'tier' AS tier,state->>'nextTier' AS next FROM mm_expeditions WHERE owner=${'player/' + username}`;
@@ -58,7 +58,8 @@ export async function GET(request: Request) {
         },
         soundEnabled: profile.sound_enabled,
         preferences: focus,
-        training: ids ? { day, ids } : undefined,
+        untimed: profile.untimed,
+        training: ids ? { day, ids: trainingIds(ids) } : undefined,
         records,
         overallFcr: summary.overallFcr,
         totalPlays: summary.totalPlays,
@@ -92,7 +93,10 @@ export async function POST(request: Request) {
       const focus = preferences(body.preferences);
       if (!Array.isArray(body.preferences) || focus.length !== body.preferences.length)
         return new Response(null, { status: 400 });
-      await sql`UPDATE mm_profiles SET training_preferences=${JSON.stringify(focus)}::jsonb WHERE username=${username}`;
+      if (body.untimed !== undefined && typeof body.untimed !== 'boolean')
+        return new Response(null, { status: 400 });
+      await sql`UPDATE mm_profiles SET training_preferences=${JSON.stringify(focus)}::jsonb,
+        untimed=COALESCE(${body.untimed ?? null}::boolean,untimed) WHERE username=${username}`;
     } else if (body.action === 'sound' && typeof body.soundEnabled === 'boolean') {
       await sql`UPDATE mm_profiles SET sound_enabled=${body.soundEnabled} WHERE username=${username}`;
     } else return new Response(null, { status: 400 });

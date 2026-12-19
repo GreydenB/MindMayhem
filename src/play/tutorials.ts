@@ -26,10 +26,10 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.entry', 'Six leagues down, four to go. Sleep to start day two right away. Rest to recover energy, then explore twice to reach the city.', 800, 'explore', 'explore'],
   ),
   parallax: demo(
-    ['.parallax-traveler', 'Find the traveler in gold by the fountain. Their arrow points up the street at the windmill.'],
-    ['.parallax-views button:first-child', 'Imagine standing there. The sails should be straight ahead, with the clock tower out of sight to your left. Choose view 1.'],
+    ['.parallax-traveler', 'Find the gold traveler between two rows of buildings. Follow the arrow to see which way they face.'],
+    ['.parallax-views button:first-child', 'Imagine looking along the arrow. Compare the roof ahead with the buildings on either side. Choose view 1.'],
     ['.parallax-views .match', 'The green frame shows the match. After every answer you’ll move down to the traveler’s viewpoint.', 400, '0'],
-    ['.parallax-world', 'Follow the path as the camera comes down. The mill gets larger and the fountain disappears behind you.', 1340],
+    ['.parallax-world', 'Follow the camera down. Watch how nearby roofs grow larger and hide more distant buildings.', 1340],
     ['.parallax-world', 'Here’s the view from the street. In practice, look for bridges, roof colors and trees to tell similar views apart.', 2100],
   ),
   kiln: demo(
@@ -82,7 +82,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['[aria-label^="Post 3 "]', 'Ride right again to pick up the diamond for 1 more energy. Every ride is final.', 500],
     ['[aria-label^="Post 5 "]', 'Ride back one post, then down to the diamond tower. Delivery happens automatically.', 700, '2', '1'],
     ['[aria-label^="Post 4 "]', 'One letter left. The road to the triangle tower costs 3. There’s enough energy to ride straight there.', 1100, '4'],
-    ['.arena-response span', 'Both delivered. Finishing quickly earns up to 20 extra points. After a minute the bonus runs out, but you can keep planning.', 1500, '3'],
+    ['.arena-response span', 'Both delivered. In timed training, finishing quickly earns up to 20 extra points. You can keep planning after the bonus runs out.', 1500, '3'],
   ),
   'pirates-journey': demo(
     ['.court-jester', 'Start at the jester. Plan a route to the golden arch in the top right. If there’s a key, visit it first.'],
@@ -148,11 +148,10 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   ),
   'marsh-hop': demo(
     ['[aria-label="Door 1"]', 'Watch without tapping. The first door opens at the top left.'],
-    ['[aria-label="Door 5"]', 'Next the ghost visits the center. Picture a diagonal line from the first door.', 800],
-    ['[aria-label="Door 2"]', 'It ends at the top middle. Remember the turns in order.', 1600],
-    ['[aria-label="Door 1"]', 'The ghost is gone. Tap the first door at the top left.', 2300],
-    ['[aria-label="Door 5"]', 'Now tap the center, then the top middle. One wrong door ends the trail.', 2700, '0'],
-    ['[aria-label="Door 2"]', 'The numbers trace the path you just followed. Watch for a new sequence next time.', 3200, '4', '1'],
+    ['[aria-label="Door 5"]', 'Next the ghost visits the center. Picture a diagonal line from the first door.', 1250],
+    ['[aria-label="Door 1"]', 'The ghost is gone. Tap the first door at the top left.', 2400],
+    ['[aria-label="Door 5"]', 'Now tap the center. One wrong door ends the trail.', 2850, '0'],
+    ['[aria-label="Door 5"]', 'The numbers trace your path. Trails grow as you complete them.', 3400, '4'],
   ),
   'shadow-trail': demo(
     ['.time-wheel', 'The first object is an axe. Remember it as the start of a two-item list.'],
@@ -190,7 +189,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   vanguard: demo(
     ['.grid-car:first-child .lane-car', 'Find the car at the center of the group, even if the group is off to one side. Its pointed nose faces right.'],
     ['.race-instruction', 'Press the right arrow or swipe right on the track. The wide wing is the back of the car.'],
-    ['.grid-car:first-child .lane-car', 'Find the new center. This car faces up, so press Up before the bar empties.', 500, '1'],
+    ['.grid-car:first-child .lane-car', 'Find the new center. This car faces up, so press Up.', 500, '1'],
     ['.grid-car:first-child .lane-car', 'The four outside cars face down, but the middle car points up. Answer Up again.', 1000, '0'],
   ),
   'pond-watch': demo(

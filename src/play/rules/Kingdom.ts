@@ -8,8 +8,9 @@ type Town = { board: Kingdom; fold: Fold | null };
 export function kingdomRules(reduced = false): Rules<Town> {
   return {
     duration: 45000,
+    rounds: 8,
     init(r) {
-      return { board: generateKingdom(r.tier + r.round, r.rng().shuffle, Math.max(0, r.level - 7)), fold: null };
+      return { board: generateKingdom(r.tier + r.round, r.rng().shuffle, r.tier), fold: null };
     },
     act(r, input) {
       const { board, fold } = r.state,
@@ -36,7 +37,7 @@ export function kingdomRules(reduced = false): Rules<Town> {
           r.correct +
           ' golden ' +
           (r.correct === 1 ? 'pavilion' : 'pavilions') +
-          ' in 45 seconds.',
+          (r.untimed ? ' in ' + r.rules.rounds + ' kingdoms.' : ' in 45 seconds.'),
         {
           accuracy: r.attempts ? r.correct / r.attempts : 1,
           metrics: [

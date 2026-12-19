@@ -49,7 +49,7 @@ function time(left: number) {
     .join(':');
 }
 export function Daily({ progress, back, signIn, games, sound, toggleSound }: Props) {
-  const { username, gameTiers } = progress;
+  const { username } = progress;
   const [day, setDay] = useState<Day>(),
     [selected, select] = useState<string>(),
     [active, play] = useState<Active>();
@@ -320,7 +320,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
         tier={slot.level}
         soundEnabled={sound}
         onToggleSound={toggleSound}
-        daily={{ started: slot.started, personalTier: gameTiers[game.id] ?? 1 }}
+        daily={{ started: slot.started }}
         onBackToRules={() => setShowTutorial(false)}
         onPlay={() => {
           setShowTutorial(false);
@@ -362,7 +362,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
       {!day && !error && <p>Opening the daily games…</p>}
       {day && slot && game ? (
         <section className="daily-guide">
-          <Portal game={game.id} tier={gameTiers[game.id] ?? 1} />
+          <Portal game={game.id} tier={slot.level} />
           <small>
             {CATEGORY_MAP[slot.category].name} · Daily Tier {slot.level} · {game.durationLabel}
           </small>
@@ -420,6 +420,10 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                 <p>{done} of 5 complete</p>
               </div>
             </section>
+            <p className="daily-difficulty">
+              Everyone worldwide plays the same mix of easier and harder games. Difficulty is independent
+              of your training tier, so some games may be harder than you’re used to.
+            </p>
             {!username && (
               <form
                 onSubmit={(e) => {
@@ -444,8 +448,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
               </form>
             )}
             <p>
-              Five categories each day. Resume unfinished games in any order until reset. Training scores stay
-              separate.
+              Play in any order until reset. Your training scores and tiers stay separate.
             </p>
             <div className="daily-slots">
               {day.slots.map((item) => {
@@ -455,10 +458,9 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                   <button
                     key={item.id}
                     disabled={!!outcome || busy}
-                    aria-description={`Your tier ${gameTiers[item.id] ?? 1}`}
                     onClick={() => select(item.id)}
                   >
-                    <Portal game={item.id} tier={gameTiers[item.id] ?? 1} />
+                    <Portal game={item.id} tier={item.level} />
                     <div>
                       <small style={{ color: cat.color }}>
                         {cat.name} · Daily Tier {item.level}

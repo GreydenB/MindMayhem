@@ -1,5 +1,5 @@
 import { random } from '../../engine.js';
-import type { Village } from '../../rules/Parallax.js';
+import { block, cityWidth, cityDepth, type Village } from '../../rules/Parallax.js';
 import { Model, dark, pine, timber, ivory, gold, snow } from './model';
 import { pi, mix, sides, type Point } from '../wild/mesh';
 import { building } from './buildings';
@@ -177,9 +177,7 @@ export function buildVillage(town: Village) {
   const rng = random(town.artSeed);
   const { grass, path, shadow, water, sky, mist, ridge } = palettes[theme];
   const m = new Model();
-  const wide = stage === 3,
-    w = wide ? 15.5 : 13.2,
-    d = wide ? 12.4 : 11;
+  const w = cityWidth, d = cityDepth;
   const waterY = -0.37;
   m.slab(0, waterY, 0, 140, 140, water);
   for (let i = 0; i < 390; i++) {
@@ -198,8 +196,8 @@ export function buildVillage(town: Village) {
   // Layered islands, peaks and clouds give every street a horizon.
   for (let i = 0; i < 31; i++) {
     const a = (i * 2 * pi) / 31,
-      x = 36 * Math.sin(a),
-      z = 36 * Math.cos(a);
+      x = 43 * Math.sin(a),
+      z = 43 * Math.cos(a);
     const h = (theme === 1 ? 1.7 : theme === 3 ? 11 : theme === 2 ? 8 : 4) * (1 + rng.int(100) * 0.01);
     m.round(x, -1, z, 8.5, 0, h, ridge, 7);
     if (theme >= 2) m.round(x, -1 + h * 0.64, z, 3.2, 0, h * 0.36 + 0.06, snow, 7);
@@ -207,7 +205,7 @@ export function buildVillage(town: Village) {
   }
   for (let i = 0; i < 4; i++) {
     const a = pi * 0.5 * i + 0.32;
-    const [x, , z] = xyz(28, a, 0);
+    const [x, , z] = xyz(34, a, 0);
     m.at(x, 0, z, a + pi, 1, () => horizon(m, theme));
   }
   function xyz(r: number, a: number, y: number): Point {
@@ -220,79 +218,52 @@ export function buildVillage(town: Village) {
     m.box(x, -1.2, 0, span, 1.08, 2 * d, theme === 2 ? 0x8589ab : 0xac7050);
     m.box(x, -0.19, 0, span, 0.19, 2 * d, grass);
     m.box(edge, -0.48, 0, 0.15, 0.5, 2 * d, 0xc9a486);
-    m.slab(x, 0.01, 0, span, 1.94, path);
+    for (const z of [-2, -1, 0, 1, 2]) m.slab(x, 0.01, z * block, span, z ? 1.52 : 2.18, path);
 
     for (let i = -9; i <= 9; i++) {
       m.round(edge + 0.02 * s, -0.41, (i * d) / 9, 0.46, 0.31, 0.36, i % 2 ? 0x938789 : 0xc2ab93, 6);
     }
   }
-  m.slab(0, 0.016, 0, 2.2, d * 2, path);
-  m.round(0, 0.012, 0, 4.35, 4.35, 0.015, path, 16);
-  // Stagger small stone courses over the cross streets and the central square.
-  for (let j = -Math.floor(d / 0.42); j <= d / 0.42; j++) {
-    for (let i = -Math.floor(w / 0.65); i <= w / 0.65; i++) {
-      const x = i * 0.65 + (j % 2) * 0.31,
-        z = j * 0.42;
-      if (
-        Math.abs(x - river) < 1.62 ||
-        Math.abs(x) > w - 0.3 ||
-        (Math.abs(x) > 1 && Math.abs(z) > 0.85 && Math.hypot(x, z) > 4.17)
-      )
-        continue;
-      m.slab(x, 0.038, z, 0.607, 0.372, mix(path, i % 4 === 0 ? 0xb07b69 : ivory, 0.15 + rng.int(25) / 100));
+  // Long avenues, cross streets and the waterfront promenade line up with the
+  // camera positions. Break the paving at the canal and bridge the main roads.
+  for (let i = -3.5; i <= 3.5; i++) {
+    const x = i * block;
+    if (x !== river) m.slab(x, 0.016, 0, 1.56, 2 * d, path);
+  }
+  m.slab(0, 0.017, 0, 2.38, 2 * block, path);
+  m.round(0, 0.019, 0, 4.35, 4.35, 0.015, path, 24);
+  for (let j = -10; j <= 10; j++) {
+    for (let i = -7; i <= 7; i++) {
+      const x = i * 0.65 + (j % 2) * 0.31, z = j * 0.42;
+      if (Math.hypot(x, z) <= 4.17)
+        m.slab(x, 0.038, z, 0.607, 0.372, mix(path, i % 4 === 0 ? 0xb07b69 : ivory, 0.15 + rng.int(25) / 100));
     }
   }
-  // Flecks of clover, poppies and slate break up the grassy banks.
-  for (let i = 0; i < 450; i++) {
-    const x = (rng.int(200) / 100 - 1) * (w - 0.32),
-      z = (rng.int(200) / 100 - 1) * (d - 0.29);
-    if (Math.abs(x - river) < 1.44 || Math.hypot(x, z) < 4.45 || Math.abs(x) < 1.19 || Math.abs(z) < 1.15)
-      continue;
-    m.slab(x, 0.012, z, 0.17 + rng.int(5) * 0.07, 0.19, mix(grass, i % 2 ? 0x5a9e61 : ivory, 0.19));
-    if (i % 3 === 0 && theme !== 2) {
-      m.tri([x - 0.08, 0.02, z], [x + 0.11, 0.02, z], [x + 0.15, 0.37, z], 0x65a13f);
-      if (i % 2 === 0) m.round(x + 0.13, 0.28, z, 0.071, 0.1, 0.14, i % 4 ? 0xf95953 : 0xffdf79, 4);
+  for (const z of [-block, 0, block]) {
+    bridge(m, river, z);
+    for (let i = -35; i <= 35; i++) {
+      const x = i * 0.65;
+      if (Math.abs(x - river) < 1.7 || Math.hypot(x, z) < 4.35) continue;
+      m.slab(x, 0.037, z + (i % 2 ? 0.24 : -0.24), 0.58, 0.41, mix(path, ivory, 0.18));
     }
   }
-  for (let i = -8; i <= 8; i++)
+  for (let i = -14; i <= 14; i++)
     for (const s of sides) {
       const rock = mix(theme === 2 ? 0x97b7e1 : 0x9e7867, ivory, rng.int(3) * 0.15);
-      m.round(w * s, -0.5, (d * i) / 8, 0.86, 0.46, 0.47 + rng.int(4) * 0.13, rock, 6);
-      if (Math.abs((i * w) / 8 - river) > 1.6)
-        m.round((i * w) / 8, -0.53, s * d, 0.94, 0.56, 0.5 + rng.int(3) * 0.07, rock, 6);
+      m.round(w * s, -0.5, (d * i) / 14, 0.86, 0.46, 0.47 + rng.int(4) * 0.13, rock, 6);
+      if (Math.abs((i * w) / 14 - river) > 1.6)
+        m.round((i * w) / 14, -0.53, s * d, 1.08, 0.56, 0.5 + rng.int(3) * 0.07, rock, 6);
     }
-  bridge(m, river, 0);
-  if (stage > 0) bridge(m, river, -d * 0.66);
-  // Paved lanes connect the outlying homes to the square or to the bridge.
-  const lanes: number[][] = [];
-  for (const plot of plots.slice(4)) {
-    const across = river * plot.x > 0;
-    const x0 = across ? river + Math.sign(river) * 2 : 0;
-    const z0 = across && plot.z < 0 ? -d * 0.66 : 0;
-    const dx = plot.x - x0,
-      dz = plot.z - z0;
-    const steps = Math.ceil(Math.hypot(dx, dz) * 1.65);
-    for (let i = 0; i < steps; i++) {
-      const t = i / steps;
-      const x = x0 + dx * t + (across ? -0.36 : 0.92) * Math.sin(pi * t) * Math.sign(dx);
-      const z = z0 + dz * t;
-      if (Math.hypot(x, z) < 4.06 || Math.abs(x - river) < 1.76) continue;
-      lanes.push([x, z]);
-      m.round(x, 0.024, z, 0.72, 0.65, 0.017, path, 7);
-      m.slab(x + 0.18 * (i % 2 ? 1 : -1), 0.044, z, 0.39, 0.35, mix(path, ivory, 0.23));
-    }
-  }
   fountain(m);
   for (const plot of plots) {
     m.shadow(shadow, () => building(m, plot, theme));
   }
   const clear = (x: number, z: number) =>
-    Math.hypot(Math.abs(x) - 2.79, Math.abs(z) - 4.96) > 2 &&
     Math.abs(x - river) > 1.9 &&
-    Math.abs(x) > 1.64 &&
-    Math.abs(z) > 1.62 &&
+    Math.abs(x - Math.round(x / block) * block) < 2.12 &&
+    Math.abs(z - Math.round(z / block) * block) > 1.42 &&
     Math.hypot(x, z) > 4.9 &&
-    lanes.every(([a, b]) => Math.hypot(x - a, z - b) > 1.02) &&
+    people.every((p) => Math.hypot(x - p.x, z - p.z) > 2.3) &&
     plots.every((p) => Math.hypot(x - p.x, z - p.z) > 2.7) &&
     people.every((p) => {
       const dx = x - p.x,
@@ -311,12 +282,8 @@ export function buildVillage(town: Village) {
     if (planted.length % 4 === 0) garden(m, x, z, rng.pick([0xff4c58, 0xff8c55, 0xcd57ce]));
     else m.shadow(shadow, () => m.at(x, 0, z, 0, 0.56 + rng.int(49) / 100, () => tree(m, theme, rng.int(4))));
   }
-  // Low beds and fences add foreground depth without concealing doorways.
   for (const s of sides)
     for (const k of sides) {
-      garden(m, s * 2.79, k * 4.96, rng.pick([0xff5478, 0xff9b42, 0xa054e0]));
-      for (let i = 0; i < 5; i++) m.box(s * (1.79 + i * 0.5), 0, k * 5.63, 0.14, 0.76, 0.14, ivory);
-      for (const y of [0.24, 0.55]) m.box(s * 2.79, y, k * 5.63, 2.3, 0.1, 0.11, timber);
       if (theme === 1) {
         const x = s * (w + 2.45),
           z = k * 5.65;
@@ -342,22 +309,11 @@ export function buildVillage(town: Village) {
       m.round(x, 1.96, z, 0.4, 0, 0.34, dark, 4);
     }
   const landscape = m.faces.length * 3;
-  const offsets = [landscape];
-  for (const [i, p] of people.entries()) {
-    m.shadow(0xb18d74, () =>
-      m.at(p.x, 0.05, p.z, pi - p.yaw, 1, () =>
-        visitor(
-          m,
-          i === town.answer
-            ? 0xffbc16
-            : [0xf14f62, 0x7345b8, 0x1479ba, 0x159e96, 0xbc577f, 0x624ba2, 0xa34434][i],
-        ),
-      ),
-    );
-    offsets.push(m.faces.length * 3);
-  }
+  // The three alternative cameras are virtual. Only the gold traveler stands in the city.
   const p = people[town.answer];
+  m.shadow(0xb18d74, () => m.at(p.x, 0.05, p.z, pi - p.yaw, 1, () => visitor(m, 0xffbc16)));
+  const withTraveler = m.faces.length * 3;
   m.at(p.x, 0.04, p.z, pi - p.yaw, 1, () => marker(m));
-  return { data: m.bake(), offsets, sky, mist };
+  return { data: m.bake(), landscape, withTraveler, sky, mist };
 }
 export type Geometry = ReturnType<typeof buildVillage>;

@@ -252,8 +252,10 @@ export function FoldedKingdom(props: GameProps) {
     <div className="kingdom" ref={game} tabIndex={-1}>
       <div className="game-hud">
         <div className="hud-item">
-          <span className="hud-label">Time</span>
-          <span className="hud-val">{timeLeft.toFixed(1)}s</span>
+          <span className="hud-label">{run.untimed ? 'Round' : 'Time'}</span>
+          <span className="hud-val">
+            {run.untimed ? run.roundNumber + '/' + run.rules.rounds : timeLeft.toFixed(1) + 's'}
+          </span>
         </div>
         <div className="hud-item">
           <span className="hud-label">Kingdom</span>

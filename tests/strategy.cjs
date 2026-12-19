@@ -51,10 +51,12 @@ console.log('Strategy discovery and shared category progress OK');
         r = new Run(registry.parallax, seed, tier),
         events = [];
       const locations = new Set();
+      const districts = new Set();
       for (let i = 0; i < questions; i++) {
         const { town } = r.state;
         assert.equal(r.round, i);
         if (i < 4) locations.add(town.theme);
+        if (i < 3) districts.add(town.people[town.answer].district);
         const event = [r.now + delay, String((town.answer + Number(miss)) % 4)];
         events.push(event);
         r.action(...event);
@@ -64,6 +66,7 @@ console.log('Strategy discovery and shared category progress OK');
         r.advance(r.due);
       }
       assert.equal(locations.size, 4);
+      assert.deepEqual(districts, new Set(['alley', 'square', 'outskirts']));
       assert.equal(r.result.avgResponseMs, delay);
       const copy = new Run(registry.parallax, seed, tier, events);
       copy.advance(r.now);
@@ -84,7 +87,9 @@ console.log('Strategy discovery and shared category progress OK');
       const { town } = new Run(registry.parallax, 'vista' + i, tier).state;
       const views = town.people.slice(0, 4);
       const targets = views.map((p) => town.plots[p.plot]);
-      assert.equal(new Set(targets.map((p) => (p.kind === 'cottage' ? p.roof : p.kind))).size, 4);
+      assert(town.plots.length >= 20);
+      assert.equal(new Set(targets).size, 4);
+      if (tier <= 5) assert.equal(new Set(targets.map((p) => (p.kind === 'cottage' ? p.roof : p.kind))).size, 4);
       assert(town.answer >= 0 && town.answer < 4);
       for (const [index, person] of views.entries()) {
         const eye = camera(town, index, 1);
@@ -92,6 +97,9 @@ console.log('Strategy discovery and shared category progress OK');
         close(eye.eye[2], person.z);
         const target = targets[index];
         const above = camera(town, index, 0);
+        const [arrowX, arrowY, depth] = project(above, person.x, 1.58, person.z);
+        assert(Math.abs(arrowX / depth) < 0.9 && Math.abs(arrowY / depth) < 0.9);
+        assert(town.plots.every((lot) => Math.hypot(person.x - lot.x, person.z - lot.z) >= 2.85));
         for (const h of [0, target.kind === 'clock' || target.kind === 'chapel' ? 7 : 5]) {
           const [u, v, w] = project(above, target.x, h, target.z);
           assert(Math.abs(u / w) < 1 && Math.abs(v / w) < 1);
@@ -119,7 +127,8 @@ console.log('Strategy discovery and shared category progress OK');
         const mesh = buildVillage(town);
         assert(mesh.data.length > 0 && mesh.data.every(Number.isFinite));
         assert.deepEqual(buildVillage(town).data, mesh.data);
-        assert.equal(mesh.offsets.length, town.people.length + 1);
+        assert(mesh.landscape > 0 && mesh.landscape < mesh.withTraveler);
+        assert(mesh.withTraveler < mesh.data.length / 6);
       }
     }
   }
@@ -653,7 +662,7 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 8);
+    assert.equal(fresh.rulesVersion, 9);
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level);
     while (!r.result) {

@@ -11,6 +11,7 @@ type Word = { word: string; top: boolean; limit: number };
 export const rules: Rules<Word> = {
   chime: 554,
   duration: 45000,
+  rounds: 30,
   init(r) {
     const k = r.round % 8,
       block = Math.floor(r.round / 8);
@@ -22,7 +23,7 @@ export const rules: Rules<Word> = {
         ? r.rng('side').chance(0.5)
         : r.rng('switch').chance(0.29 + r.level * 0.045) !== r.state.top;
     const limit = Math.max(1450, 3550 - r.level * 175 - r.round * 12);
-    r.wait(limit);
+    if (!r.untimed) r.wait(limit);
     return { word, top, limit };
   },
   act(r, input) {

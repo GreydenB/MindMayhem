@@ -108,7 +108,7 @@ export function RaceLine(props: GameProps) {
           </div>
           <Stands />
         </div>
-        <progress className="race-timer" max={s.limit} value={Math.max(0, s.limit - run.elapsed)} />
+        {!run.untimed && <progress className="race-timer" max={s.limit} value={Math.max(0, s.limit - run.elapsed)} />}
         <div className="race-instruction">
           <span>Use the arrow keys</span>
           <span>Swipe in the direction of the nose</span>

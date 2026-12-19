@@ -4,9 +4,15 @@ All players get the same five games at midnight in America/Chicago. The reset is
 
 Each edition has one game from Memory, Awareness, Multitasking, Logic and Processing Speed. Any primary or secondary Strategy tag excludes a game, including Checkmate and Jester’s Gambit.
 
-The Central rotation uses a new `YYYY-MM-DD@central` key for the stored lineup, attempts and puzzle seeds. The first request after deployment starts a fresh set. Earlier UTC results remain in storage and a completed set still counts toward a streak once per calendar date.
+The Central rotation uses `YYYY-MM-DD@central-balanced` for the stored lineup, attempts and puzzle seeds. The first request after the 9.1 deployment opens a fresh set. Earlier results remain in storage and a completed set still counts toward a streak once per calendar date. Keep the same key for subsequent releases unless another reset is intended.
 
 Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
+
+## Edition 9.1
+
+The five slots span the minimum, lower quarter, midpoint, upper quarter and maximum of their respective daily tier ranges. The category order is shuffled. Tricks Recall takes the middle slot when selected, so the memory grid starts with four tiles before adjusting to the player's answers. Ghost Trail uses its competitive tiers. Folded Kingdom requires tier 5 for quarter turns and tier 7 for half turns. Parallax uses a new city with three kinds of viewpoints.
+
+Training can replace optional timers with fixed rounds. This preference is saved for guests and profiles and included in training replays. Daily Five keeps its standard timing for everyone.
 
 ## Edition 7.1
 
@@ -26,7 +32,7 @@ Rune Forge uses the existing `reasonable` slot and score target. Each of three l
 
 The server stores the first manifest for the Central date in `mm_daily`. Concurrent requests read back the winner. The manifest stores the ordered categories, IDs, levels, puzzle seeds, score targets and both version numbers. Guests receive seeds with the lineup. A signed-in player receives a seed on start. A new edition of the rules or scoring needs a new version and an overlapping compatibility window for the existing daily manifest.
 
-Each category uses a separate date/category stream over the sorted eligible IDs. Difficulty and content use two more streams that also include the chosen game. The stream names use permanent category keys. FNV-1a over JavaScript UTF-16 code units initializes Mulberry32. Bounded draws use rejection sampling. Each trial starts from a new index, keeping later content independent of previous draws. Adaptive rules depend only on the same logical clock and the player's actions.
+Each category uses a separate date/category stream over the sorted eligible IDs. The slot position determines the difficulty within the game's range. The puzzle stream also includes the chosen game. The stream names use permanent category keys. FNV-1a over JavaScript UTF-16 code units initializes Mulberry32. Bounded draws use rejection sampling. Each trial starts from a new index, keeping later content independent of previous draws. Adaptive rules depend only on the same logical clock and the player's actions.
 
 ## Official results
 
@@ -51,7 +57,7 @@ The score fraction is the raw score divided by the game's target and capped at 1
 | Galactic Survey | 1–5 | 1320 |
 | Time Rift | 1–5 | 1600 |
 | Alchemist's Shelf | 2–6 | 1490 |
-| Ghost Trail | 1–5 | 1140 |
+| Ghost Trail | 4–6 | 1140 |
 | Summit | 1–5 | 1950 |
 | Wooden Memory | 1–4 | 1100 |
 | Anatomy Lab | 2–6 | 1060 |
@@ -68,7 +74,7 @@ The score fraction is the raw score divided by the game's target and capped at 1
 | Cargo Relay | 2–7 | 1120 |
 | Power Grid | 2–7 | 1120 |
 | Oddity | 1–4 | 1650 |
-| Tricks Recall | 1–5 | 2600 |
+| Tricks Recall | 3 | 2600 |
 | Folded Kingdom | 1–5 | 1950 |
 
 ## Run and verify

@@ -54,8 +54,13 @@ function footprint(kind: Estate['kind'], tiles: number[], size: number): Estate 
   return { kind, origin, width, height: tiles.length / width };
 }
 
-export function generateKingdom(level: number, shuffle: Random['shuffle'], extraMoving = 0): Kingdom {
-  const move = moves[(level - 1) % moves.length];
+export function generateKingdom(level: number, shuffle: Random['shuffle'], tier: number): Kingdom {
+  const pattern = moves[(level - 1) % moves.length];
+  // A long run can introduce larger boards, but only earned tiers unlock turns.
+  const move: Move = {
+    direction: pattern.direction,
+    turn: tier < 5 ? 0 : tier < 7 && pattern.turn === 180 ? 90 : pattern.turn,
+  };
   const size = level < 5 ? 3 : 4;
   const total = size * size;
   const town: Terrace = Array(total).fill(null);
@@ -101,7 +106,7 @@ export function generateKingdom(level: number, shuffle: Random['shuffle'], extra
   const spaces = level < 3 || level === 5 || level === 6 ? 2 : 1;
   // At the highest tiers more apparent openings are blocked by the moving
   // sheet. The number of genuinely safe tiles stays the same.
-  let townRemaining = Math.ceil(total / 2) - town.filter(Boolean).length - extraMoving;
+  let townRemaining = Math.ceil(total / 2) - town.filter(Boolean).length - Math.max(0, tier - 7);
   const open = shuffle(sites.filter((i) => available(destination[i])));
   open.slice(spaces).forEach((site, i) => {
     const piece = landmarks[i % landmarks.length];

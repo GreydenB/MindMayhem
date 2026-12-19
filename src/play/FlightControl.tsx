@@ -31,7 +31,7 @@ export function FlightControl(props: GameProps) {
         </div>
         <b>{s.alt.toLocaleString('en-US')} ft</b>
       </div>
-      <progress max={s.limit} value={Math.max(0, s.limit - run.elapsed)} />
+      {!run.untimed && <progress max={s.limit} value={Math.max(0, s.limit - run.elapsed)} />}
       <div className="flight-instrument" data-mode={s.direction ? 'heading' : 'altitude'}>
         {s.direction ? <Compass aria-hidden size={42} /> : <Gauge aria-hidden size={42} />}
         <div>

@@ -202,6 +202,11 @@ const { Run, random, range } = require('../src/play/engine.ts');
     while (!r.result) {
       const s = r.state;
       assert.equal(new Set(s.path).size, s.path.length);
+      if (t === 1) {
+        assert.equal(s.path.length, 2 + Math.floor(r.round / 2));
+        assert.equal(s.n, 3);
+        assert(r.due - r.now > 1000);
+      }
       while (s.phase === 'watch') r.advance(r.due);
       for (const i of s.path) r.action(r.now + 200, String(i));
       r.advance(r.due);
@@ -690,6 +695,7 @@ function solveWaterworks(r) {
   console.log('Jester OK');
 }
 require('./runes.cjs');
+require('./pace.cjs');
 {
   const { rules, ...helpers } = require('../src/play/rules/Wired.ts');
   for (let t = 1; t <= 10; t++) {
@@ -835,6 +841,8 @@ require('./runes.cjs');
     for (let j = 0; j < 12; j++) {
       const b = r.state.board,
         i = b.town.findIndex((v, i) => !v && !b.landed[i]);
+      if (t < 5) assert.equal(b.turn, 0);
+      if (t < 7) assert.notEqual(b.turn, 180);
       assert(i >= 0);
       r.action(r.now, '' + i);
       r.action(r.now, '' + i);
@@ -942,10 +950,21 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 8);
+  assert.equal(table.rulesVersion, 9);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
+  assert.equal(table.slots[0].level, scale[table.slots[0].id][0]);
+  assert.equal(table.slots[4].level, scale[table.slots[4].id][1]);
+  const matrix = table.slots.find((s) => s.id === 'tricks-recall');
+  if (matrix) {
+    const game = new Run(registry[matrix.id], matrix.seed, matrix.level);
+    assert.equal(game.state.tileCount, 4);
+    game.advance(game.due);
+    for (const tile of game.state.board.targets) game.action(game.now + 100, String(tile));
+    game.advance(game.due);
+    assert.equal(game.state.tileCount, 5);
+  }
   for (const slot of table.slots) {
     assert(categoriesOf(GAME_MAP[slot.id]).includes(slot.category));
     assert(!GAME_MAP[slot.id].persistent);
@@ -1277,6 +1296,13 @@ async function dailyTest() {
     }))];
     const old = { ...fresh, slots: legacySlots };
     await sql`INSERT INTO mm_daily(day,data) VALUES (${transition},${JSON.stringify(old)}::jsonb)`;
+    const priorKey = transition + '@central';
+    const priorEdition = { ...fresh, rulesVersion: 8 };
+    await sql`INSERT INTO mm_daily(day,data) VALUES (${priorKey},${JSON.stringify(priorEdition)}::jsonb)`;
+    for (const slot of priorEdition.slots) {
+      await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
+          VALUES (${priorKey},'bob',${slot.id},'8.1',${clock},'{"raw":50,"points":10}'::jsonb)`;
+    }
     clock = Date.parse('2027-07-02T04:59:59.999Z');
     for (const slot of old.slots) {
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
@@ -1292,6 +1318,9 @@ async function dailyTest() {
     assert.equal(central.leaders.length, 0);
     assert.equal(central.streak, 1); // Preserve today’s existing credit only on the streak.
     assert.deepEqual(central.slots, second.slots);
+    assert.equal(second.streak, 1);
+    assert(second.slots.every(s => !s.started && !s.outcome));
+    assert.equal((await sql`SELECT game FROM mm_attempts WHERE day=${priorKey}`).length, 5);
     assert.deepEqual(central.slots.map(s => s.id), fresh.slots.map(s => s.id));
     assert.deepEqual(anonymous.slots.map(s => s.guestSeed), fresh.slots.map(s => s.seed));
     assert(central.slots.every(s => !excluded.includes(s.id) && !s.started && !s.outcome));
@@ -1314,7 +1343,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 8);
+    assert.equal(upgraded.rulesVersion, 9);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1334,7 +1363,7 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 8);
+        assert.equal(fallback.rulesVersion, 9);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
@@ -1355,7 +1384,7 @@ async function dailyTest() {
       const send = async (action, events) => (await post({ date, game, action, events })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
-      assert.equal(fresh.rulesVersion, 8);
+      assert.equal(fresh.rulesVersion, 9);
       const run = new Run(registry[game], fresh.seed, item.level);
       const { shortest } = require('../src/play/rules/MessageMatch.ts');
       const events = [];

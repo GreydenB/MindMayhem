@@ -258,7 +258,7 @@ function buildRules(updated: boolean): Rules<Inlay> {
       s.locked[i] = true;
       s.pick = s.order.find((k) => !s.locked[k]) ?? -1;
       if (s.pick === -1) {
-        if (updated) {
+        if (updated && !r.untimed) {
           const bonus = speedBonus(s, r.elapsed);
           r.points += bonus;
           s.bonus += bonus;
@@ -276,7 +276,7 @@ function buildRules(updated: boolean): Rules<Inlay> {
                 score: Math.max(0, r.points),
                 metrics: [
                   { label: 'Extra turns', value: '−' + r.state.penalties },
-                  { label: 'Speed', value: '+' + r.state.bonus },
+                  ...(r.untimed ? [] : [{ label: 'Speed', value: '+' + r.state.bonus }]),
                 ],
               }
             : {},

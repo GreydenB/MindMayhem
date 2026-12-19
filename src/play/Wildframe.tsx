@@ -4,15 +4,8 @@ import type { GameProps } from '../types/game';
 import { usePlay } from './Arena';
 import { lens, subject } from './art/wild/photo';
 import { LandscapeShot } from './art/Wildlife';
-import { chanceLabel, habitats, improvementChance, rules, species } from './rules/Wildframe';
+import { habitats, rules, species } from './rules/Wildframe';
 import './strategy.css';
-
-function riskNote(s: ReturnType<typeof rules.init>) {
-  const quality = s.shots[s.index];
-  const odds = improvementChance(s.guide, quality, s.shots.length - s.index - 1);
-  const best = s.wager ? `Passed ${s.wager} · ` : '';
-  return best + (odds ? `${chanceLabel(odds)} chance to beat ${quality}` : 'Best possible shot');
-}
 
 export function Wildframe(props: GameProps) {
   const { run, s, send } = usePlay(props, rules, { c: 'capture', p: 'pass' });
@@ -166,7 +159,7 @@ export function Wildframe(props: GameProps) {
               ))}
             </div>
             <small>Quality and chance per sighting · The last shot is automatic</small>
-            <small className="risk-note" role="status">{riskNote(s)}</small>
+            {s.wager > 0 && <small className="risk-note" role="status">Passed {s.wager}</small>}
           </div>
           <div className="strategy-actions">
             <button className="pass" onClick={() => send('pass')}>

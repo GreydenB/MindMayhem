@@ -1,4 +1,5 @@
 import type { Rules } from './engine.js';
+import type { GameMeta } from '../types/game';
 import { rules as Janus } from './rules/Janus.js';
 import { rules as Crosswire } from './rules/Crosswire.js';
 import { rules as FlightControl } from './rules/FlightControl.js';
@@ -68,3 +69,8 @@ export const registry: Record<string, Rules<any>> = {
   'pack-and-fold': Kingdom,
   checkmate: Checkmate,
 };
+
+export function trainingLength(game: GameMeta, untimed: boolean) {
+  const rounds = registry[game.id]?.rounds;
+  return untimed && rounds ? rounds + ' rounds' : game.durationLabel;
+}

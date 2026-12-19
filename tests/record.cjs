@@ -85,9 +85,11 @@ function localTests() {
     const show = featuredGames(i),
       prev = featuredGames(i - 1);
     assert.deepEqual(show, featuredGames(i));
+    assert(!show.some((game) => game.id === 'checkmate'));
     assert.equal(new Set(show).size, 3);
     assert(!show.some((g) => prev.includes(g) || !g.implemented));
     const balanced = curate(none, [], [], draw);
+    assert(!balanced.includes('checkmate'));
     assert.equal(balanced.length, 5);
     assert(new Set(balanced.flatMap((id) => categoriesOf(GAME_MAP[id]))).size >= 5);
     const focus = curate(weak, ['flexibility'], [], draw);
@@ -126,6 +128,9 @@ module.exports = async (sql, setClock) => {
   const [a, b] = await Promise.all([read(), read()]);
   assert.deepEqual(a.training, b.training);
   assert.deepEqual(a.preferences, []);
+  assert.equal(a.untimed, false);
+  assert((await post({ action: 'preferences', preferences: [], untimed: true })).ok);
+  assert.equal((await read()).untimed, true);
   assert.equal(a.overallFcr, null);
   assert.deepEqual(a.tutorials, []);
   assert.equal((await post({ action: 'tutorials', games: ['unknown'] })).status, 400);
@@ -138,6 +143,7 @@ module.exports = async (sql, setClock) => {
   assert.equal((await post({ action: 'preferences', preferences: ['unknown'] })).status, 400);
   assert((await post({ action: 'preferences', preferences: ['strategy', 'memory'] })).ok);
   assert.deepEqual((await read()).preferences, ['memory', 'strategy']);
+  assert.equal((await read()).untimed, true);
   assert.deepEqual((await read()).training, a.training);
   const now = Date.now();
   setClock(now + DAY);
@@ -145,6 +151,22 @@ module.exports = async (sql, setClock) => {
   assert(!a.training.ids.some((id) => reset.training.ids.includes(id)));
   assert.equal(reset.training.day, utcDay());
   assert.deepEqual(initial, manifest('2027-03-05'));
+  const pacePlayer = 'paced';
+  await read(pacePlayer);
+  const sessionStart = await (await post({ action: 'begin', gameId: 'crosswire' }, pacePlayer)).json();
+  const paced = new Run(registry.crosswire, sessionStart.seed, 1, [], undefined, true);
+  const moves = [];
+  while (!paced.result) {
+    moves.push([paced.now + 5000, String(paced.state.count - 1)]);
+    paced.action(...moves.at(-1));
+  }
+  setClock(Date.now() + paced.now);
+  const saved = await post({ record: {
+    gameId: 'crosswire',
+    proof: { seed: sessionStart.seed, events: moves, elapsed: paced.now, untimed: true },
+  } }, pacePlayer);
+  assert.equal((await saved.json()).record.rawScore, paced.result.score);
+  assert.equal((await read(pacePlayer)).gameTiers.crosswire, 2);
   assert.equal(
     (await post({ overallFcr: 1000, gameTiers: { wildframe: 100 }, categoryFcr: { strategy: 1000 } })).status,
     400,

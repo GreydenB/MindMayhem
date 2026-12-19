@@ -73,6 +73,12 @@
   font: 480 clamp(1.35rem, 4vw, 2rem) var(--display);
   color: #ffdb97;
 }
+.daily-difficulty {
+  border-left: 3px solid #ffdb97;
+  padding: 4px 0 4px 14px;
+  color: #f5e9d3;
+  line-height: 1.45;
+}
 .day-heading > div:last-child {
   text-align: right;
 }

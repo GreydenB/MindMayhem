@@ -67,7 +67,7 @@ function simulate(gameId: string, tier: number, proof: Extract<Proof, { seed: st
   }
   const rules = gameId === 'pack-and-fold' ? kingdomRules(proof.reduced === true) : registry[gameId];
   try {
-    const run = new Run(rules, seed, tier, events);
+    const run = new Run(rules, seed, tier, events, undefined, proof.untimed === true);
     run.advance(elapsed);
     return run.result;
   } catch {

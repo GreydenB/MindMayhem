@@ -27,7 +27,9 @@ export function SnapTwin(props: GameProps) {
       <div className="gem-well" key={run.round}>
         <Gem id={s.id} />
       </div>
-      <Choices send={send} locked={!run.round} labels={['Different', 'Match']} />
+      {run.untimed && !run.round
+        ? <button className="btn btn-primary" onClick={() => send('ready')}>Next jewel</button>
+        : <Choices send={send} locked={!run.round} labels={['Different', 'Match']} />}
     </Arena>
   );
 }

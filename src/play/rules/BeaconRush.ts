@@ -2,6 +2,7 @@ import { type Rules, range, choice } from '../engine.js';
 type Lights = { size: number[]; light: number[]; brightness: boolean; gap: number };
 export const rules: Rules<Lights> = {
   duration: 45000,
+  rounds: 28,
   init(r) {
     const level = Math.min(10, r.level + Math.floor(r.correct / 10)),
       a = r.rng();
