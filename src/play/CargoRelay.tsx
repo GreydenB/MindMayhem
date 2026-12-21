@@ -44,7 +44,7 @@ export function CargoRelay(props: GameProps) {
     <Arena
       theme="depot"
       run={run}
-      status={'Check ' + Math.min(4, run.round + (s.phase === 'reveal' ? 0 : 1)) + '/4'}
+      status={'Check ' + Math.min(4, run.round + (!run.progressive && s.phase === 'reveal' ? 0 : 1)) + '/4'}
       prompt={
         {
           show: 'Remember the carriers',

@@ -662,9 +662,9 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 11);
+    assert.equal(fresh.rulesVersion, 12);
     const events = [];
-    const r = new Run(registry[game], fresh.seed, slot.level);
+    const r = new Run(registry[game], fresh.seed, slot.level, [], fresh.rulesVersion, false, true);
     while (!r.result) {
       const input = String(r.state.town.answer);
       events.push([r.now + 100, input]);
@@ -674,7 +674,7 @@ exports.testDaily = async (post, sql, setClock) => {
       if (events.length === 2) {
         await send('save', events);
         const checkpoint = await send('start');
-        const resumed = new Run(registry[game], checkpoint.seed, slot.level, checkpoint.events);
+        const resumed = new Run(registry[game], checkpoint.seed, slot.level, checkpoint.events, checkpoint.rulesVersion, false, true);
         resumed.advance(checkpoint.elapsed);
         assert.deepEqual(resumed.state, r.state);
       }

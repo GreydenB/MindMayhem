@@ -7,6 +7,7 @@ type Depot = {
   pairs: number[][];
   phase: 'show' | 'move' | 'check' | 'reveal';
   identified: number;
+  possible: number;
   transfer: number;
   stop: number;
   next: number;
@@ -57,6 +58,7 @@ function dispatch(r: Run<Depot>) {
   r.wait(24);
 }
 export const rules: Rules<Depot> = {
+  dailyRounds: 4,
   init(r) {
     const a = r.rng(),
       count = 3 + Math.floor(r.level * 0.65);
@@ -79,7 +81,8 @@ export const rules: Rules<Depot> = {
       pick: [],
       phase: 'show',
       pairs: [],
-      identified: 0,
+      identified: r.state?.identified ?? 0,
+      possible: r.state?.possible ?? 0,
       transfer: 0,
       next: 0,
       stop: 0,
@@ -98,17 +101,23 @@ export const rules: Rules<Depot> = {
     const hits = s.pick.filter((v) => s.carry.includes(v)).length,
       ok = hits === s.carry.length;
     s.identified += hits;
+    s.possible += s.carry.length;
     if (!ok) r.points += Math.round((155 * hits) / s.carry.length);
     r.judge(ok, 240 + r.streak * 27, hits + ' of ' + s.carry.length + ' carriers');
     s.phase = 'reveal';
-    r.round++;
+    if (!r.progressive) r.round++;
     r.wait(1450);
   },
   alarm(r) {
     const s = r.state;
-    if (r.round === 4) {
-      r.round--;
-      const total = 4 * s.carry.length;
+    if (r.progressive && s.phase === 'reveal' && r.round < 3) {
+      // Introduce the new carriers before motion starts, keeping previous checks.
+      r.next();
+      return;
+    }
+    if (r.progressive ? s.phase === 'reveal' : r.round === 4) {
+      if (!r.progressive) r.round--;
+      const total = s.possible;
       r.finish(s.identified + ' of ' + total + ' carriers identified', {
         accuracy: s.identified / total, mistakes: total - s.identified,
       });

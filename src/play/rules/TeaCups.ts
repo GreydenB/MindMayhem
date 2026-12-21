@@ -18,6 +18,7 @@ function turnDelay(level: number) {
 
 export const rules: Rules<Tray> = {
   chime: 880,
+  dailyRounds: 3,
   init(r) {
     const n = r.round === 0 && r.level < 3 ? 9 : 11,
       a = r.rng(),

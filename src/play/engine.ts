@@ -1,6 +1,17 @@
 import type { GameSessionOutput } from '../types/game';
-import { masteryTier } from '../engine/tiers.js';
-export const CURRENT_RULES_VERSION = 11;
+import { masteryTier, MAX_TIER } from '../engine/tiers.js';
+export const DAILY_PROGRESSION_VERSION = 12;
+export const CURRENT_RULES_VERSION = DAILY_PROGRESSION_VERSION;
+
+// Round indices are zero-based. Timed games can keep playing at mastery.
+export function dailyTier(index: number, rounds: number) {
+  if (index <= 0) return 1;
+  if (index >= rounds - 1) return MAX_TIER;
+  // Longer timed sets group several questions at each intermediate tier.
+  // The second question always moves up, and the last planned one starts mastery.
+  if (rounds > MAX_TIER) return 2 + Math.floor((MAX_TIER - 2) * (index - 1) / (rounds - 2));
+  return 1 + Math.round((MAX_TIER - 1) * index / (rounds - 1));
+}
 // One stream per round and purpose. Decorative draws never shift the puzzles.
 export function random(seed: string) {
   let x = 2166136261;
@@ -42,6 +53,10 @@ export type Rules<S> = {
   duration?: number;
   /** Fixed training rounds for games whose countdown is optional. */
   rounds?: number;
+  /** Number of boards in a fixed Daily Five game, including the mastery board. */
+  dailyRounds?: number;
+  /** Some games play multiple actions or transfers for each scored round. */
+  dailyIndex?: (r: Run<S>) => number;
   /** Approximate count of graded decisions in a multi-step training set. */
   decisions?: number;
   init: (r: Run<S>) => S;
@@ -84,7 +99,7 @@ export class Run<S> {
     readonly untimed = false,
     readonly daily = false,
   ) {
-    this.tier = masteryTier(tier);
+    this.tier = this.progressive ? 1 : masteryTier(tier);
     // Real-time simulations without a round limit must always keep their clock.
     this.untimed = !daily && untimed && (!rules.duration || !!rules.rounds);
     this.state = rules.init(this);
@@ -93,7 +108,17 @@ export class Run<S> {
   rng(key = 'trial', index = this.round) {
     return random([this.seed, index, key].join('|'));
   }
-  get level() {
+  get progressive() {
+    return this.daily && this.rulesVersion >= DAILY_PROGRESSION_VERSION;
+  }
+  get level(): number {
+    if (!this.progressive) return this.tier;
+    // Use the same sequence for a given puzzle number, even after misses or a pause.
+    // Timed question games reach mastery at their normal set length and keep the clock.
+    const rounds = this.rules.dailyRounds ?? this.rules.rounds;
+    if (rounds) return dailyTier(this.rules.dailyIndex?.(this) ?? this.roundNumber - 1, rounds);
+    // Power Grid and Equilibrium are continuous simulations with no discrete boards.
+    if (this.rules.duration) return Math.min(MAX_TIER, 1 + Math.floor(MAX_TIER * this.now / this.rules.duration));
     return this.tier;
   }
   get allowance() {
@@ -164,6 +189,7 @@ export class Run<S> {
       metrics: [{ label: 'Best streak', value: String(this.best) }],
       ...extra,
     };
+    if (this.progressive) this.result.levelReached = this.level;
     if (this.allowance !== undefined) {
       this.result.completed = (this.mistakesLeft ?? 0) >= 0;
       this.result.metrics = [...(this.result.metrics ?? []),

@@ -43,6 +43,7 @@ function place(s: Table, meal: number, target: number | 'kitchen') {
 export const rules: Rules<Table> = {
   chime: 784,
   decisions: 5,
+  dailyRounds: 5,
   init(r) {
     const n = Math.min(6, 3 + Math.floor((r.round + r.level) / 2)),
       a = r.rng(),

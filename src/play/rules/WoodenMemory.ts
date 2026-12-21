@@ -14,6 +14,7 @@ type Order = {
 export const rules: Rules<Order> = {
   chime: 294,
   decisions: 16,
+  dailyRounds: 4,
   init(r) {
     const a = r.rng(),
       n = r.rulesVersion < 11

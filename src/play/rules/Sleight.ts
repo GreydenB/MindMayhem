@@ -22,11 +22,14 @@ type Act = {
 };
 export const rules: Rules<Act> = {
   chime: 392,
+  dailyRounds: 5,
+  dailyIndex: r => r.state?.checks ?? 0,
   init(r) {
     const a = r.rng(),
       old = r.state,
       n = Math.min(5, 2 + Math.floor((r.level - 1) / 2)),
       bag = old?.bag ?? range(n).map(() => 0);
+    while (bag.length < n) bag.push(0);
     const color = a.int(n),
       count = a.int(5) + 1;
     bag[color] += count;

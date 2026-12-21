@@ -9,6 +9,7 @@ type Lab = {
   possible: number;
 };
 export const rules: Rules<Lab> = {
+  dailyRounds: 4,
   init(r) {
     // Shorter lists when an additional patient starts sharing the tray.
     const n = [

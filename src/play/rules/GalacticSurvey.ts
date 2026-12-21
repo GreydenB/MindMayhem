@@ -7,7 +7,7 @@ export const rules: Rules<Systems> = {
   rounds: 15,
   init(r) {
     const a = r.rng(),
-      d = Math.min(10, r.level + Math.floor(r.round / 7)),
+      d = r.progressive ? r.level : Math.min(10, r.level + Math.floor(r.round / 7)),
       n = 2 + d + a.int(3),
       more = n + (d <= 2 ? 3 + a.int(2) : d <= 4 ? 2 + a.int(2) : d <= 7 ? 1 + a.int(2) : 1),
       target = a.int(2);
@@ -36,7 +36,7 @@ export const rules: Rules<Systems> = {
     if (s.phase !== 'choose' || choice(input, 2) < 0) return;
     const ok = s.target === +input;
     // Credit time spent on longer introductory scans without changing Daily normalization.
-    const difficulty = Math.min(10, r.level + Math.floor(r.round / 7));
+    const difficulty = r.progressive ? r.level : Math.min(10, r.level + Math.floor(r.round / 7));
     r.rapid(ok, r.untimed ? 56 : 56 + 3 * (10 - difficulty));
     s.phase = 'jump';
     r.wait(380);

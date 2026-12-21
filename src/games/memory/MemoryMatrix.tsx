@@ -11,7 +11,7 @@ export function MemoryMatrix(props: GameProps) {
     <div>
       <div className="game-hud">
         <div className="hud-item">
-          <span className="hud-label">Trial</span>
+          <span className="hud-label">{run.progressive ? 'Tier ' + run.level + ' · Trial' : 'Trial'}</span>
           <span className="hud-val">
             {trial} / {TOTAL_TRIALS}
           </span>

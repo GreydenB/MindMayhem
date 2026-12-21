@@ -238,8 +238,8 @@ export function FoldedKingdom(props: GameProps) {
   const { s, run, send } = usePlay(props, kingdomRules(!props.challenge && reduced));
   const { board } = s,
     fold = s.fold && reduced ? { ...s.fold, phase: 'settled' as const } : s.fold;
-  const level = run.tier + run.round,
-    points = 110 + level * 15,
+  const level = run.progressive ? run.level : run.tier + run.round,
+    points = 110 + (run.level + run.round) * 15,
     score = run.points,
     timeLeft = run.remaining / 1000;
   const game = useRef<HTMLDivElement>(null);
@@ -258,7 +258,7 @@ export function FoldedKingdom(props: GameProps) {
           </span>
         </div>
         <div className="hud-item">
-          <span className="hud-label">{run.untimed ? 'Mistakes left' : 'Kingdom'}</span>
+          <span className="hud-label">{run.untimed ? 'Mistakes left' : run.progressive ? 'Tier' : 'Kingdom'}</span>
           <span className="hud-val">{run.untimed ? run.mistakesLeft : level}</span>
         </div>
         <div className="hud-item">

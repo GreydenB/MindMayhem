@@ -1,6 +1,6 @@
 import { categoriesOf, CATEGORIES, GAMES } from '../engine/categories.js';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
-import { random, CURRENT_RULES_VERSION as rulesVersion } from './engine.js';
+import { random, DAILY_PROGRESSION_VERSION, CURRENT_RULES_VERSION as rulesVersion } from './engine.js';
 const scoringVersion = 1;
 export const version = rulesVersion + '.' + scoringVersion;
 export type Slot = { category: CognitiveCategory; id: string; level: number; seed: string; target: number };
@@ -47,44 +47,45 @@ export function canReplay(m: Manifest, game: string) {
 }
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
 export const scale: Record<string, [number, number, number]> = {
-  parallax: [1, 9, 1000],
-  kiln: [1, 9, 1000],
-  stormwatch: [1, 9, 1000],
-  wildframe: [1, 9, 880],
-  janus: [1, 9, 1450], // Janus
-  crosswire: [1, 9, 1550], // Crosswire
-  'split-axis': [1, 9, 1950], // Flight Control
-  windward: [1, 9, 1800], // Beacon Rush
-  vanguard: [1, 9, 1950], // Race Line
-  'snap-twin': [1, 9, 1550], // Snap Twin
-  'split-even': [1, 9, 1600], // Galactic Survey
-  'shadow-trail': [1, 9, 1750], // Time Rift
-  'wake-memory': [1, 9, 1500], // Alchemist's Shelf
-  'marsh-hop': [1, 9, 1140], // Ghost Trail
-  monolith: [1, 9, 1950], // Summit
-  'sous-chef': [1, 9, 1150], // Wooden Memory
-  'low-tide': [1, 9, 1060], // Anatomy Lab
-  'bellhop-tally': [1, 9, 990], // Sleight of Mind
-  'polar-drift': [1, 9, 1170], // Tea Cups
-  'stray-dispatch': [1, 9, 960], // Message Match
-  'plot-line': [1, 9, 1300], // Order Up
-  'breaker-box': [1, 9, 1250], // Waterworks
-  shapesmith: [1, 9, 1112], // Shapesmith
-  'pirates-journey': [1, 9, 1160], // Jester's Gambit
-  reasonable: [1, 9, 1050], // Rune Forge
-  constellations: [1, 9, 1224], // Wired
-  'train-of-thought': [1, 9, 1150], // Equilibrium
-  'pond-watch': [1, 9, 1120], // Cargo Relay
-  'steam-and-pour': [1, 9, 1120], // Power Grid
-  oddity: [1, 9, 3600], // Oddity
-  'tricks-recall': [1, 9, 2500], // Tricks Recall
-  'pack-and-fold': [1, 9, 2100], // Folded Kingdom
-  checkmate: [1, 9, 980], // Checkmate
+  parallax: [1, 10, 1000],
+  kiln: [1, 10, 1000],
+  stormwatch: [1, 10, 1000],
+  wildframe: [1, 10, 880],
+  janus: [1, 10, 1450], // Janus
+  crosswire: [1, 10, 1550], // Crosswire
+  'split-axis': [1, 10, 1950], // Flight Control
+  windward: [1, 10, 1800], // Beacon Rush
+  vanguard: [1, 10, 1950], // Race Line
+  'snap-twin': [1, 10, 1550], // Snap Twin
+  'split-even': [1, 10, 1600], // Galactic Survey
+  'shadow-trail': [1, 10, 1750], // Time Rift
+  'wake-memory': [1, 10, 1500], // Alchemist's Shelf
+  'marsh-hop': [1, 10, 1140], // Ghost Trail
+  monolith: [1, 10, 1950], // Summit
+  'sous-chef': [1, 10, 1150], // Wooden Memory
+  'low-tide': [1, 10, 1060], // Anatomy Lab
+  'bellhop-tally': [1, 10, 990], // Sleight of Mind
+  'polar-drift': [1, 10, 1170], // Tea Cups
+  'stray-dispatch': [1, 10, 960], // Message Match
+  'plot-line': [1, 10, 1300], // Order Up
+  'breaker-box': [1, 10, 1250], // Waterworks
+  shapesmith: [1, 10, 1112], // Shapesmith
+  'pirates-journey': [1, 10, 1160], // Jester's Gambit
+  reasonable: [1, 10, 1050], // Rune Forge
+  constellations: [1, 10, 1224], // Wired
+  'train-of-thought': [1, 10, 1150], // Equilibrium
+  'pond-watch': [1, 10, 1120], // Cargo Relay
+  'steam-and-pour': [1, 10, 1120], // Power Grid
+  oddity: [1, 10, 3600], // Oddity
+  'tricks-recall': [1, 10, 2500], // Tricks Recall
+  'pack-and-fold': [1, 10, 2100], // Folded Kingdom
+  checkmate: [1, 10, 980], // Checkmate
 };
 export const dailyZone = 'America/Chicago';
-// A new namespace reopens today's set once, including guest seeds and cached saves.
-// Keep this independent of future rules updates so they don't reset a live edition.
-export const editionKey = (date: string) => date + '@central-balanced';
+// Keep the five titles when reopening the day. Only the attempts and puzzles reset.
+const rotationKey = (date: string) => date + '@central-balanced';
+// This is a one-time reset. Future rules updates should keep this key.
+export const editionKey = (date: string) => rotationKey(date) + '-progressive';
 export const dailyCategories = CATEGORIES.filter((category) => category.id !== 'strategy');
 const dailyGames = GAMES.filter(
   (game) =>
@@ -94,24 +95,20 @@ const dailyGames = GAMES.filter(
     Object.hasOwn(scale, game.id),
 );
 export function manifest(date: string): Manifest {
-  const edition = editionKey(date);
+  const rotation = rotationKey(date);
   const used = new Set<string>();
-  const categories = random(edition + '|categories').shuffle(dailyCategories).slice(0, 5);
+  const categories = random(rotation + '|categories').shuffle(dailyCategories).slice(0, 5);
   const slots = categories.map(({ id: category }) => {
     const ids = dailyGames.filter((g) => categoriesOf(g).includes(category) && !used.has(g.id))
       .map((g) => g.id)
       .sort();
-    const key = edition + '|' + category + '|';
-    const id = random(key + 'selection').pick(ids);
+    const id = random(rotation + '|' + category + '|selection').pick(ids);
     used.add(id);
-    return { category, id, seed: key + id + '|puzzle', target: scale[id][2] };
+    const seed = [editionKey(date), category, id, 'puzzle'].join('|');
+    return { category, id, level: 1, seed, target: scale[id][2] };
   });
-  // Progress monotonically from very easy (Slot 1 = lo) to extremely difficult (Slot 5 = hi).
-  const balanced = slots.map((slot, i) => {
-    const [lo, hi] = scale[slot.id];
-    return { ...slot, level: lo + Math.round((hi - lo) * i / (slots.length - 1)) };
-  });
-  return { date, rulesVersion, scoringVersion, slots: balanced };
+  // Each game starts fresh. Its own rounds determine progression, regardless of slot.
+  return { date, rulesVersion, scoringVersion, slots };
 }
 export function normalize(slot: Slot, result: GameSessionOutput) {
   const factor = Math.min(1, Math.max(0, result.accuracy));
@@ -124,6 +121,12 @@ export type Entry = Omit<Slot, 'seed'> & {
   started: boolean;
   outcome: Outcome | null;
 };
+export function hasDailyProgression(entry: Entry) {
+  return Number(entry.version.split('.')[0]) >= DAILY_PROGRESSION_VERSION;
+}
+export function dailyLabel(entry: Entry) {
+  return hasDailyProgression(entry) ? 'Tiers 1–10' : 'Tier ' + entry.level;
+}
 export type Day = {
   date: string;
   now: number;

@@ -1,6 +1,6 @@
 import { type Rules, type Run, range, choice } from '../engine.js';
 type Block = { need: number; power: number; life: number };
-type Grid = { blocks: Block[]; supply: number; next: number; short: boolean; uptime: number; dips: number };
+type Grid = { blocks: Block[]; supply: number; next: number; short: boolean; uptime: number; observations: number; dips: number };
 export const spare = (s: Grid) => s.supply - s.blocks.reduce((a, b) => a + b.power, 0);
 function demand(r: Run<Grid>) {
   const s = r.state,
@@ -36,6 +36,7 @@ export const rules: Rules<Grid> = {
       next: 2600,
       short: false,
       uptime: 0,
+      observations: 0,
       dips: 0,
     };
   },
@@ -49,7 +50,13 @@ export const rules: Rules<Grid> = {
   },
   alarm(r) {
     const s = r.state;
+    if (r.progressive && s.blocks.length < 3 + Number(r.level >= 4) + Number(r.level >= 8)) {
+      // Keep existing settings and stability as the city expands.
+      s.supply = (s.blocks.length + 1) * 4 + 1;
+      s.blocks.push({ need: 4, power: Math.min(4, spare(s)), life: 100 });
+    }
     if (r.now >= s.next) demand(r);
+    s.observations += s.blocks.length;
     for (const b of s.blocks) {
       const deficit = b.need - b.power,
         old = b.life;
@@ -64,7 +71,7 @@ export const rules: Rules<Grid> = {
   },
   end(r) {
     const s = r.state;
-    const uptime = s.uptime / (449 * s.blocks.length);
+    const uptime = s.uptime / s.observations;
     r.finish(Math.round(uptime * 100) + '% of building time powered', {
       levelReached: r.tier,
       accuracy: uptime,

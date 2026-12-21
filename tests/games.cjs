@@ -950,13 +950,13 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 11);
-  assert.deepEqual(table.slots.map(s => s.level), [1, 3, 5, 7, 9]);
+  assert.equal(table.rulesVersion, 12);
+  assert.deepEqual(table.slots.map(s => s.level), [1, 1, 1, 1, 1]);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
   assert.equal(table.slots[0].level, scale[table.slots[0].id][0]);
-  assert.equal(table.slots[4].level, scale[table.slots[4].id][1]);
+  assert(table.slots.every(s => scale[s.id][1] === 10));
   const matrix = table.slots.find((s) => s.id === 'tricks-recall');
   if (matrix) {
     const game = new Run(registry[matrix.id], matrix.seed, matrix.level, [], table.rulesVersion, true, true);
@@ -981,8 +981,8 @@ for (let i = 0; i < 400; i++) {
     const rule = registry[s.id];
     assert(rule);
     if (i < 80) {
-      const a = new Run(rule, s.seed, s.level),
-        b = new Run(rule, s.seed, s.level);
+      const a = new Run(rule, s.seed, s.level, [], table.rulesVersion, false, true),
+        b = new Run(rule, s.seed, s.level, [], table.rulesVersion, false, true);
       a.advance(4000);
       b.advance(4000);
       assert.deepEqual(a.state, b.state);
@@ -995,6 +995,7 @@ assert.deepEqual(
   new Set(Object.keys(registry).filter((id) => !categoriesOf(GAME_MAP[id]).includes('strategy'))),
 );
 assert(!ids.has('roll-call'));
+require('./daily-progression.cjs')(ids, solveTeaGardens, solveWaterworks);
 console.log('Manifest and registry OK', days.size);
 async function dailyTest() {
   const { sql, pg } = await require('./database.cjs').database();
@@ -1257,7 +1258,7 @@ async function dailyTest() {
     assert.equal(a.seed, slot.seed);
     assert.equal(b.seed, a.seed);
     const inputs = [];
-    let player = new Run(registry[slot.id], a.seed, slot.level);
+    let player = new Run(registry[slot.id], a.seed, slot.level, [], a.rulesVersion, false, true);
     const play = (input) => {
       inputs.push([player.now + 500, input]);
       player.action(...inputs.at(-1));
@@ -1274,7 +1275,7 @@ async function dailyTest() {
         clock += 3000;
         began += 3000; // The simulation did not run between checkpoint and resume.
         const saved = await forgePost('start');
-        const resumed = new Run(registry[slot.id], saved.seed, slot.level, saved.events);
+        const resumed = new Run(registry[slot.id], saved.seed, slot.level, saved.events, saved.rulesVersion, false, true);
         resumed.advance(saved.elapsed);
         assert.deepEqual(resumed.state, player.state);
         player = resumed;
@@ -1298,12 +1299,14 @@ async function dailyTest() {
     }))];
     const old = { ...fresh, slots: legacySlots };
     await sql`INSERT INTO mm_daily(day,data) VALUES (${transition},${JSON.stringify(old)}::jsonb)`;
-    const priorKey = transition + '@central';
-    const priorEdition = { ...fresh, rulesVersion: 8 };
+    const priorKey = transition + '@central-balanced';
+    const priorEdition = { ...fresh, rulesVersion: 11, slots: fresh.slots.map(s => ({
+      ...s, seed: [priorKey, s.category, s.id, 'puzzle'].join('|'),
+    })) };
     await sql`INSERT INTO mm_daily(day,data) VALUES (${priorKey},${JSON.stringify(priorEdition)}::jsonb)`;
     for (const slot of priorEdition.slots) {
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,result)
-          VALUES (${priorKey},'bob',${slot.id},'8.1',${clock},'{"raw":50,"points":10}'::jsonb)`;
+          VALUES (${priorKey},'bob',${slot.id},'11.1',${clock},'{"raw":50,"points":10}'::jsonb)`;
     }
     clock = Date.parse('2027-07-02T04:59:59.999Z');
     for (const slot of old.slots) {
@@ -1325,6 +1328,12 @@ async function dailyTest() {
     assert.equal((await sql`SELECT game FROM mm_attempts WHERE day=${priorKey}`).length, 5);
     assert.deepEqual(central.slots.map(s => s.id), fresh.slots.map(s => s.id));
     assert.deepEqual(anonymous.slots.map(s => s.guestSeed), fresh.slots.map(s => s.seed));
+    for (const [i, slot] of anonymous.slots.entries()) {
+      const oldGuest = { ...slot, guestSeed: priorEdition.slots[i].seed, version: '11.1' };
+      await guestAttempt(oldGuest).flush({ score: 0, accuracy: 0, summary: 'Previous edition' });
+      assert.equal(guestAttempt(oldGuest), undefined);
+      assert(guestAttempt(slot), 'the same guest can replay the same game after the reset');
+    }
     assert(central.slots.every(s => !excluded.includes(s.id) && !s.started && !s.outcome));
     for (const game of excluded) {
       const rejected = await post({ action: 'start', date: transition, game });
@@ -1345,7 +1354,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 11);
+    assert.equal(upgraded.rulesVersion, 12);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1365,7 +1374,7 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 11);
+        assert.equal(fallback.rulesVersion, 12);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
@@ -1386,8 +1395,8 @@ async function dailyTest() {
       const send = async (action, events) => (await post({ date, game, action, events })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
-      assert.equal(fresh.rulesVersion, 11);
-      const run = new Run(registry[game], fresh.seed, item.level);
+      assert.equal(fresh.rulesVersion, 12);
+      const run = new Run(registry[game], fresh.seed, item.level, [], fresh.rulesVersion, false, true);
       const { shortest } = require('../src/play/rules/MessageMatch.ts');
       const events = [];
       while (!run.result) {

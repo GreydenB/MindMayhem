@@ -129,6 +129,7 @@ type Question = { town: Village; picked: number };
 export const rules: Rules<Question> = {
   chime: 620,
   decisions: questions,
+  dailyRounds: questions,
   init(r) {
     const tour = r.rng('tour', 0).shuffle(range(places.length));
     const route = r.rng('districts', Math.floor(r.round / 3)).shuffle(districts);

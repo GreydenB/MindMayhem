@@ -10,14 +10,14 @@ export function kingdomRules(reduced = false): Rules<Town> {
     duration: 45000,
     rounds: 8,
     init(r) {
-      return { board: generateKingdom(r.tier + r.round, r.rng().shuffle, r.tier), fold: null };
+      return { board: generateKingdom(r.progressive ? r.roundNumber : r.tier + r.round, r.rng().shuffle, r.level), fold: null };
     },
     act(r, input) {
       const { board, fold } = r.state,
         tile = choice(input, board.town.length);
       if (tile < 0 || fold || board.town[tile]) return;
       const safe = !board.landed[tile];
-      r.judge(safe, 110 + (r.tier + r.round) * 15);
+      r.judge(safe, 110 + (r.level + r.round) * 15);
       r.state.fold = { tile, safe, phase: reduced ? 'settled' : board.turn ? 'turning' : 'folding' };
       r.wait(reduced ? RESULT_MS : board.turn ? TURN_MS : FOLD_MS);
     },

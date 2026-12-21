@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
 import { markTutorialSeen } from '../engine/storage';
+import { DAILY_PROGRESSION_VERSION } from '../play/engine';
 import { GAME_TUTORIALS, type DemoFrame } from '../play/tutorials';
 import type { GameMeta, GameProps, GameSessionOutput } from '../types/game';
 import { GameTheater } from './GameTheater';
@@ -14,7 +15,7 @@ interface GameTutorialProps {
   username: string | null;
   tier: number;
   untimed?: boolean;
-  daily?: { started: boolean };
+  daily?: { started: boolean; rulesVersion: number };
   soundEnabled: boolean;
   onToggleSound: () => void;
   onPlay: () => void;
@@ -87,6 +88,7 @@ export function GameTutorial({
   const playing = phase === 'practice';
   const last = index === frames.length - 1;
   const frame = frames[index];
+  const progressive = daily && daily.rulesVersion >= DAILY_PROGRESSION_VERSION;
   const ratedLabel = daily && !username ? daily.started ? 'Resume guest attempt' : 'Start guest attempt'
     : daily?.started ? 'Resume official attempt'
     : daily ? 'Start official attempt'
@@ -136,6 +138,7 @@ export function GameTutorial({
           initialTier={tier}
           untimed={untimed}
           practice
+          dailyPracticeVersion={daily?.rulesVersion}
           onExit={ready}
           onFinish={(output) => {
             setResult(output);
@@ -150,7 +153,7 @@ export function GameTutorial({
             <div className="briefing-art">
               <Portal game={game.id} tier={tier} />
               <div>
-                <div className="guide-category">Practice · Tier {tier}</div>
+                <div className="guide-category">Practice · {progressive ? 'Tiers 1–10' : 'Tier ' + tier}</div>
                 <h1>{game.title}</h1>
                 <p>{game.tagline}</p>
               </div>
@@ -201,7 +204,7 @@ export function GameTutorial({
                 ) : (
                   <>
                     <h2>Your turn</h2>
-                    <p>Play a full practice round at Tier {tier}. You can end it at any time.</p>
+                    <p>{progressive ? 'Practice the Daily Five progression from easy to mastery.' : 'Play a full practice round at Tier ' + tier + '.'} You can end it at any time.</p>
                     <div className="guide-controls">{game.controls}</div>
                   </>
                 )}

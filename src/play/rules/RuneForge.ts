@@ -14,8 +14,9 @@ type Forge = {
 
 export const rules: Rules<Forge> = {
   chime: 440,
+  dailyRounds: levelCount,
   init(r) {
-    const tier = Math.min(6, r.level + r.round);
+    const tier = Math.min(6, r.progressive ? r.level : r.level + r.round);
     // At the expert ceiling draw without replacement from a shared shuffle.
     const pool = r.rng('laws', tier).shuffle(laws.filter((l) => l.tier === tier));
     const firstExpertRound = Math.max(0, 6 - r.level);

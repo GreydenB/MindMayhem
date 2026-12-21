@@ -4,7 +4,7 @@ export const rules: Rules<Lights> = {
   duration: 45000,
   rounds: 25,
   init(r) {
-    const level = Math.min(10, r.level + Math.floor(r.correct / 10)),
+    const level = r.progressive ? r.level : Math.min(10, r.level + Math.floor(r.correct / 10)),
       a = r.rng();
     const size = a.shuffle(range(4)),
       light = a.shuffle(range(4)),

@@ -8,11 +8,12 @@ type Trial = {
   phase: 'show' | 'recall' | 'review';
 };
 export const rules: Rules<Trial> = {
+  dailyRounds: 8,
   init(r) {
     const prev = r.state;
-    const tileCount = prev ? prev.tileCount : r.daily ? 4 : Math.min(7, 3 + Math.floor((r.tier - 1) / 2));
+    const tileCount = r.progressive ? 4 + r.round : prev ? prev.tileCount : r.daily ? 4 : Math.min(7, 3 + Math.floor((r.tier - 1) / 2));
     const gridSize = tileCount <= 4 ? 3 : tileCount <= 7 ? 4 : 5;
-    r.wait(Math.max(600, 1250 - (r.round + 1) * 40 - (r.tier - 1) * 55));
+    r.wait(Math.max(600, 1250 - (r.round + 1) * 40 - (r.level - 1) * 55));
     return {
       tileCount,
       max: prev?.max ?? tileCount,
@@ -51,12 +52,12 @@ export const rules: Rules<Trial> = {
       r.ready();
       return;
     }
-    const cap = r.daily ? 11 : Math.min(11, 6 + Math.floor(r.tier / 2));
     s.max = Math.max(s.max, s.tileCount);
-    s.tileCount = Math.min(
-      cap,
-      Math.max(3, s.tileCount + (s.trialErrors === 0 ? 1 : s.trialErrors >= 2 ? -1 : 0)),
-    );
+    if (!r.progressive) {
+      const cap = r.daily ? 11 : Math.min(11, 6 + Math.floor(r.tier / 2));
+      s.tileCount = Math.min(cap, Math.max(3, s.tileCount +
+        (s.trialErrors === 0 ? 1 : s.trialErrors >= 2 ? -1 : 0)));
+    }
     if (r.round < 7) {
       r.next();
       return;

@@ -25,9 +25,9 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       replay?.seed ?? props.sessionSeed ?? crypto.getRandomValues(new Uint32Array(4)).join('-'),
       props.initialTier,
       replay?.events,
-      challenge?.rulesVersion,
+      challenge?.rulesVersion ?? props.dailyPracticeVersion,
       !replay && props.untimed,
-      !!challenge,
+      !!challenge || props.dailyPracticeVersion !== undefined,
     );
     // Resolve expired study windows before the first paint of a resumed session.
     if (replay) instance.advance(replay.elapsed);
@@ -122,6 +122,7 @@ export function Arena<S>({
   return (
     <div className={'arena ' + theme} style={{ '--hue': accent } as CSSProperties}>
       <div className="arena-meter">
+        {run.progressive && <span>Tier <b>{run.level}/10</b></span>}
         {run.mistakesLeft !== undefined && (
           <span aria-live="polite">Mistakes left <b>{run.mistakesLeft}</b></span>
         )}
@@ -133,7 +134,7 @@ export function Arena<S>({
             Time <b>{(run.remaining / 1000).toFixed(1)}s</b>
           </span>
         )}
-        {(status || run.allowance === undefined) && <span>
+        {(status || (!run.progressive && run.allowance === undefined)) && <span>
           {status ?? (
             <>
               Streak <b>{run.streak}</b>

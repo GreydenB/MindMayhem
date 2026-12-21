@@ -33,6 +33,7 @@ const answer = {
     return [...extra, ...paths[s.known.length], 'submit'];
   },
 };
+module.exports = { answer };
 for (const [id, rules] of Object.entries(registry)) {
   if (!rules.duration) continue;
   const game = GAME_MAP[id];

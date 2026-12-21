@@ -65,7 +65,7 @@ export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: n
   rounds: 10,
   init(r) {
     const limit = Math.max(12, r.level + 5);
-    return { ...generateSearchBoard(r.level + Math.floor(r.round * 0.7), r.rng(), limit), wrongIdx: -1, errors: 0 };
+    return { ...generateSearchBoard(r.progressive ? r.level : r.level + Math.floor(r.round * 0.7), r.rng(), limit), wrongIdx: -1, errors: 0 };
   },
   act(r, input) {
     const i = choice(input, r.state.items.length);
@@ -79,7 +79,7 @@ export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: n
       if (!r.untimed && r.state.errors >= 3) r.next();
       return;
     }
-    r.judge(true, 95 + (r.tier + r.round) * 15);
+    r.judge(true, 95 + (r.level + r.round) * 15);
     r.next();
   },
   end(r) {

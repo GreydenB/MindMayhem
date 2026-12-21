@@ -1,4 +1,4 @@
-import { type Rules, range, choice } from '../engine.js';
+import { dailyTier, type Rules, range, choice } from '../engine.js';
 type Point = [number, number];
 // Clockwise outer edges. An optional pair after the end point describes
 // a quadratic control. Internal seams share one slightly off-centre hub.
@@ -187,6 +187,7 @@ function buildRules(updated: boolean): Rules<Inlay> {
   return {
     chime: 494,
     decisions: 20,
+    dailyRounds: 4,
     init(r) {
       const a = r.rng(),
         set = r.rng('set', 0).shuffle([4, 5, 6, 7, 8, 9, 10]);
@@ -196,7 +197,9 @@ function buildRules(updated: boolean): Rules<Inlay> {
         // Each tier adds one piece across the three larger frames. Allocate
         // the largest first so a short outline never silently caps a puzzle.
         for (let round = 3; round >= r.round; round--) {
-          n = 3 + round + Math.floor((r.level + round - 2) / 3);
+          // Reserve the same shape for each future board on every pass.
+          const level = r.progressive ? dailyTier(round, 4) : r.level;
+          n = 3 + round + Math.floor((level + round - 2) / 3);
           const index = set.findIndex((shape) => forms[shape][2].length >= n);
           id = set.splice(index, 1)[0];
         }

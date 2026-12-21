@@ -56,6 +56,7 @@ function search(s: Route, minimumBonus: number) {
 }
 export const rules: Rules<Route> = {
   chime: 330,
+  dailyRounds: 4,
   init(r) {
     const a = r.rng(),
       n = Math.min(4, 2 + r.round + Math.floor(r.level / 5)),

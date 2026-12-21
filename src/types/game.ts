@@ -41,6 +41,7 @@ export interface GameProps {
   demo?: Pick<import('../play/engine').Replay, 'seed' | 'events' | 'elapsed'>;
   /** Practice games must never open a persistent session. */
   practice?: boolean;
+  dailyPracticeVersion?: number;
   player?: string;
   /** Persistent mastery tier (1..10) unlocked for this game */
   initialTier: number;

@@ -10,10 +10,11 @@ const doorMs = (level: number) => level <= 3 ? 1250 - level * 75 : 1025 - (level
 
 export const rules: Rules<Trail> = {
   chime: 466,
+  dailyRounds: 6,
   init(r) {
     const a = r.rng(),
       perfect = r.state?.perfect ?? 0,
-      len = Math.min(9, [2, 3, 3, 4, 4, 4, 5, 5, 6, 6][r.level - 1]
+      len = r.progressive ? [2, 3, 4, 5, 7, 9][r.round] : Math.min(9, [2, 3, 3, 4, 4, 4, 5, 5, 6, 6][r.level - 1]
         + Math.floor(perfect / (r.level <= 2 ? 3 : r.level <= 6 ? 2 : 1))),
       n = r.level >= 3 ? 4 : 3;
     const path = [a.int(n * n)];

@@ -7,10 +7,11 @@ type Route = {
   phase: 'focus' | 'show' | 'recall' | 'rest';
 };
 export const rules: Rules<Route> = {
+  dailyRounds: 7,
   init(r) {
     const a = r.rng(),
       old = r.state;
-    const n = old
+    const n = r.progressive ? Math.min(8, 3 + r.round) : old
       ? Math.max(3, Math.min(8, (r.daily ? 6 : 4) + Math.floor(r.level / 2), old.cells.length + (old.step === old.cells.length ? 1 : -1)))
       : Math.min(6, 3 + Math.floor((r.level - 1) / 2));
     r.wait(600);

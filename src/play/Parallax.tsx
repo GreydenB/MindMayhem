@@ -148,7 +148,7 @@ export function Parallax(props: GameProps) {
         </span>
         {run.untimed
           ? <strong aria-live="polite">Mistakes left {run.mistakesLeft}</strong>
-          : <strong>{places[s.town.theme]}</strong>}
+          : <strong>{run.progressive ? 'Tier ' + run.level + '/10' : places[s.town.theme]}</strong>}
         <span>
           Score <b>{run.points}</b>
         </span>

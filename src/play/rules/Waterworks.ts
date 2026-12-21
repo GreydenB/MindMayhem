@@ -13,6 +13,7 @@ type Channel = {
 export const rules: Rules<Channel> = {
   chime: 523,
   decisions: 5,
+  dailyRounds: 5,
   init(r) {
     const e = r.round + (r.rulesVersion < 8 ? 1 + Math.floor((r.level - 1) * 0.75) : r.level),
       kind = r.rulesVersion < 11 ? (e < 6 ? e : [6, 5, 4, 6, 3, 5][(e - 6) % 6])

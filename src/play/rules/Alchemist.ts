@@ -1,4 +1,4 @@
-import { type Rules, type Run, range, choice } from '../engine.js';
+import { type Rules, type Run, choice } from '../engine.js';
 type Shelf = { bottles: number[][]; target: number; phase: 'study' | 'shut' | 'find' | 'review' };
 function closeShutters(r: Run<Shelf>) {
   r.state.phase = 'shut';
@@ -11,9 +11,12 @@ export const rules: Rules<Shelf> = {
   init(r) {
     const a = r.rng(),
       n = 2 + r.level;
+    const bottles = r.round ? r.state.bottles : [];
+    // Grow the shelf during study. Only the selected bottle changes behind the shutter.
+    while (bottles.length < n) bottles.push([a.int(6), a.int(3), a.int(4), a.int(3)]);
     if (!r.untimed) r.wait(r.round ? Math.max(440, 1190 - r.level * 67) : 2600 - r.level * 98);
     return {
-      bottles: r.round ? r.state.bottles : range(n).map(() => [a.int(6), a.int(3), a.int(4), a.int(3)]),
+      bottles,
       target: -1,
       phase: 'study',
     };
