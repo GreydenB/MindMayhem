@@ -3,7 +3,6 @@
 export type RuneData = { shape: number; color: number; symbol: number; number: number };
 export type Comparison = { left: RuneData; right: RuneData };
 export const features = ['shape', 'color', 'symbol', 'number'] as const;
-export const tiers = ['Beginner', 'Easy', 'Intermediate', 'Advanced', 'Hard', 'Expert'];
 type Feature = (typeof features)[number];
 export type Relation = Record<Feature, boolean> & { adjacent: boolean; double: boolean };
 

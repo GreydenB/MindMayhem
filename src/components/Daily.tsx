@@ -4,7 +4,7 @@ import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'luc
 import { guestAttempt, withGuestProgress } from './guestDaily';
 import type { GameProps, GameSessionOutput, UserProgress } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
-import { dailyLabel, hasDailyProgression, dailyZone, editionKey, type Day, type Entry } from '../play/daily';
+import { hasDailyProgression, dailyZone, editionKey, type Day, type Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
 import { Portal } from './Portal';
 import { Landscape } from './Landscape';
@@ -289,7 +289,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
           </button>
           <div className="play-title">
             <strong>{GAME_MAP[slot.id].title}</strong>
-            <span>Daily Five · {dailyLabel(slot)}</span>
+            <span>Daily Five</span>
           </div>
           <div className="play-options">
             <button aria-label="Toggle sound" onClick={toggleSound}>
@@ -362,9 +362,9 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
       {!day && !error && <p>Opening the daily games…</p>}
       {day && slot && game ? (
         <section className="daily-guide">
-          <Portal game={game.id} tier={slot.level} />
+          <Portal game={game.id} />
           <small>
-            {CATEGORY_MAP[slot.category].name} · {dailyLabel(slot)} · {game.durationLabel}
+            {CATEGORY_MAP[slot.category].name} · {game.durationLabel}
           </small>
           <h1>{game.title}</h1>
           <h2>How to play</h2>
@@ -422,8 +422,8 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
             </section>
             <p className="daily-difficulty">
               {day.slots.every(hasDailyProgression)
-                ? 'Each game starts easy and builds to mastery. Everyone plays the same progression, whatever their training tier. Later rounds may be harder than you’re used to.'
-                : 'Everyone plays the same lineup. Difficulty is independent of your training tier, so some games may be harder than you’re used to.'}
+                ? 'Each game starts easy and gets harder as you play. Everyone gets the same challenges.'
+                : 'Everyone gets the same games at the same difficulty.'}
             </p>
             {!username && (
               <form
@@ -449,7 +449,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
               </form>
             )}
             <p>
-              Play in any order until reset. Your training scores and tiers stay separate.
+              Play in any order until reset. Your training progress stays separate.
             </p>
             <div className="daily-slots">
               {day.slots.map((item) => {
@@ -461,10 +461,10 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                     disabled={!!outcome || busy}
                     onClick={() => select(item.id)}
                   >
-                    <Portal game={item.id} tier={item.level} />
+                    <Portal game={item.id} />
                     <div>
                       <small style={{ color: cat.color }}>
-                        {cat.name} · {dailyLabel(item)}
+                        {cat.name} · {GAME_MAP[item.id].durationLabel}
                       </small>
                       <strong>{GAME_MAP[item.id].title}</strong>
                       {outcome && (

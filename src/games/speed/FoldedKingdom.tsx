@@ -238,15 +238,15 @@ export function FoldedKingdom(props: GameProps) {
   const { s, run, send } = usePlay(props, kingdomRules(!props.challenge && reduced));
   const { board } = s,
     fold = s.fold && reduced ? { ...s.fold, phase: 'settled' as const } : s.fold;
-  const level = run.progressive ? run.level : run.tier + run.round,
+  const round = run.roundNumber,
     points = 110 + (run.level + run.round) * 15,
     score = run.points,
     timeLeft = run.remaining / 1000;
   const game = useRef<HTMLDivElement>(null);
   const settled = fold?.phase === 'settled';
   useEffect(() => {
-    if (run.round && document.activeElement === document.body) game.current?.focus({ preventScroll: true });
-  }, [level]);
+    if (round > 1 && document.activeElement === document.body) game.current?.focus({ preventScroll: true });
+  }, [round]);
   const place = useCallback((i: number) => send(i), [board]);
   return (
     <div className="kingdom" ref={game} tabIndex={-1}>
@@ -254,12 +254,12 @@ export function FoldedKingdom(props: GameProps) {
         <div className="hud-item">
           <span className="hud-label">{run.untimed ? 'Round' : 'Time'}</span>
           <span className="hud-val">
-            {run.untimed ? run.roundNumber + '/' + run.rules.rounds : timeLeft.toFixed(1) + 's'}
+            {run.untimed ? round + '/' + run.rules.rounds : timeLeft.toFixed(1) + 's'}
           </span>
         </div>
         <div className="hud-item">
-          <span className="hud-label">{run.untimed ? 'Mistakes left' : run.progressive ? 'Tier' : 'Kingdom'}</span>
-          <span className="hud-val">{run.untimed ? run.mistakesLeft : level}</span>
+          <span className="hud-label">{run.untimed ? 'Mistakes left' : 'Kingdom'}</span>
+          <span className="hud-val">{run.untimed ? run.mistakesLeft : round}</span>
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>

@@ -229,7 +229,7 @@ export function Sleight(props: GameProps) {
             ? 'The real cup'
             : 'Watch the shuffle';
   return (
-    <Arena run={run} theme="sleight" status={s.checks + '/5 checks'} prompt={prompt}>
+    <Arena run={run} theme="sleight" status={'Check ' + (remove ? s.checks : s.checks + 1) + '/5'} prompt={prompt}>
       <div className="magic-table" data-phase={s.phase}>
         <Stage />
         <Magician

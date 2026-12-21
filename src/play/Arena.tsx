@@ -122,7 +122,6 @@ export function Arena<S>({
   return (
     <div className={'arena ' + theme} style={{ '--hue': accent } as CSSProperties}>
       <div className="arena-meter">
-        {run.progressive && <span>Tier <b>{run.level}/10</b></span>}
         {run.mistakesLeft !== undefined && (
           <span aria-live="polite">Mistakes left <b>{run.mistakesLeft}</b></span>
         )}
@@ -134,7 +133,7 @@ export function Arena<S>({
             Time <b>{(run.remaining / 1000).toFixed(1)}s</b>
           </span>
         )}
-        {(status || (!run.progressive && run.allowance === undefined)) && <span>
+        {(status || run.allowance === undefined) && <span>
           {status ?? (
             <>
               Streak <b>{run.streak}</b>

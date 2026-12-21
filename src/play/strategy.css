@@ -631,6 +631,5 @@
 }
 .wildframe .risk-win { color: var(--glow); }
 .wildframe .risk-loss { color: #ffae9b; }
-.expedition-tier { color:var(--gold);letter-spacing:.12em;font:600 .92em var(--display);text-transform:uppercase; }
 .travel-plan { padding-left:20px; }
 .travel-plan [aria-current] {font-weight:bold;color:#8a3025;}

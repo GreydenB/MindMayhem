@@ -62,7 +62,6 @@ export const GameShell: React.FC<GameShellProps> = ({
   }, [phase]);
 
   const catMeta = CATEGORY_MAP[game.category];
-  const displayTier = phase === 'playing' ? activeRunTier : currentTier;
 
   const leave = () => {
     if (document.fullscreenElement) void document.exitFullscreen();
@@ -131,12 +130,7 @@ export const GameShell: React.FC<GameShellProps> = ({
     <GameTheater
       game={game}
       phase={phase}
-      subtitle={
-        <>
-          {catMeta.name} <i />{' '}
-          {game.id === 'expedition' && phase === 'playing' ? 'Expedition journal' : 'Tier ' + displayTier}
-        </>
-      }
+      subtitle={game.id === 'expedition' && phase === 'playing' ? 'Expedition journal' : catMeta.name}
       backLabel="Games"
       onBack={leave}
       soundEnabled={soundEnabled}
@@ -152,7 +146,7 @@ export const GameShell: React.FC<GameShellProps> = ({
       {!starting && phase === 'briefing' && (
         <div className="field-guide">
           <div className="briefing-art">
-            <Portal game={game.id} tier={currentTier} />
+            <Portal game={game.id} />
             <div>
               <div className="guide-category">
                 {categoriesOf(game)

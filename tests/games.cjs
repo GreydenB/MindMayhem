@@ -1,13 +1,15 @@
 const ts = require('typescript'),
   fs = require('fs'),
   assert = require('node:assert/strict');
-require.extensions['.ts'] = (m, f) =>
+require.extensions['.ts'] = require.extensions['.tsx'] = (m, f) =>
   m._compile(
     ts.transpileModule(fs.readFileSync(f, 'utf8').replace(/from '([.][^']+)\.js'/g, "from '$1.ts'"), {
-      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022 },
+      fileName: f,
+      compilerOptions: { module: ts.ModuleKind.CommonJS, target: ts.ScriptTarget.ES2022, jsx: ts.JsxEmit.ReactJSX },
     }).outputText,
     f,
   );
+require.extensions['.css'] = () => {};
 const { Run, random, range } = require('../src/play/engine.ts');
 
 {
@@ -996,6 +998,7 @@ assert.deepEqual(
 );
 assert(!ids.has('roll-call'));
 require('./daily-progression.cjs')(ids, solveTeaGardens, solveWaterworks);
+require('./game-hud.cjs');
 console.log('Manifest and registry OK', days.size);
 async function dailyTest() {
   const { sql, pg } = await require('./database.cjs').database();

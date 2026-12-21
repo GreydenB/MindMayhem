@@ -210,7 +210,7 @@ export function TierBadge({ tier, rim }: { tier: number; rim: string }) {
   );
 }
 
-export function Portal({ game, tier }: { game: string; tier: number }) {
+export function Portal({ game, tier }: { game: string; tier?: number }) {
   const id = useId();
   const tone = toneFor(game);
   const [rim, skyTop] = glass[tone];
@@ -261,9 +261,11 @@ export function Portal({ game, tier }: { game: string; tier: number }) {
       <Jewel x={90} y={21} r={7} color={rim} />
       <Jewel x={90} y={21} r={3} color={ink} />
       <Jewel x={90} y={234} r={3} color={rim} />
-      <g transform="translate(90 209)">
-        <TierBadge tier={tier} rim={rim} />
-      </g>
+      {tier !== undefined && (
+        <g transform="translate(90 209)">
+          <TierBadge tier={tier} rim={rim} />
+        </g>
+      )}
     </svg>
   );
 }

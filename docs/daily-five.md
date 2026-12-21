@@ -10,7 +10,7 @@ Normal training continues to use random session seeds, saved tiers and the histo
 
 ## Edition 12.1
 
-Each of the five games starts at tier 1 and follows its own progression to tier 10. All players see the same tier for a given round. Training history, mistakes and prior games in the lineup have no effect. The briefing shows the range and the game displays the current tier. A published lineup keeps its original rules for the entire Central date, including resumed attempts.
+Each of the five games starts at tier 1 and follows its own progression to tier 10. All players get the same difficulty for a given round. Training history, mistakes and prior games in the lineup have no effect. Difficulty stays hidden. The briefing shows the game length. During play, fixed sets show progress through the set and timed games show time remaining. A published lineup keeps its original rules for the entire Central date, including resumed attempts.
 
 - Fixed-length games reach mastery on their final round. Ghost Trail uses 2, 3, 4, 5, 7 and 9 doors, starting on a 3×3 grid and moving to 4×4 for round two. Memory Matrix starts at four tiles and adds one per board.
 - Timed question games use a common sequence of boards. The second board moves up and longer sets group multiple questions at intermediate tiers. The last planned board and all additional boards use tier 10. Time can expire before a player reaches that board. Warm-up images do not count. Time Rift stays two-back.

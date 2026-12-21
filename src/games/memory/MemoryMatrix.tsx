@@ -4,16 +4,14 @@ import { rules } from '../../play/rules/Tricks';
 export function MemoryMatrix(props: GameProps) {
   const { s, run, send: handleCellClick } = usePlay(props, rules);
   const { phase, board, trialErrors, tileCount, picked } = s,
-    score = run.points,
-    trial = run.round + 1,
-    TOTAL_TRIALS = 8;
+    score = run.points;
   return (
     <div>
       <div className="game-hud">
         <div className="hud-item">
-          <span className="hud-label">{run.progressive ? 'Tier ' + run.level + ' · Trial' : 'Trial'}</span>
+          <span className="hud-label">Trial</span>
           <span className="hud-val">
-            {trial} / {TOTAL_TRIALS}
+            {run.roundNumber} / {rules.dailyRounds}
           </span>
         </div>
         <div className="hud-item">

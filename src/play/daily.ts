@@ -124,9 +124,6 @@ export type Entry = Omit<Slot, 'seed'> & {
 export function hasDailyProgression(entry: Entry) {
   return Number(entry.version.split('.')[0]) >= DAILY_PROGRESSION_VERSION;
 }
-export function dailyLabel(entry: Entry) {
-  return hasDailyProgression(entry) ? 'Tiers 1–10' : 'Tier ' + entry.level;
-}
 export type Day = {
   date: string;
   now: number;

@@ -78,7 +78,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
   ),
   'stray-dispatch': demo(
     ['[aria-label^="Post 2 "]', 'Start at the rider. Tap the adjacent starred letter. The road costs 1 energy.'],
-    ['.mail-slots', 'The triangle takes one slot. Higher tiers have fewer slots. If the satchel fills up, deliver a letter before coming back for another.', 300, '1'],
+    ['.mail-slots', 'The triangle takes one slot. Check how many slots you have on each map. If the satchel fills up, deliver a letter before coming back for another.', 300, '1'],
     ['[aria-label^="Post 3 "]', 'Ride right again to pick up the diamond for 1 more energy. Every ride is final.', 500],
     ['[aria-label^="Post 5 "]', 'Ride back one post, then down to the diamond tower. Delivery happens automatically.', 700, '2', '1'],
     ['[aria-label^="Post 4 "]', 'One letter left. The road to the triangle tower costs 3. There’s enough energy to ride straight there.', 1100, '4'],
@@ -98,7 +98,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.forge-log li:first-child', 'In example 5 only the color differs. That pair fails. Try the rule that all four features must match.'],
     ['.forge-pair', 'Compare the new runes. The outlines and symbols match, the colors are the same and both show 7.'],
     ['.forge-actions button:first-child', 'Choose Compatible. The history records the true result even if you guess wrong.'],
-    ['.forge-streak', 'That’s one correct prediction. Get five in a row to reveal the rule. Each level has a new rule.', 400, 'yes'],
+    ['.forge-streak', 'That’s one correct prediction. Get five in a row to reveal the rule. Each round has a new rule.', 400, 'yes'],
   ),
   checkmate: demo(
     ['[aria-label="a5 Q"]', 'White can checkmate in one move. Select the queen on a5.'],

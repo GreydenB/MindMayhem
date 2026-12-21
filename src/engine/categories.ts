@@ -122,11 +122,11 @@ export const GAMES: GameMeta[] = [
     tagline: 'Ride from post to post on a limited supply of energy.',
     howToPlay: [
       'Ride over a letter to collect it, then visit the tower with the same seal. A full satchel leaves letters for later.',
-      'Each road costs the energy shown. Moves are final. Your satchel holds 3 letters at tiers 1–2, 2 at tiers 3–6 and 1 at tier 7 and up.',
+      'Each road costs the energy shown. Moves are final. Check the satchel above the map to see how many letters you can carry.',
       'Deliver starred mail early for extra points. Save energy by planning the route before you ride.',
     ],
     controls: 'Tap a glowing post. The map ends when all mail arrives or no ride is affordable.',
-    durationLabel: '4 kingdoms',
+    durationLabel: '4 maps',
     benchmarkScore: 950,
     implemented: true,
   },
@@ -160,7 +160,7 @@ export const GAMES: GameMeta[] = [
       'Build the streak shown to reveal the rule. It starts at five and rises to nine in expert play. Give Up reveals it and advances.',
     ],
     controls: 'Tap a choice or use Left for Compatible and Right for Incompatible.',
-    durationLabel: '3 levels',
+    durationLabel: '3 rounds',
     benchmarkScore: 900,
     implemented: true,
   },
@@ -256,7 +256,7 @@ export const GAMES: GameMeta[] = [
     cognitiveFocus: 'Rapid Spatial Visualization',
     tagline: 'Read the fold and find room for a golden pavilion in a floating town.',
     howToPlay: [
-      'Picture the glass folding over the town. Turn it first when an arrow shows 90° from tier 5 or 180° from tier 7.',
+      'Picture the glass folding over the town. If an arrow shows 90° or 180°, turn the glass that far before folding.',
       'Bridges span 2×1 tiles and palaces span 2×2. Pick a diamond that will stay clear.',
       'You get one choice per kingdom. The next kingdom opens automatically.',
     ],
@@ -324,7 +324,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Keep a moving memory of objects passing through the portal.',
     howToPlay: [
       'Watch the first objects arrive one at a time.',
-      'Choose what appeared exactly two turns ago at every tier.',
+      'Choose what appeared exactly two turns ago.',
       'Remember the new arrival as you answer. Each choice moves the sequence forward.',
     ],
     controls: 'Tap an artifact or use 1–4.',
@@ -341,7 +341,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Watch which blueprint cells illuminate briefly before turning dark.',
       'Click every illuminated cell (order does not matter).',
-      'Higher tiers show the pattern more briefly. Daily Five always opens with four tiles.',
+      'The pattern flashes more briefly as the game gets harder. Daily Five always opens with four tiles.',
     ],
     controls: 'Click / Tap grid cells',
     durationLabel: '8 blueprints',
@@ -569,7 +569,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Find different circuits on a miniature switchboard.',
     howToPlay: [
       'Connect the amber source to the teal receiver. Follow the rule above the board.',
-      'Drag or tap two posts. Crossings stay separate. From tier 6, use a single path through every purple relay within the wire limit.',
+      'Drag or tap two posts. Crossings stay separate. When you see a wire limit, use a single path through every purple relay.',
       'Submit three different circuits to change boards. Redrawing the same wires in a different order gives no points.',
     ],
     controls: 'Drag or tap. Z undoes, R resets, Enter submits.',

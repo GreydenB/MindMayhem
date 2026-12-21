@@ -151,9 +151,9 @@ export function GameTutorial({
             <DemoBoard Component={Component} frame={frame} advance={advance} />
           ) : (
             <div className="briefing-art">
-              <Portal game={game.id} tier={tier} />
+              <Portal game={game.id} />
               <div>
-                <div className="guide-category">Practice · {progressive ? 'Tiers 1–10' : 'Tier ' + tier}</div>
+                <div className="guide-category">{daily ? 'Daily Five practice' : 'Practice'}</div>
                 <h1>{game.title}</h1>
                 <p>{game.tagline}</p>
               </div>
@@ -204,12 +204,12 @@ export function GameTutorial({
                 ) : (
                   <>
                     <h2>Your turn</h2>
-                    <p>{progressive ? 'Practice the Daily Five progression from easy to mastery.' : 'Play a full practice round at Tier ' + tier + '.'} You can end it at any time.</p>
+                    <p>{progressive ? 'The game gets harder as you play, just like in the Daily Five.' : 'Play a full practice round.'} You can end it at any time.</p>
                     <div className="guide-controls">{game.controls}</div>
                   </>
                 )}
                 <p className="practice-note">
-                  Practice never changes your FCR or tier.
+                  Practice never changes your FCR or training progress.
                   {daily?.started ? ' Your daily game is paused.'
                     : daily ? ' Your daily attempt stays available.'
                     : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}

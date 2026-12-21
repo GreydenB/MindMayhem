@@ -142,7 +142,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
           (page ? (
             <>
               <p>
-                Tier {page.tier} · Depart for seven UTC days. Crews at your tier leaving today share the same
+                Depart for seven UTC days. Crews leaving today at the same difficulty share the same
                 route and weather. A new journal opens only after this journey ends.
               </p>
               <small>{player ? 'Saved to ' + player : 'Guest journal · Return in this browser'}</small>
@@ -165,7 +165,6 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
   const result = expeditionScore(s, initialTier);
   return (
     <div className="strategy-game expedition">
-      {!s.practice && <strong className="expedition-tier">Expedition · Tier {masteryTier(s.tier)}</strong>}
       <header>
         <span>
           Day {s.day}/{days}

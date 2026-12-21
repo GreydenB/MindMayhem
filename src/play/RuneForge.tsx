@@ -4,7 +4,7 @@ import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
 import { range } from './engine';
 import { rules, levelCount } from './rules/RuneForge';
-import { laws, tiers, type RuneData } from './rules/runeLaws';
+import { laws, type RuneData } from './rules/runeLaws';
 import type { Experiment } from './rules/runeEvidence';
 import { Rune, Anvil, description } from './art/Rune';
 import './RuneForge.css';
@@ -76,7 +76,7 @@ export function RuneForge(props: GameProps) {
     <Arena
       run={run}
       theme="forge"
-      status={'Level ' + (run.round + 1) + ' / ' + levelCount + ' · ' + tiers[law.tier - 1]}
+      status={'Round ' + run.roundNumber + ' / ' + levelCount}
       prompt={
         <div className="forge-streak">
           <span>Streak</span>
