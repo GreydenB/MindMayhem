@@ -31,6 +31,8 @@
   border-image: linear-gradient(90deg, transparent, #fff6ce87 18%, #fff7cf70 82%, transparent) 1;
   display: flex;
   justify-content: space-around;
+  flex-wrap: wrap;
+  gap: 4px 8px;
   text-shadow: 0 1px 6px #151538;
 }
 .arena-meter::before,

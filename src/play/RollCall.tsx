@@ -27,6 +27,7 @@ function guest(tier: number, rev?: number, action?: number, ms = 0) {
 export function RollCall({
   initialTier: tier,
   player: username,
+  untimed,
   practice,
   demo,
   onFinish,
@@ -50,7 +51,7 @@ export function RollCall({
     save(true);
     fail(false);
     try {
-      const ms = performance.now() - at.current,
+      const ms = untimed ? 0 : performance.now() - at.current,
         rev = s?.rev;
       let next: Album, changed: boolean;
       if (practice) {

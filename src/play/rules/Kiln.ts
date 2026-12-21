@@ -58,7 +58,7 @@ export function ordersFor(level: number, round: number, rng: import('../engine.j
   const orders = range(count).map((i) => {
     const length = 1 + rng.int(3 + Math.floor(level / 3));
     const start = i <= capacity ? 1 : 1 + rng.int(end - length + 1);
-    const slack = level < 4 ? 4 : level < 5 ? 3 : 2;
+    const slack = level < 4 ? 4 : level < 5 ? 3 : capacity === 2 && i < 3 ? 1 : 2;
     const due = Math.min(end, start + length - 1 + rng.int(slack));
     const reward = 5 * (3 + 2 * length + rng.int(8));
     return { kind: kinds[i], length, start, due, reward };

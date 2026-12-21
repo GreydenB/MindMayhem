@@ -32,7 +32,8 @@ export function Wired(props: GameProps) {
           Amber to teal
           <small>
             {
-              ['Use any route', 'Include the purple relay', 'Avoid the red post', 'Use at least five posts'][
+              ['Use any route', 'Include the purple relay', 'Avoid the red post', 'Use at least five posts',
+              `One path through all purple relays · ${s.wireLimit} wires max`][
                 s.mode
               ]
             }
@@ -101,7 +102,7 @@ export function Wired(props: GameProps) {
           const c =
             i < 2
               ? inks[i]
-              : i === 2 && s.mode === 1
+              : (i === 2 && s.mode === 1) || (s.mode === 4 && i < 2 + s.relays)
                 ? '#d498ff'
                 : i === 2 && s.mode === 2
                   ? '#ff5469'
@@ -111,7 +112,7 @@ export function Wired(props: GameProps) {
               ? 'Source'
               : i === 1
                 ? 'Receiver'
-                : i === 2 && s.mode === 1
+                : (i === 2 && s.mode === 1) || (s.mode === 4 && i < 2 + s.relays)
                   ? 'Relay'
                   : i === 2 && s.mode === 2
                     ? 'Blocked'

@@ -6,6 +6,7 @@ type Depot = {
   pick: number[];
   pairs: number[][];
   phase: 'show' | 'move' | 'check' | 'reveal';
+  identified: number;
   transfer: number;
   stop: number;
   next: number;
@@ -58,7 +59,7 @@ function dispatch(r: Run<Depot>) {
 export const rules: Rules<Depot> = {
   init(r) {
     const a = r.rng(),
-      count = 4 + Math.floor(r.level * 0.55);
+      count = 3 + Math.floor(r.level * 0.65);
     const bots = a
       .shuffle(range(9))
       .slice(0, count)
@@ -74,10 +75,11 @@ export const rules: Rules<Depot> = {
     r.wait(1950);
     return {
       bots,
-      carry: a.shuffle(range(count)).slice(0, 1 + Math.ceil(r.level / 4)),
+      carry: a.shuffle(range(count)).slice(0, 1 + Math.floor(r.level / 3)),
       pick: [],
       phase: 'show',
       pairs: [],
+      identified: 0,
       transfer: 0,
       next: 0,
       stop: 0,
@@ -95,6 +97,7 @@ export const rules: Rules<Depot> = {
     if (input !== 'ok' || s.pick.length !== s.carry.length) return;
     const hits = s.pick.filter((v) => s.carry.includes(v)).length,
       ok = hits === s.carry.length;
+    s.identified += hits;
     if (!ok) r.points += Math.round((155 * hits) / s.carry.length);
     r.judge(ok, 240 + r.streak * 27, hits + ' of ' + s.carry.length + ' carriers');
     s.phase = 'reveal';
@@ -105,7 +108,10 @@ export const rules: Rules<Depot> = {
     const s = r.state;
     if (r.round === 4) {
       r.round--;
-      r.finish(r.correct + ' perfect cargo checks');
+      const total = 4 * s.carry.length;
+      r.finish(s.identified + ' of ' + total + ' carriers identified', {
+        accuracy: s.identified / total, mistakes: total - s.identified,
+      });
       return;
     }
     if (s.phase === 'show' || s.phase === 'reveal') {

@@ -173,7 +173,7 @@ export const rules: Rules<Court> = {
     const a = r.rng(),
       level = r.level + r.round,
       n = Math.min(8, 5 + Math.floor(level / 3)),
-      count = Math.min(4, 1 + Math.floor(level / 3));
+      count = Math.min(4, 1 + Math.floor((level - Number(r.level <= 2)) / 3));
     const pos = n * (n - 1),
       exit = n - 1;
     // Place the longest path first on crowded boards.
@@ -282,7 +282,7 @@ export const rules: Rules<Court> = {
       s.phase = 'done';
       s.capture = hit;
       s.route.length = 0;
-      r.judge(!hit, Math.max(120, 290 - (s.turn - s.par) * 12), hit ? 'Captured' : 'Escaped');
+      r.judge(!hit, Math.max(120, 290 - (s.turn - s.par) * (r.level < 4 ? 6 : 12)), hit ? 'Captured' : 'Escaped');
       r.wait(hit ? 1700 : 1100);
     } else if (s.route.length) {
       startStep(r);

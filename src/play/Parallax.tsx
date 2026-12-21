@@ -146,7 +146,9 @@ export function Parallax(props: GameProps) {
             {run.round + 1} / {questions}
           </b>
         </span>
-        <strong>{places[s.town.theme]}</strong>
+        {run.untimed
+          ? <strong aria-live="polite">Mistakes left {run.mistakesLeft}</strong>
+          : <strong>{places[s.town.theme]}</strong>}
         <span>
           Score <b>{run.points}</b>
         </span>

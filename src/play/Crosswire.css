@@ -13,6 +13,7 @@
   place-items: center;
   color: #28264e;
   width: 22%;
+  min-width: 0;
   aspect-ratio: 0.8;
   font: 700 clamp(3rem, 14vw, 6rem) var(--display);
   background-image: linear-gradient(140deg, #fff6 25%, transparent 25% 73%, #4622581f 73%);
@@ -41,7 +42,9 @@
   rotate: 45deg;
   border: 1px solid #fffbdb;
 }
-.counting .choices button {
+.arena.counting .choices > button {
+  padding-inline: 0;
+  min-width: min(44px, 13vw);
   font-size: 1.55rem;
   background: linear-gradient(#453a71, #302452);
   border-bottom: 3px solid #ab89db;

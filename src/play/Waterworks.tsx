@@ -8,7 +8,7 @@ export function Waterworks(props: GameProps) {
     <Arena
       run={run}
       theme="aqua"
-      status={'Channel ' + (run.round + 1) + '/5 · Misses ' + s.errors + '/4'}
+      status={'Channel ' + (run.round + 1) + (run.untimed ? '/5' : '/5 · Misses ' + s.errors + '/4')}
       prompt={s.shown ? s.hint : 'Complete the channel →'}
     >
       <div className="viaduct" data-flow={s.flow}>

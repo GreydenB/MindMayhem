@@ -12,9 +12,15 @@ type Channel = {
 };
 export const rules: Rules<Channel> = {
   chime: 523,
+  decisions: 5,
   init(r) {
     const e = r.round + (r.rulesVersion < 8 ? 1 + Math.floor((r.level - 1) * 0.75) : r.level),
-      kind = e < 6 ? e : [6, 5, 4, 6, 3, 5][(e - 6) % 6],
+      kind = r.rulesVersion < 11 ? (e < 6 ? e : [6, 5, 4, 6, 3, 5][(e - 6) % 6])
+        : [
+            [1, 2, 1, 2, 1], [2, 1, 2, 1, 2], [1, 2, 3, 1, 3], [2, 3, 4, 3, 4],
+            [3, 4, 5, 4, 5], [4, 5, 3, 5, 4], [4, 5, 6, 3, 6], [5, 6, 4, 6, 5],
+            [6, 5, 4, 6, 3], [6, 4, 6, 5, 6],
+          ][r.level - 1][r.round],
       n = e <= 2 ? 6 : e <= 5 ? 7 : 8;
     const a = r.rng(),
       x = 2 + a.int(8),

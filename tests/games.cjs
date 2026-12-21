@@ -17,8 +17,8 @@ const { Run, random, range } = require('../src/play/engine.ts');
     let count = 0;
     for (let i = 0; i < 80; i++) {
       const { word, top } = r.state;
-      assert(word.length >= 3 && word.length <= 5);
-      count += word.length === 4;
+      assert(word.length >= 3 && word.length <= (t < 4 ? 5 : 8));
+      count += word.length % 2 === 0;
       r.action(i * 300, String(Number(!(top ? word.length % 2 === 0 : /^[aeiou]/.test(word)))));
     }
     assert.equal(count, 40);
@@ -33,13 +33,13 @@ const { Run, random, range } = require('../src/play/engine.ts');
   for (let t = 1; t <= 10; t++) {
     const r = new Run(rules, 'demo' + t, t);
     let a = 0;
-    const counts = [0, 0, 0, 0];
+    const counts = Array(t < 4 ? 4 : t < 7 ? 5 : 6).fill(0);
     for (let i = 0; i < 100; i++) {
       counts[r.state.count - 1]++;
       a += r.state.count === r.state.digit;
       r.action(i * 250, String(r.state.count - 1));
     }
-    assert.deepEqual(counts, [25, 25, 25, 25]);
+    assert(Math.max(...counts) - Math.min(...counts) <= 1);
     assert(a > 0 && a < 100);
     assert.equal(r.best, 100);
   }
@@ -203,7 +203,7 @@ const { Run, random, range } = require('../src/play/engine.ts');
       const s = r.state;
       assert.equal(new Set(s.path).size, s.path.length);
       if (t === 1) {
-        assert.equal(s.path.length, 2 + Math.floor(r.round / 2));
+        assert.equal(s.path.length, 2 + Math.floor(r.round / 3));
         assert.equal(s.n, 3);
         assert(r.due - r.now > 1000);
       }
@@ -256,7 +256,7 @@ const { Run, random, range } = require('../src/play/engine.ts');
     const r = new Run(rules, 'demo' + t, t);
     for (let step = 0; !r.result && step < 500; step++) {
       const s = r.state;
-      if (t < 6) assert.equal(s.patients.length, 1);
+      assert.equal(s.patients.length, t < 5 ? 1 : t < 8 ? 2 : 3);
       if (s.phase !== 'open') {
         r.advance(r.due);
         continue;
@@ -287,7 +287,7 @@ const { Run, random, range } = require('../src/play/engine.ts');
     assert.equal(r.state.checks, 5);
   }
   // A ten-ball removal is immediately followed by a new addition in this run.
-  const sequence = new Run(rules, '21-2-3-4', 1);
+  const sequence = new Run(rules, '15', 1);
   const transfers = [];
   while (!sequence.result && transfers.length < 20) {
     const s = sequence.state;
@@ -305,7 +305,7 @@ const { Run, random, range } = require('../src/play/engine.ts');
     sequence.advance(sequence.due);
     if (phase === 'remove' && !sequence.result) assert.equal(sequence.state.phase, 'add');
   }
-  assert.deepEqual(transfers, [5, -3, 2, 0, 4, 5, -3, 5, -10, 3, 5, 0]);
+  assert.deepEqual(transfers, [4, 0, 4, 0, 4, 0, 2, -10, 1, 4, -9]);
   console.log('Sleight OK');
 }
 function solveTeaGardens(r) {
@@ -950,7 +950,8 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 9);
+  assert.equal(table.rulesVersion, 11);
+  assert.deepEqual(table.slots.map(s => s.level), [1, 3, 5, 7, 9]);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
   assert.equal(new Set(table.slots.map(s => s.id)).size, 5);
@@ -958,7 +959,8 @@ for (let i = 0; i < 400; i++) {
   assert.equal(table.slots[4].level, scale[table.slots[4].id][1]);
   const matrix = table.slots.find((s) => s.id === 'tricks-recall');
   if (matrix) {
-    const game = new Run(registry[matrix.id], matrix.seed, matrix.level);
+    const game = new Run(registry[matrix.id], matrix.seed, matrix.level, [], table.rulesVersion, true, true);
+    assert.equal(game.untimed, false);
     assert.equal(game.state.tileCount, 4);
     game.advance(game.due);
     for (const tile of game.state.board.targets) game.action(game.now + 100, String(tile));
@@ -1130,8 +1132,8 @@ async function dailyTest() {
     let expected = expired.result.points;
     for (const slot of one.slots) {
       if (slot.id === 'vanguard') continue;
-      const { seed } = await start(slot.id);
-      const r = new Run(registry[slot.id], seed, slot.level);
+      const { seed, rulesVersion } = await start(slot.id);
+      const r = new Run(registry[slot.id], seed, slot.level, [], rulesVersion, false, true);
       const events = [];
       const act = r.action.bind(r);
       r.action = (time, input) => {
@@ -1261,7 +1263,7 @@ async function dailyTest() {
       player.action(...inputs.at(-1));
     };
     for (let level = 0; level < 3; level++) {
-      for (let i = 0; i < 5; i++) {
+      for (let i = 0; i < player.state.streakTarget; i++) {
         play(player.state.current.compatible ? 'yes' : 'no');
         player.advance(player.due);
       }
@@ -1343,7 +1345,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 9);
+    assert.equal(upgraded.rulesVersion, 11);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1363,7 +1365,7 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 9);
+        assert.equal(fallback.rulesVersion, 11);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
@@ -1384,7 +1386,7 @@ async function dailyTest() {
       const send = async (action, events) => (await post({ date, game, action, events })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
-      assert.equal(fresh.rulesVersion, 9);
+      assert.equal(fresh.rulesVersion, 11);
       const run = new Run(registry[game], fresh.seed, item.level);
       const { shortest } = require('../src/play/rules/MessageMatch.ts');
       const events = [];

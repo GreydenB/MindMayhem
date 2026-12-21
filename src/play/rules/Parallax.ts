@@ -106,13 +106,14 @@ export function village(rng: Random, level: number, theme: number, district = rn
   const priority = (v: Observer) =>
     Number(v.district === district) * stage +
     Number(landmark(v) === landmark(subject)) * Math.max(0, stage - 1) +
-    (stage >= 2 ? Math.cos(v.yaw - subject.yaw) : 0);
+    (stage >= 2 ? Math.cos(v.yaw - subject.yaw) : 0) -
+    (stage === 3 ? Math.hypot(v.x - subject.x, v.z - subject.z) / 10 : 0);
   if (stage) views.sort((a, b) => priority(b) - priority(a));
   for (const view of views) {
     if (people.some((v) => v.plot === view.plot ||
       (stage < 2 && landmark(v) === landmark(view)) ||
       Math.hypot(v.x - view.x, v.z - view.z) < 1.5 ||
-      Math.cos(v.yaw - view.yaw) > 0.95)) continue;
+      Math.cos(v.yaw - view.yaw) > [0.80, 0.90, 0.935, 0.955][stage])) continue;
     people.push(view);
     if (people.length === 4) break;
   }
@@ -127,6 +128,7 @@ export function village(rng: Random, level: number, theme: number, district = rn
 type Question = { town: Village; picked: number };
 export const rules: Rules<Question> = {
   chime: 620,
+  decisions: questions,
   init(r) {
     const tour = r.rng('tour', 0).shuffle(range(places.length));
     const route = r.rng('districts', Math.floor(r.round / 3)).shuffle(districts);

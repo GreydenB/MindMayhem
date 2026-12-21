@@ -74,7 +74,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the gates from left to right. Some channels use alternating or growing steps.',
       'Choose a valve, then its empty gate. Tap the gate again to remove it.',
-      'Release the water to test your sequence. A hint costs 35 points; four failed tests advance to the next channel.',
+      'Release the water to test your sequence. A hint costs 35 points. Timed play skips a channel after four failed tests.',
     ],
     controls: 'Tap a valve and a gate, then Release.',
     durationLabel: '5 channels',
@@ -90,7 +90,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Pick a stone in the tray. Compare its edges with the seams of the frame.',
       'Use the rotate controls to line up the stone. Drag it into place or tap its matching space.',
-      'Take the shortest turn for each stone. Extra turns cost 8 points each. Five misses skip the frame.',
+      'In timed play each extra turn costs 8 points. With timers off, rotate freely. Only incorrect placements count as mistakes.',
     ],
     controls: 'Drag or tap to place. Q and E or the arrow keys turn a stone.',
     durationLabel: '4 inlays',
@@ -106,7 +106,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the clues from left to right. Pick a meal from the kitchen or a plate, then tap its destination.',
       'Two filled plates swap meals. Tap the same plate twice to return its meal to the kitchen.',
-      'Each table shows its miss limit. Higher tiers give you fewer tries.',
+      'With timers off, the mistake allowance covers all five tables. In timed play each table has its own limit.',
       'Some advanced orders contain contradictory clues. Choose Impossible if nothing fits.',
     ],
     controls: 'Tap or drag meals between plates. Escape cancels a selection.',
@@ -187,7 +187,7 @@ export const GAMES: GameMeta[] = [
     title: 'Checkmate',
     category: 'reasoning',
     cognitiveFocus: 'Tactical Calculation & Forced Sequences',
-    tagline: 'Find White’s forced checkmate in 2 or 3 moves.',
+    tagline: 'Find White’s forced checkmate in one to four moves.',
     howToPlay: [
       'White always moves first. Calculate forcing checks, sacrifices, and mating nets.',
       'Tap a White piece and choose its destination. Black automatically responds with the strongest defense.',
@@ -292,7 +292,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Study each action and object in order. Close the order when ready.',
       'Choose an action, then the piece it belongs to. Work from the first line to the last.',
-      'Three misses on an order advances automatically to the next order.',
+      'Timed play skips an order after three mistakes. With timers off, the allowance covers all four orders.',
     ],
     controls: 'Tap an action and a wooden object.',
     durationLabel: '4 orders',
@@ -324,7 +324,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Keep a moving memory of objects passing through the portal.',
     howToPlay: [
       'Watch the first objects arrive one at a time.',
-      'Choose what appeared exactly two or three turns ago, as shown above the portal.',
+      'Choose what appeared exactly two turns ago at every tier.',
       'Remember the new arrival as you answer. Each choice moves the sequence forward.',
     ],
     controls: 'Tap an artifact or use 1–4.',
@@ -341,7 +341,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Watch which blueprint cells illuminate briefly before turning dark.',
       'Click every illuminated cell (order does not matter).',
-      'Higher tiers begin with denser patterns and faster flash windows.',
+      'Higher tiers show the pattern more briefly. Daily Five always opens with four tiles.',
     ],
     controls: 'Click / Tap grid cells',
     durationLabel: '8 blueprints',
@@ -389,7 +389,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Meet new faces and keep their names fresh with one daily album.',
     howToPlay: [
       'Study each new face and name. Your album remembers the people you’ve met.',
-      'Choose the matching name or portrait. Albums keep growing past Tier 10 until you can name all 100 people in one sitting.',
+      'Choose the matching name or portrait. Score at least 80% to grow your album until you can name all 100 people in one sitting.',
       'One session opens each local midnight. Reopen today’s album to continue where you left off.',
     ],
     controls: 'Tap a name or face.',
@@ -456,7 +456,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Each symbol has a twin except one. Compare shape, color, dot and fill.',
       'Pick the lone symbol to reveal the next board.',
-      'Three false taps on one board advance automatically to the next board.',
+      'Timed play skips a board after three false taps. With timers off, the mistake limit covers the entire set.',
     ],
     controls: 'Click or tap a symbol.',
     durationLabel: '45 seconds',
@@ -524,7 +524,7 @@ export const GAMES: GameMeta[] = [
       'Three copies of 4 means the answer is 3.',
       'Correct answers build a streak. The tile color is decorative.',
     ],
-    controls: 'Tap a count or use the 1–4 keys.',
+    controls: 'Tap a count or press the matching number key (1–6).',
     durationLabel: '45 seconds',
     benchmarkScore: 1100,
     implemented: true,
@@ -569,7 +569,7 @@ export const GAMES: GameMeta[] = [
     tagline: 'Find different circuits on a miniature switchboard.',
     howToPlay: [
       'Connect the amber source to the teal receiver. Follow the rule above the board.',
-      'Drag or tap two posts. Branches and loops count when connected to the source. Crossings stay separate.',
+      'Drag or tap two posts. Crossings stay separate. From tier 6, use a single path through every purple relay within the wire limit.',
       'Submit three different circuits to change boards. Redrawing the same wires in a different order gives no points.',
     ],
     controls: 'Drag or tap. Z undoes, R resets, Enter submits.',
@@ -635,7 +635,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Every sighting has a quality score. The field guide shows how likely each score is on every independent draw.',
       'Capture to keep this photograph or pass forever. The last shot is automatic.',
-      'Safe optimal play reaches up to 180. A rare 200 requires spotless planning (80), the top highlight (100), and winning a bold risk (+20). Missing a risk can cost up to 100.',
+      'Safe optimal play reaches up to 180. A rare 200 requires spotless planning (120), the top highlight (60), and winning a bold risk (+20). Missing a risk can cost up to 100.',
     ],
     controls: 'Capture or pass with the buttons or the C and P keys.',
     durationLabel: '5 rounds',

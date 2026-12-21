@@ -10,13 +10,18 @@ type Lab = {
 };
 export const rules: Rules<Lab> = {
   init(r) {
-    const n = Math.min(11, 5 + r.round + Math.floor((r.level - 1) / 2)),
+    // Shorter lists when an additional patient starts sharing the tray.
+    const n = [
+      [4, 5, 6, 7], [5, 6, 7, 8], [6, 7, 8, 9], [7, 8, 9, 10],
+      [4, 4, 5, 5], [4, 5, 5, 6], [5, 6, 6, 7],
+      [4, 4, 5, 5], [5, 5, 6, 6], [5, 6, 6, 7],
+    ][r.level - 1][r.round],
       a = r.rng();
     const pool =
       r.level + r.round < 5
         ? [0, 1, 2, 3, 4, 5, 6, 7].slice(0, n)
-        : a.shuffle([3, 5, 6, 7, 8, ...a.shuffle([0, 1, 2, 4, 9, 10, 11]).slice(0, n - 5)]);
-    const patients = range(r.level < 6 ? 1 : r.level < 9 ? 2 : 3).map(() => [] as number[]);
+        : a.shuffle([3, 5, 6, 7, 8, ...a.shuffle([0, 1, 2, 4, 9, 10, 11]).slice(0, Math.max(0, n - 5))].slice(0, n));
+    const patients = range(r.level < 5 ? 1 : r.level < 8 ? 2 : 3).map(() => [] as number[]);
     r.wait(1000);
     return {
       pool,

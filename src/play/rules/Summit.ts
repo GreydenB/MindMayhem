@@ -11,7 +11,7 @@ export const rules: Rules<Route> = {
     const a = r.rng(),
       old = r.state;
     const n = old
-      ? Math.max(3, Math.min(8, old.cells.length + (old.step === old.cells.length ? 1 : -1)))
+      ? Math.max(3, Math.min(8, (r.daily ? 6 : 4) + Math.floor(r.level / 2), old.cells.length + (old.step === old.cells.length ? 1 : -1)))
       : Math.min(6, 3 + Math.floor((r.level - 1) / 2));
     r.wait(600);
     return {
@@ -30,7 +30,7 @@ export const rules: Rules<Route> = {
     const s = r.state;
     if (s.phase === 'focus') {
       s.phase = 'show';
-      r.wait(950 + s.cells.length * 85 - (r.level - 1) * 45);
+      r.wait(2500 + (s.cells.length - 3) * 100 - (r.level - 1) * 190);
     } else if (s.phase === 'show') {
       s.phase = 'recall';
       r.ready();

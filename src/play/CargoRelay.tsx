@@ -49,7 +49,7 @@ export function CargoRelay(props: GameProps) {
         {
           show: 'Remember the carriers',
           move: 'Follow the cargo',
-          check: 'Select ' + s.carry.length + ' carriers',
+          check: s.carry.length === 1 ? 'Select the carrier' : 'Select ' + s.carry.length + ' carriers',
           reveal: 'Current carriers',
         }[s.phase]
       }

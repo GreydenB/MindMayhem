@@ -321,12 +321,12 @@ for (const t of [1, 5, 10]) {
   const r = new Run(registry.wildframe, 'photo', t);
   while (!r.result) {
     const s = r.state;
-    assert(s.shots.length >= 8 && s.shots.length <= 15);
+    assert(s.shots.length >= 5 && s.shots.length <= 12);
     if (s.phase === 'album') act(r, 'finish');
     else if (s.phase === 'review') act(r, 'next');
     else act(r, s.shots[s.index] >= continuation(s.guide, s.shots.length - s.index - 1) ? 'capture' : 'pass');
   }
-  assert(r.result.score > 0 && r.result.score <= 975);
+  assert(r.result.score > 0 && r.result.score <= 900);
   assert.equal(r.result.score, r.state.album.reduce((sum, p) => sum + p.merit, 0));
   assert.equal(r.result.accuracy, r.result.score / 1000);
   assert.equal(r.state.album.length, 5);
@@ -353,16 +353,16 @@ const safe = shoot([100, 40], ['capture']);
 const won = shoot([80, 100], ['pass']);
 const tied = shoot([80, 80], ['pass']);
 const lost = shoot([80, 20], ['pass']);
-assert.equal(safe.merit, 195);
+assert.equal(safe.merit, 180);
 assert(won.merit < 200 && won.risk > 0);
-assert.equal(tied.risk, 0);
-assert(tied.planning < 90);
-assert.equal(lost.risk, -90);
+assert.equal(tied.risk, -7);
+assert(tied.planning < 120);
+assert.equal(lost.risk, -100);
 assert(lost.merit < tied.merit && tied.merit < shoot([80, 20], ['capture']).merit);
 const smart = shoot([80, 100, 20], ['pass', 'capture']);
 assert(smart.merit > won.merit && smart.merit >= 190);
 assert(shoot([100, 80, 100], ['pass', 'pass']).merit < won.merit);
-assert.equal(shoot([84, 96, 40, 40, 40], ['pass', 'capture'], guides[2]).merit, 200);
+assert.equal(shoot([75, 100, 30, 30, 30, 30], ['pass', 'capture'], guides[1]).merit, 200);
 const { improvementChance } = require('../src/play/rules/Wildframe.ts');
 const light = guides.find((g) => g.quality.includes(85));
 close(improvementChance(light, 85, 2), 0.2775);
@@ -371,7 +371,7 @@ assert(gamble(100).merit > shoot([85, 100, 40], ['capture'], light).merit);
 assert(gamble(100).merit < 200);
 assert(gamble(100).merit > gamble(85).merit);
 assert(gamble(85).merit > gamble(40).merit + 70);
-assert.deepEqual([100, 85, 70].map((quality) => gamble(quality).merit), [194, 173, 101]);
+assert.deepEqual([100, 85, 70].map((quality) => gamble(quality).merit), [193, 157, 81]);
 assert(gamble(100).merit > shoot([85, 100], ['pass'], { ...light, weights: [93, 2, 2, 2, 1] }).merit);
 assert.equal(shoot([40, 100], ['pass']).merit, safe.merit);
 assert(shoot([20, 100], ['capture']).planning < 90);
@@ -662,7 +662,7 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 9);
+    assert.equal(fresh.rulesVersion, 11);
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level);
     while (!r.result) {

@@ -64,7 +64,7 @@ export function WoodenMemory(props: GameProps) {
     <Arena
       run={run}
       theme="woodshop"
-      status={'Order ' + (run.round + 1) + '/4 · Misses ' + s.errors + '/3'}
+      status={'Order ' + (run.round + 1) + (run.untimed ? '/4' : '/4 · Misses ' + s.errors + '/3')}
       prompt={
         s.phase === 'plan'
           ? 'Study the work order'

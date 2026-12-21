@@ -53,7 +53,7 @@
   background: linear-gradient(130deg, #fff3c4 25%, #ffdc9c 25% 75%, #ffc490 75%);
 }
 .word-gate b {
-  font-size: clamp(2.2rem, 7svh, 4rem);
+  font-size: clamp(1.7rem, min(7svh, 10vw), 3.5rem);
   line-height: 1;
   letter-spacing: 0.06em;
   animation: signal-pop 0.12s;

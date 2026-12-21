@@ -4,12 +4,12 @@ type Systems = { fields: Planet[][]; phase: 'scan' | 'choose' | 'jump'; target: 
 export const rules: Rules<Systems> = {
   chime: 659,
   duration: 45000,
-  rounds: 18,
+  rounds: 15,
   init(r) {
     const a = r.rng(),
       d = Math.min(10, r.level + Math.floor(r.round / 7)),
       n = 2 + d + a.int(3),
-      more = n + 1 + a.int(Math.max(1, 4 - Math.floor(d / 3))),
+      more = n + (d <= 2 ? 3 + a.int(2) : d <= 4 ? 2 + a.int(2) : d <= 7 ? 1 + a.int(2) : 1),
       target = a.int(2);
     const fields = [0, 1].map((i) =>
       a
@@ -35,7 +35,9 @@ export const rules: Rules<Systems> = {
     const s = r.state;
     if (s.phase !== 'choose' || choice(input, 2) < 0) return;
     const ok = s.target === +input;
-    r.rapid(ok, 56);
+    // Credit time spent on longer introductory scans without changing Daily normalization.
+    const difficulty = Math.min(10, r.level + Math.floor(r.round / 7));
+    r.rapid(ok, r.untimed ? 56 : 56 + 3 * (10 - difficulty));
     s.phase = 'jump';
     r.wait(380);
   },

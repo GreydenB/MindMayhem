@@ -13,9 +13,12 @@ type Order = {
 };
 export const rules: Rules<Order> = {
   chime: 294,
+  decisions: 16,
   init(r) {
     const a = r.rng(),
-      n = Math.min(8, 3 + r.round + Math.floor((r.level - (r.rulesVersion < 8 ? 1 : r.round % 2)) / 2)),
+      n = r.rulesVersion < 11
+        ? Math.min(8, 3 + r.round + Math.floor((r.level - (r.rulesVersion < 8 ? 1 : r.round % 2)) / 2))
+        : Math.min(8, 2 + Math.floor((r.level - 1 + r.round * 1.5) / 2)),
       pool = a.shuffle(range(8));
     return {
       steps: pool.slice(0, n).map((i) => [a.int(i >= 5 ? 6 : 5), i]),
@@ -51,7 +54,7 @@ export const rules: Rules<Order> = {
     r.ready();
     if (!ok) {
       s.errors++;
-      if (s.errors >= 3) {
+      if (!r.untimed && s.errors >= 3) {
         s.phase = 'done';
         if (s.index > 0) {
           r.points += Math.max(
@@ -66,7 +69,7 @@ export const rules: Rules<Order> = {
     }
     if (++s.index === s.steps.length) {
       s.phase = 'done';
-      r.points += Math.max(40, 210 + r.round * 35 + s.bonus - 50 * s.errors);
+      r.points += Math.max(40, 210 + r.round * 35 + s.bonus - 25 * s.errors);
       r.wait(800);
     }
   },

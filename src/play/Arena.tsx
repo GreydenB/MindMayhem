@@ -27,6 +27,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
       replay?.events,
       challenge?.rulesVersion,
       !replay && props.untimed,
+      !!challenge,
     );
     // Resolve expired study windows before the first paint of a resumed session.
     if (replay) instance.advance(replay.elapsed);
@@ -121,6 +122,9 @@ export function Arena<S>({
   return (
     <div className={'arena ' + theme} style={{ '--hue': accent } as CSSProperties}>
       <div className="arena-meter">
+        {run.mistakesLeft !== undefined && (
+          <span aria-live="polite">Mistakes left <b>{run.mistakesLeft}</b></span>
+        )}
         {run.untimed && run.rules.rounds && (
           <span>Round <b>{run.roundNumber}/{run.rules.rounds}</b></span>
         )}
@@ -129,13 +133,13 @@ export function Arena<S>({
             Time <b>{(run.remaining / 1000).toFixed(1)}s</b>
           </span>
         )}
-        <span>
+        {(status || run.allowance === undefined) && <span>
           {status ?? (
             <>
               Streak <b>{run.streak}</b>
             </>
           )}
-        </span>
+        </span>}
         <span>
           Score <b>{Math.round(run.points)}</b>
         </span>

@@ -115,7 +115,7 @@ export function Wildframe(props: GameProps) {
           <div className="insight" role="status">
             <strong>Habitat score · {print.merit} / 200</strong>
             <span>
-              Planning {print.planning}/80 · Photo {print.photoPoints}/100
+              Planning {print.planning}/120 · Photo {print.photoPoints}/60
               {print.risk !== 0 && (
                 <b className={print.risk > 0 ? 'risk-win' : 'risk-loss'}>
                   {' · Risk '}{print.risk > 0 ? '+' : '−'}{Math.abs(print.risk)}
@@ -131,7 +131,7 @@ export function Wildframe(props: GameProps) {
               the value of another pass. Average the better values using their chances.
             </p>
             <p>
-              Planning starts at 80 and tightens at higher tiers. The best photo in this light earns 100.
+              Planning starts at 120 and tightens at higher tiers. The best photo in this light earns 60.
               Safe play tops out at 180.
             </p>
             <p>

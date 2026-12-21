@@ -106,7 +106,7 @@ export function generateKingdom(level: number, shuffle: Random['shuffle'], tier:
   const spaces = level < 3 || level === 5 || level === 6 ? 2 : 1;
   // At the highest tiers more apparent openings are blocked by the moving
   // sheet. The number of genuinely safe tiles stays the same.
-  let townRemaining = Math.ceil(total / 2) - town.filter(Boolean).length - Math.max(0, tier - 7);
+  let townRemaining = Math.ceil(total / 2) - town.filter(Boolean).length - Math.max(0, tier - 6);
   const open = shuffle(sites.filter((i) => available(destination[i])));
   open.slice(spaces).forEach((site, i) => {
     const piece = landmarks[i % landmarks.length];

@@ -11,11 +11,11 @@ export async function POST(request: Request) {
     const sql = getSql();
 
     const [{ state } = {}] = await sql`SELECT state FROM mm_albums WHERE username=${user}`;
-    const [profile] = await sql`SELECT game_tiers FROM mm_profiles WHERE username=${user}`;
+    const [profile] = await sql`SELECT game_tiers,untimed FROM mm_profiles WHERE username=${user}`;
     const played = migrateTiers(profile?.game_tiers ?? {})['roll-call'] ?? 1;
     const today = review(localDay(new Date(), zone), user, played, state as Album);
     today.tier ??= played;
-    const next = today.rev === rev && Number.isInteger(action) ? respond(today, action, ms) : today;
+    const next = today.rev === rev && Number.isInteger(action) ? respond(today, action, ms, profile?.untimed === true) : today;
     if (state?.rev !== next.rev) {
       const rows =
         await sql`INSERT INTO mm_albums AS a (username,state) VALUES (${user},${JSON.stringify(next)}::jsonb)

@@ -95,7 +95,7 @@ export const rules: Rules<Route> = {
       solved: false,
     };
     const optimum = shortest(s);
-    const spare = r.level >= 9 ? 0 : Math.max(1, 4 - Math.floor(r.level / 2));
+    const spare = r.level === 1 ? 5 : r.level >= 9 ? 0 : Math.max(1, 4 - Math.floor(r.level / 2));
     s.budget = optimum.spent + spare;
     // Offer the star only when a feasible alternative delivers sooner at extra cost.
     if (a.chance(0.34)) {

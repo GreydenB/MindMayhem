@@ -28,15 +28,8 @@ type BoardState = {
 };
 
 function selectPuzzle(r: { round: number; level: number; rng: (k?: string, i?: number) => ReturnType<typeof import('../engine.js').random> }): ChessPuzzle {
-  const m2 = r.rng('m2', 0).shuffle(PUZZLES.filter((p) => p.mateIn === 2));
-  const m3 = r.rng('m3', 0).shuffle(PUZZLES.filter((p) => p.mateIn === 3));
-  // Lower tiers open with Mate-in-2 and finish with Mate-in-3; higher tiers lean heavily into Mate-in-3.
-  const m2Count = r.level <= 2 ? 2 : r.level <= 5 ? 1 : 0;
-  const deck = [...m2.slice(0, m2Count), ...m3].slice(0, puzzleCount);
-  if (deck.length < puzzleCount) {
-    const extra = m2.filter((p) => !deck.includes(p));
-    deck.push(...extra.slice(0, puzzleCount - deck.length));
-  }
+  const depth = r.level <= 2 ? 1 : r.level <= 5 ? 2 : r.level <= 8 ? 3 : 4;
+  const deck = r.rng('m' + depth, 0).shuffle(PUZZLES.filter(p => p.mateIn === depth));
   return deck[r.round % deck.length];
 }
 
@@ -44,7 +37,7 @@ function isWinningChoice(s: BoardState, uci: string, next: Position): boolean {
   if (isCheckmate(next)) return true;
   const remainingAfter = s.puzzle.mateIn - (s.step + 1);
   if (remainingAfter <= 0) return false;
-  if (s.step === 0 && s.puzzle.mateIn === 3) {
+  if (s.step === 0 && s.puzzle.mateIn >= 3) {
     return s.puzzle.firstMoves.includes(uci);
   }
   const replies = legalMoves(next);
@@ -110,7 +103,7 @@ export const rules: Rules<BoardState> = {
     s.step++;
 
     if (isCheckmate(next)) {
-      const base = s.puzzle.mateIn === 3 ? 255 : 205;
+      const base = [0, 190, 215, 255, 275][s.puzzle.mateIn];
       const pts = Math.max(70, base + r.round * 20 - s.errors * 35 - (s.usedHint ? 35 : 0));
       r.judge(true, pts, 'Checkmate!');
       s.phase = 'done';

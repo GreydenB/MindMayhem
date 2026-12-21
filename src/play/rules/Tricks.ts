@@ -10,7 +10,7 @@ type Trial = {
 export const rules: Rules<Trial> = {
   init(r) {
     const prev = r.state;
-    const tileCount = prev ? prev.tileCount : Math.min(7, 3 + Math.floor((r.tier - 1) / 2));
+    const tileCount = prev ? prev.tileCount : r.daily ? 4 : Math.min(7, 3 + Math.floor((r.tier - 1) / 2));
     const gridSize = tileCount <= 4 ? 3 : tileCount <= 7 ? 4 : 5;
     r.wait(Math.max(600, 1250 - (r.round + 1) * 40 - (r.tier - 1) * 55));
     return {
@@ -51,11 +51,12 @@ export const rules: Rules<Trial> = {
       r.ready();
       return;
     }
+    const cap = r.daily ? 11 : Math.min(11, 6 + Math.floor(r.tier / 2));
+    s.max = Math.max(s.max, s.tileCount);
     s.tileCount = Math.min(
-      11,
+      cap,
       Math.max(3, s.tileCount + (s.trialErrors === 0 ? 1 : s.trialErrors >= 2 ? -1 : 0)),
     );
-    s.max = Math.max(s.max, s.tileCount);
     if (r.round < 7) {
       r.next();
       return;

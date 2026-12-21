@@ -20,7 +20,7 @@ const outer = [
 ];
 export const rules: Rules<Grid> = {
   duration: 45000,
-  rounds: 26,
+  rounds: 25,
   init(r) {
     const a = r.rng(),
       center = a.int(4),
@@ -40,7 +40,7 @@ export const rules: Rules<Grid> = {
     };
     const x = origin(0),
       y = origin(1);
-    const flank = a.chance(0.36 + 0.032 * level) ? (center + 2) % 4 : center;
+    const flank = a.chance(0.30 + 0.047 * level) ? (center + 2) % 4 : center;
     const cars: Car[] = [{ x, y, direction: center }];
     for (const [dx, dy] of offsets) {
       for (const sign of [-1, 1]) {
@@ -48,7 +48,7 @@ export const rules: Rules<Grid> = {
         cars.push({ x: x + sign * dx, y: y + sign * dy, direction });
       }
     }
-    const limit = Math.max(900, 2380 - level * 126);
+    const limit = 2400 - 65 * level - Math.max(0, level - 6) * 100;
     if (!r.untimed) r.wait(limit);
     return { center, cars, limit };
   },

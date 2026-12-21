@@ -2,7 +2,7 @@ import { type Rules, choice } from '../engine.js';
 type Flight = { heading: number; alt: number; direction: boolean; limit: number };
 export const rules: Rules<Flight> = {
   duration: 45000,
-  rounds: 24,
+  rounds: 20,
   init(r) {
     const a = r.rng(),
       north = a.chance(0.5),

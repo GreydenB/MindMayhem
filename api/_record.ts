@@ -179,9 +179,14 @@ export async function importLocal(username: string, items: PlayRecord[], more: b
   );
   if (rows.length !== items.length) return new Response(null, { status: 400 });
   const sql = getSql();
-  await sql`INSERT INTO mm_records(id,username,game_id,category,ts,raw_score,accuracy,level_reached,tier_played,summary,personal)
- SELECT ${'local/' + username + '/'}::text || id,${username}, "gameId",category,"timestamp","rawScore",accuracy,"levelReached","tierPlayed",summary,true
- FROM jsonb_to_recordset(${JSON.stringify(rows)}::jsonb) AS data(id text,"gameId" text,category text,"timestamp" bigint,"rawScore" float, accuracy float,"levelReached" int,"tierPlayed" int,summary text)
+  const personal = rows.map(r => {
+    const rules = registry[r.gameId];
+    const paced = rules && (rules.rounds || rules.decisions);
+    return { ...r, completed: paced && typeof r.completed === 'boolean' ? r.completed : null };
+  });
+  await sql`INSERT INTO mm_records(id,username,game_id,category,ts,raw_score,accuracy,level_reached,tier_played,summary,personal,completed)
+ SELECT ${'local/' + username + '/'}::text || id,${username}, "gameId",category,"timestamp","rawScore",accuracy,"levelReached","tierPlayed",summary,true,completed
+ FROM jsonb_to_recordset(${JSON.stringify(personal)}::jsonb) AS data(id text,"gameId" text,category text,"timestamp" bigint,"rawScore" float, accuracy float,"levelReached" int,"tierPlayed" int,summary text,completed boolean)
  ON CONFLICT(id) DO NOTHING`;
   if (more) return Response.json({ ok: true });
   // Reconstruct adaptive levels for a guest transfer using the same rules.

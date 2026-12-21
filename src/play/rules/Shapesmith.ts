@@ -186,6 +186,7 @@ export function speedBonus(s: Inlay, elapsed: number) {
 function buildRules(updated: boolean): Rules<Inlay> {
   return {
     chime: 494,
+    decisions: 20,
     init(r) {
       const a = r.rng(),
         set = r.rng('set', 0).shuffle([4, 5, 6, 7, 8, 9, 10]);
@@ -221,7 +222,7 @@ function buildRules(updated: boolean): Rules<Inlay> {
       const s = r.state;
       if (s.pick < 0) return;
       if (input === 'left' || input === 'right') {
-        if (updated && ++s.turns[s.pick] > s.minimum[s.pick]) {
+        if (updated && ++s.turns[s.pick] > s.minimum[s.pick] && !r.untimed) {
           s.penalties += 8;
           r.points -= 8;
           r.flash(false, 'Extra turn −8');
@@ -242,13 +243,13 @@ function buildRules(updated: boolean): Rules<Inlay> {
         r.judge(
           false,
           0,
-          s.errors >= 5
+          !r.untimed && s.errors >= 5
             ? '5 misses · next frame'
             : i === s.pick
               ? 'Rotate the stone'
               : 'Try a different seam',
         );
-        if (s.errors >= 5) {
+        if (!r.untimed && s.errors >= 5) {
           s.pick = -1;
           r.wait(960);
         }
@@ -275,8 +276,10 @@ function buildRules(updated: boolean): Rules<Inlay> {
             ? {
                 score: Math.max(0, r.points),
                 metrics: [
-                  { label: 'Extra turns', value: '−' + r.state.penalties },
-                  ...(r.untimed ? [] : [{ label: 'Speed', value: '+' + r.state.bonus }]),
+                  ...(r.untimed ? [{ label: 'Placements', value: String(r.correct) }] : [
+                    { label: 'Extra turns', value: '−' + r.state.penalties },
+                    { label: 'Speed', value: '+' + r.state.bonus },
+                  ]),
                 ],
               }
             : {},

@@ -31,7 +31,7 @@ export const rules: Rules<Act> = {
       count = a.int(5) + 1;
     bag[color] += count;
     const gap = (old?.gap ?? 0) + 1,
-      ask = gap >= 2 + Math.floor(r.level / 4) || a.chance(0.64 - 0.042 * r.level);
+      ask = gap >= 1 + Math.floor((r.level + (old?.checks ?? 0)) / 5);
     const qColor = a.chance(0.6) ? color : a.int(n);
     const qty = Math.max(1, Math.min(10, bag[qColor] + a.int(6) - 2));
     r.wait(transferMs.add);
@@ -42,7 +42,8 @@ export const rules: Rules<Act> = {
       count,
       lift: -1,
       slots: old?.slots ?? [1, 0, 2],
-      swaps: 1 + a.int(2),
+      swaps: 1 + Math.floor((r.level - 1) / 3) + a.int(2)
+        + Number(r.rng('extra-swap').chance(((r.level - 1) % 3) / 3)),
       ask,
       qColor,
       qty,

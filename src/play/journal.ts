@@ -29,8 +29,8 @@ function chart(seed: string, tier: number): Route {
     .shuffle([1, 2, 3, 4])
     .slice(0, tier >= 8 ? 3 : 2)
     .sort();
-  // Start with two adverse days, then add storms at tiers four and ten.
-  const adverse = tier >= 10 ? 5 : tier >= 4 ? 4 : 2;
+  // Introduce the third adverse day before the four-day weather pattern.
+  const adverse = tier >= 10 ? 5 : tier >= 4 ? 4 : tier === 3 ? 3 : 2;
   const forecast = rng.shuffle(
     Array.from({ length: 7 }, (_, i) => (i < adverse ? (i % 2 ? 2 : 1) : rng.pick([0, 3, 4]))),
   );

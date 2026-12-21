@@ -39,7 +39,7 @@ export function kingdomRules(reduced = false): Rules<Town> {
           (r.correct === 1 ? 'pavilion' : 'pavilions') +
           (r.untimed ? ' in ' + r.rules.rounds + ' kingdoms.' : ' in 45 seconds.'),
         {
-          accuracy: r.attempts ? r.correct / r.attempts : 1,
+          accuracy: r.attempts ? r.correct / r.attempts : 0,
           metrics: [
             { label: 'Pavilions placed', value: String(r.correct) },
             { label: 'Collisions', value: String(r.attempts - r.correct) },

@@ -2,12 +2,76 @@ export interface ChessPuzzle {
   id: string;
   title: string;
   motif: string;
-  mateIn: 2 | 3;
+  mateIn: 1 | 2 | 3 | 4;
   fen: string;
   firstMoves: string[]; // Pre-verified set of all White UCI moves forcing mate in `mateIn`
 }
 
 export const PUZZLES: ChessPuzzle[] = [
+  {
+    id: 'm1-a5a8', title: 'Queen endgame 1', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '4k3/8/4K3/Q7/8/8/8/8 w - - 0 1', firstMoves: ['a5a8'],
+  },
+  {
+    id: 'm1-g3h3', title: 'Rook endgame 2', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '8/8/8/8/8/6R1/8/5K1k w - - 0 1', firstMoves: ['g3h3'],
+  },
+  {
+    id: 'm1-f4a4', title: 'Queen endgame 3', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '8/8/8/8/5Q2/8/2K5/k7 w - - 0 1', firstMoves: ['f4a4'],
+  },
+  {
+    id: 'm1-b2b4', title: 'Queen endgame 4', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '8/8/8/8/k7/2K5/1Q6/8 w - - 0 1', firstMoves: ['b2b4'],
+  },
+  {
+    id: 'm1-g2b7', title: 'Queen endgame 5', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '1k6/8/K7/8/8/8/6Q1/8 w - - 0 1', firstMoves: ['g2b7'],
+  },
+  {
+    id: 'm1-c8h8', title: 'Queen endgame 6', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '2Q5/8/7k/5K2/8/8/8/8 w - - 0 1', firstMoves: ['c8h8'],
+  },
+  {
+    id: 'm1-a7a1', title: 'Rook endgame 7', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '8/R7/8/8/8/6K1/8/7k w - - 0 1', firstMoves: ['a7a1'],
+  },
+  {
+    id: 'm1-d2d8', title: 'Queen endgame 8', motif: 'Guard the escape squares',
+    mateIn: 1, fen: '1k6/8/K7/8/8/8/3Q4/8 w - - 0 1', firstMoves: ['d2d8'],
+  },
+  {
+    id: 'm4-e7b7', title: 'Queen endgame 1', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/4Q3/8/k7/8/8/K7/8 w - - 0 1', firstMoves: ['e7b7'],
+  },
+  {
+    id: 'm4-f7f2', title: 'Queen endgame 2', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/5Q2/6K1/8/8/7k/8/8 w - - 0 1', firstMoves: ['f7f2'],
+  },
+  {
+    id: 'm4-a8a2', title: 'Queen endgame 3', motif: 'Restrict the king',
+    mateIn: 4, fen: 'Q7/8/8/3K4/8/8/8/4k3 w - - 0 1', firstMoves: ['a8a2'],
+  },
+  {
+    id: 'm4-g3g7', title: 'Queen endgame 4', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/8/8/7k/8/6Q1/3K4/8 w - - 0 1', firstMoves: ['g3g7'],
+  },
+  {
+    id: 'm4-a1b2', title: 'Queen endgame 5', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/8/8/7Q/k7/8/8/K7 w - - 0 1', firstMoves: ['a1b2'],
+  },
+  {
+    id: 'm4-a3b4', title: 'Queen endgame 6', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/7Q/k7/8/8/K7/8/8 w - - 0 1', firstMoves: ['a3b4'],
+  },
+  {
+    id: 'm4-e5d6', title: 'Rook endgame 7', motif: 'Restrict the king',
+    mateIn: 4, fen: '2k5/7R/8/4K3/8/8/8/8 w - - 0 1', firstMoves: ['e5d6'],
+  },
+  {
+    id: 'm4-e6b6', title: 'Queen endgame 8', motif: 'Restrict the king',
+    mateIn: 4, fen: '8/8/4Q3/8/k7/8/8/4K3 w - - 0 1', firstMoves: ['e6b6'],
+  },
   // ===================== MATE IN 2 (10) =====================
   {
     id: 'm2-opera',

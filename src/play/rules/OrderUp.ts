@@ -42,13 +42,14 @@ function place(s: Table, meal: number, target: number | 'kitchen') {
 
 export const rules: Rules<Table> = {
   chime: 784,
+  decisions: 5,
   init(r) {
     const n = Math.min(6, 3 + Math.floor((r.round + r.level) / 2)),
       a = r.rng(),
       tray = a.shuffle(range(6)).slice(0, n),
       target = a.shuffle(tray);
-    const advanced = r.level >= 3 || r.round >= 2,
-      conflict = advanced && a.chance(0.23);
+    const advanced = r.level >= 4,
+      conflict = advanced && a.chance(Math.min(0.28, 0.08 + 0.04 * (r.level - 4)));
     const pool: Clue[] = [];
     target.forEach((x, i) =>
       target.forEach((y, j) => {
@@ -93,7 +94,7 @@ export const rules: Rules<Table> = {
       advanced,
       served: false,
       errors: 0,
-      maxMisses: 5 - indirect,
+      maxMisses: r.untimed ? (r.allowance ?? 0) + 1 : 5 - indirect,
     };
   },
   act(r, input) {

@@ -11,17 +11,19 @@ type Word = { word: string; top: boolean; limit: number };
 export const rules: Rules<Word> = {
   chime: 554,
   duration: 45000,
-  rounds: 30,
+  rounds: 25,
   init(r) {
     const k = r.round % 8,
       block = Math.floor(r.round / 8);
     const kind = r.rng('balance', block).shuffle([0, 0, 1, 1, 2, 3, 4, 5])[k];
     const bag = r.rng('words' + kind, block).shuffle(groups[kind]);
-    const word = bag[k % bag.length];
+    const longer = [['alliance', 'animal'], ['festival', 'mountain'], ['emerald', 'octagon'], ['compass', 'journey']];
+    const word = r.level >= 4 && r.rng('complexity').chance((r.level - 3) / 10)
+      ? r.rng('long').pick(longer[kind < 2 ? kind : 2 + kind % 2]) : bag[k % bag.length];
     const top =
       r.round === 0
         ? r.rng('side').chance(0.5)
-        : r.rng('switch').chance(0.29 + r.level * 0.045) !== r.state.top;
+        : r.rng('switch').chance(0.14 + r.level * 0.06) !== r.state.top;
     const limit = Math.max(1450, 3550 - r.level * 175 - r.round * 12);
     if (!r.untimed) r.wait(limit);
     return { word, top, limit };

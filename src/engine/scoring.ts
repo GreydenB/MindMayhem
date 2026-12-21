@@ -20,8 +20,19 @@ const finalTargets: Record<string, number> = {
   'steam-and-pour': 1100,
 };
 
+export function tierAccuracyTarget(game: GameMeta, tier: number) {
+  if (game.id === 'wildframe') return 0; // Merit already includes decision quality.
+  if (tier <= 2 && game.id === 'pond-watch') return 0.75;
+  if (tier <= 3 && ['pirates-journey', 'stray-dispatch'].includes(game.id)) return 0.75;
+  return 0.78;
+}
+
 export function tierScoreTarget(game: GameMeta, tier: number) {
   const step = masteryTier(tier) - 1;
+  if (step < 3 && game.id === 'stray-dispatch') return 660 + 30 * step;
+  if (step < 3 && game.id === 'pirates-journey') return 720 + 35 * step;
+  if (step < 2 && game.id === 'pond-watch') return 740 + 20 * step;
+  if (game.id === 'wildframe') return [550, 590, 630, 670, 710, 740, 770, 800, 830, 860][step];
   if (game.category === 'strategy')
     return Math.round(game.benchmarkScore * (0.82 + step * 0.03));
   const start = game.benchmarkScore * 0.8;
@@ -39,7 +50,7 @@ export function evaluateNextTier(
   const tier = masteryTier(currentTier);
   const qualified = game.id === 'expedition'
     ? output.expeditionTier === tier + 1
-    : output.accuracy >= 0.78 && output.score >= tierScoreTarget(game, tier);
+    : output.completed ?? (output.accuracy >= tierAccuracyTarget(game, tier) && output.score >= tierScoreTarget(game, tier));
   return qualified && tier < MAX_TIER ? { nextTier: tier + 1, delta: 1 } : { nextTier: tier, delta: 0 };
 }
 

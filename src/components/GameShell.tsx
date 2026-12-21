@@ -8,9 +8,10 @@ import { Emblem } from './Emblem';
 import { GameTutorial } from './GameTutorial';
 import '../scenes.css';
 import '../games.css';
-import { tierScoreTarget } from '../engine/scoring';
+import { tierAccuracyTarget, tierScoreTarget } from '../engine/scoring';
 import { MAX_TIER } from '../engine/tiers';
-import { trainingLength } from '../play/registry';
+import { mistakeAllowance } from '../play/engine';
+import { registry, trainingLength } from '../play/registry';
 import { sound } from '../engine/sound';
 import { hasSeenTutorial, startSession } from '../engine/storage';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from '../types/game';
@@ -44,6 +45,7 @@ export const GameShell: React.FC<GameShellProps> = ({
   onRecordResult,
   onBack,
 }) => {
+  const allowance = progress.untimed && registry[game.id] ? mistakeAllowance(registry[game.id], currentTier) : undefined;
   const [phase, setPhase] = useState<'briefing' | 'tutorial' | 'playing' | 'results'>('briefing');
   const [runKey, setRunKey] = useState(0);
   const [activeRunTier, setActiveRunTier] = useState(currentTier);
@@ -190,7 +192,10 @@ export const GameShell: React.FC<GameShellProps> = ({
               )}
             </div>
             <small>
-              {currentTier === MAX_TIER ? (
+              {allowance !== undefined ? (
+                <>Take your time. Finish with at most {allowance} {allowance === 1 ? 'mistake' : 'mistakes'}
+                  {currentTier < MAX_TIER ? ' to unlock Tier ' + (currentTier + 1) : ''}. Going over the limit ends the run.</>
+              ) : currentTier === MAX_TIER ? (
                 game.id === 'roll-call'
                   ? 'Maximum tier reached. Your album keeps growing until you can recall all 100 people.'
                   : `Maximum tier reached · Tier ${MAX_TIER} of ${MAX_TIER}`
@@ -198,7 +203,8 @@ export const GameShell: React.FC<GameShellProps> = ({
                 'Reach Aster Vale and finish all seven days to unlock the next tier. A missed destination keeps your current tier.'
               ) : (
                 <>
-                  Reach {Math.ceil(tierScoreTarget(game, currentTier))} points with at least 78% accuracy to
+                  Reach {Math.ceil(tierScoreTarget(game, currentTier))} points
+                  {tierAccuracyTarget(game, currentTier) > 0 && ' with at least ' + Math.round(100 * tierAccuracyTarget(game, currentTier)) + '% accuracy'} to
                   unlock Tier {currentTier + 1}.
                 </>
               )}
@@ -226,7 +232,7 @@ export const GameShell: React.FC<GameShellProps> = ({
               <Emblem name="leaderboard" />
             </div>
 
-            <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>Round Complete</h2>
+            <h2 style={{ margin: '0 0 6px', fontSize: '1.55rem' }}>{lastOutput.completed === false && allowance !== undefined ? 'Mistake limit reached' : 'Round Complete'}</h2>
             <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>
 
             {player && !lastRecord.proof && (

@@ -43,15 +43,12 @@ export function review(day: number, user: string, tier: number, last?: Album): A
       .sort((i, j) => history[i].confidence - history[j].confidence || history[i].due - history[j].due);
   // Album size grows independently of the permanent tier, even at mastery.
   tier = masteryTier(tier);
-  const capacity = Math.min(names.length, Math.max(
-    6 + tier,
-    (last?.questions.length ?? 0) + Number(!!last?.result),
-    known.length === names.length ? names.length : Math.floor(known.length * 0.85),
-  ));
+  const mastered = (last?.result?.accuracy ?? 0) >= 0.8;
+  const capacity = Math.min(names.length, last ? last.questions.length + Number(mastered) : 6 + tier);
   const confidence = known.reduce((v, i) => v + history[i].confidence, 0) / Math.max(1, known.length);
-  const study = ids
-    .filter((i) => !history[i])
-    .slice(0, known.length ? 1 + Math.floor(confidence * 3) : Math.ceil(capacity / 2));
+  const newFaces = !known.length ? Math.ceil(capacity / 2)
+    : !mastered && known.length >= capacity ? 0 : 1 + Math.floor(confidence * 3);
+  const study = ids.filter((i) => !history[i]).slice(0, newFaces);
   const pool = [
     ...new Set([...study, ...due, ...known.sort((i, j) => history[i].due - history[j].due)]),
   ].slice(0, capacity);
@@ -67,7 +64,7 @@ export function review(day: number, user: string, tier: number, last?: Album): A
   }));
   return { day, tier, rev: (last?.rev ?? 0) + 1, study, questions, history, index: 0, answer: null, correct: 0 };
 }
-export function respond(album: Album, action: number, ms: number) {
+export function respond(album: Album, action: number, ms: number, untimed = false) {
   if (album.result) return album;
   const s = structuredClone(album),
     q = s.questions[s.index];
@@ -95,7 +92,7 @@ export function respond(album: Album, action: number, ms: number) {
     if (!q.options.includes(action)) return album;
     const ok = q.face === action,
       old = s.history[q.face],
-      sure = ok && ms <= 5200;
+      sure = ok && (untimed || ms <= 5200);
     const interval = sure ? Math.min(60, (old?.interval ?? 1) * 2) : 1;
     const confidence = sure ? Math.min(1, (old?.confidence ?? 0) + 0.34) : ok ? 0.22 : 0;
     // A second look on the same day cannot erase the first lapse.

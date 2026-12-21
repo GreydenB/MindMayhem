@@ -3,9 +3,9 @@ type Passage = { n: number; recent: number[]; answers: number[]; target: number;
 export const rules: Rules<Passage> = {
   chime: 415,
   duration: 45000,
-  rounds: 20,
+  rounds: 15,
   init(r) {
-    const n = r.level < 5 ? 2 : 3,
+    const n = 2,
       deck = range(Math.min(14, 8 + r.level)),
       a = r.rng();
     const recent = r.round ? [...r.state.recent, r.state.current].slice(-n) : [];

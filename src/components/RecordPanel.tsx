@@ -52,7 +52,7 @@ export function Settings({
         <input type="checkbox" checked={selfPaced} onChange={(e) => setSelfPaced(e.target.checked)} />
         <span>
           <strong>Play without timers</strong>
-          <span>Play fixed rounds at your own pace. Daily Five, Equilibrium, Power Grid and brief memory displays keep their timing.</span>
+          <span>Take your time. In round-based games, finish within the mistake limit to advance. Daily Five, Equilibrium, Power Grid and brief memory displays keep their timing.</span>
         </span>
       </label>
       <p>

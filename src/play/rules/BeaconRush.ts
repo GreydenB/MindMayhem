@@ -2,7 +2,7 @@ import { type Rules, range, choice } from '../engine.js';
 type Lights = { size: number[]; light: number[]; brightness: boolean; gap: number };
 export const rules: Rules<Lights> = {
   duration: 45000,
-  rounds: 28,
+  rounds: 25,
   init(r) {
     const level = Math.min(10, r.level + Math.floor(r.correct / 10)),
       a = r.rng();
@@ -14,8 +14,8 @@ export const rules: Rules<Lights> = {
       const k = i === j ? (i + 1 + a.int(3)) % 4 : i;
       [light[j], light[k]] = [light[k], light[j]];
     }
-    const brightness = r.round ? a.chance(0.28 + 0.044 * level) !== r.state.brightness : a.chance(0.5);
-    return { size, light, brightness, gap: 1 - 0.042 * level };
+    const brightness = r.round ? a.chance(0.16 + 0.057 * level) !== r.state.brightness : a.chance(0.5);
+    return { size, light, brightness, gap: 1.12 - 0.037 * level };
   },
   act(r, input) {
     const i = choice(input, 4);

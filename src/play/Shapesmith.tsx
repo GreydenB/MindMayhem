@@ -42,11 +42,11 @@ export function Shapesmith(props: GameProps) {
     <Arena
       run={run}
       theme="mosaics"
-      status={'Frame ' + (run.round + 1) + '/4 · Misses ' + s.errors + '/5'}
+      status={'Frame ' + (run.round + 1) + (run.untimed ? '/4' : '/4 · Misses ' + s.errors + '/5')}
       prompt={
         <>
           {forms[s.id][0]}
-          {!legacy && (
+          {!legacy && !run.untimed && (
             <span
               className="stone-count"
               role="group"
@@ -54,7 +54,7 @@ export function Shapesmith(props: GameProps) {
               data-over={turns > required}
             >
               Turns {turns} of {required}
-              {!run.untimed && s.pick >= 0 && <small> · Speed +{speedBonus(s, run.elapsed)}</small>}
+              {s.pick >= 0 && <small> · Speed +{speedBonus(s, run.elapsed)}</small>}
             </span>
           )}
         </>

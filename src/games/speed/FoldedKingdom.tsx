@@ -258,8 +258,8 @@ export function FoldedKingdom(props: GameProps) {
           </span>
         </div>
         <div className="hud-item">
-          <span className="hud-label">Kingdom</span>
-          <span className="hud-val">{level}</span>
+          <span className="hud-label">{run.untimed ? 'Mistakes left' : 'Kingdom'}</span>
+          <span className="hud-val">{run.untimed ? run.mistakesLeft : level}</span>
         </div>
         <div className="hud-item">
           <span className="hud-label">Score</span>

@@ -72,5 +72,6 @@ export const registry: Record<string, Rules<any>> = {
 
 export function trainingLength(game: GameMeta, untimed: boolean) {
   const rounds = registry[game.id]?.rounds;
+  if (untimed && game.id === 'constellations') return '12 formations';
   return untimed && rounds ? rounds + ' rounds' : game.durationLabel;
 }

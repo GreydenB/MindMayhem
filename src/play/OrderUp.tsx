@@ -117,7 +117,7 @@ export function OrderUp(props: GameProps) {
     <Arena
       run={run}
       theme="diner"
-      status={'Table ' + (run.round + 1) + '/5 · Misses ' + s.errors + '/' + s.maxMisses}
+      status={'Table ' + (run.round + 1) + (run.untimed ? '/5' : '/5 · Misses ' + s.errors + '/' + s.maxMisses)}
       prompt={
         source >= 0
           ? 'Move or swap the ' + selectedMeal
