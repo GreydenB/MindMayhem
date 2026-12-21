@@ -635,11 +635,11 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Every sighting has a quality score. The field guide shows how likely each score is on every independent draw.',
       'Capture to keep this photograph or pass forever. The last shot is automatic.',
-      'Every decision and the photo you keep count. Beating a strong shot you passed earns up to 5 extra points. A worse photo can cost up to 90.',
+      'Safe optimal play reaches up to 180. A rare 200 requires spotless planning (80), the top highlight (100), and winning a bold risk (+20). Missing a risk can cost up to 100.',
     ],
     controls: 'Capture or pass with the buttons or the C and P keys.',
     durationLabel: '5 rounds',
-    benchmarkScore: 900,
+    benchmarkScore: 860,
     implemented: true,
   },
 ];

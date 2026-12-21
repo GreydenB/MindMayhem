@@ -2,7 +2,7 @@ import type { GameProps } from '../types/game';
 import { Arena, Choices, usePlay, numbers } from './Arena';
 import { rules } from './rules/TimeRift';
 import './TimeRift.css';
-import { Artifact } from './art/Artifact';
+import { Artifact, artifactName } from './art/Artifact';
 export function TimeRift(props: GameProps) {
   const { run, s, send } = usePlay(props, rules, numbers),
     learn = run.round < s.n;
@@ -15,6 +15,7 @@ export function TimeRift(props: GameProps) {
       <div className="time-wheel" key={run.round}>
         <Artifact id={s.current} />
       </div>
+      <div className="artifact-tag">{artifactName(s.current)}</div>
       <div className="relics">
         {run.untimed && learn && (
           <button className="btn btn-primary" onClick={() => send('ready')}>Next object</button>

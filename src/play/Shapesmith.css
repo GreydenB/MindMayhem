@@ -37,6 +37,43 @@
 .stone-tray svg {
   transition: rotate 0.18s;
 }
+@media (hover: hover) {
+  .arena .stone-tray button:enabled:hover {
+    transform: scale(1.16);
+    z-index: 3;
+    border-color: #9bf7e4;
+    box-shadow: 0 8px 18px #120d2c99;
+  }
+}
+.stone-loupe {
+  position: fixed;
+  left: 50%;
+  top: clamp(72px, 16svh, 130px);
+  translate: -50% 0;
+  width: min(52vw, 224px);
+  aspect-ratio: 1;
+  border-radius: 18px;
+  border: 2px solid #ffea9c;
+  background:
+    linear-gradient(#ffffff12 1px, transparent 1px) 50% / 25% 25%,
+    linear-gradient(90deg, #ffffff12 1px, transparent 1px) 50% / 25% 25%,
+    radial-gradient(circle, #352b5e 15%, #1d173d 85%);
+  box-shadow:
+    0 12px 30px #0f0a25c4,
+    0 0 0 1px #ffffff2b inset;
+  padding: 10px;
+  pointer-events: none;
+  z-index: 6;
+  display: grid;
+  place-items: center;
+  animation: signal-pop 0.1s ease-out;
+}
+.stone-loupe svg {
+  width: 96%;
+  height: 96%;
+  filter: drop-shadow(0 4px 6px #0f0b24a8);
+  transition: rotate 0.14s;
+}
 @media (max-height: 540px) {
   .stone-tray button {
     max-width: 48px;

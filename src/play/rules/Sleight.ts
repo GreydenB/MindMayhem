@@ -16,6 +16,9 @@ type Act = {
   gap: number;
   checks: number;
   hits: number;
+  cupPicks: number;
+  cupHits: number;
+  debt: number;
 };
 export const rules: Rules<Act> = {
   chime: 392,
@@ -48,6 +51,9 @@ export const rules: Rules<Act> = {
       gap,
       checks: old?.checks ?? 0,
       hits: old?.hits ?? 0,
+      cupPicks: old?.cupPicks ?? 0,
+      cupHits: old?.cupHits ?? 0,
+      debt: old?.debt ?? 0,
     };
   },
   alarm(r) {
@@ -60,9 +66,17 @@ export const rules: Rules<Act> = {
       return;
     }
     if (s.phase === 'remove') {
-      if (s.checks === 5)
-        r.finish(s.hits + ' of 5 inventory checks correct.', { accuracy: s.hits / 5, mistakes: 5 - s.hits });
-      else r.next();
+      if (s.checks === 5) {
+        const accuracy = (s.hits + 0.2 * s.cupHits) / (5 + 0.2 * Math.max(1, s.cupPicks));
+        r.finish(s.hits + ' of 5 inventory checks correct.', {
+          accuracy,
+          mistakes: (5 - s.hits) + (s.cupPicks - s.cupHits),
+          metrics: [
+            { label: 'Checks', value: s.hits + ' / 5' },
+            { label: 'Cups found', value: s.cupHits + ' / ' + s.cupPicks },
+          ],
+        });
+      } else r.next();
       return;
     }
     if (s.swaps === 0) {
@@ -81,14 +95,26 @@ export const rules: Rules<Act> = {
     const s = r.state;
     if (s.phase === 'pick' && choice(input, 3) >= 0) {
       s.found = +input === s.slots[0];
-      if (s.found) r.points += 18;
-      r.flash(s.found, s.found ? 'Found it · +18' : 'Here it is');
+      s.cupPicks++;
+      if (s.found) {
+        s.cupHits++;
+        const net = Math.max(0, 18 - s.debt);
+        s.debt = Math.max(0, s.debt - 18);
+        r.points += net;
+      } else {
+        const pay = Math.min(r.points, 12);
+        r.points -= pay;
+        s.debt += 12 - pay;
+      }
+      r.flash(s.found, s.found ? 'Found it · +18' : 'Wrong cup · −12');
       s.phase = 'reveal';
       r.wait(970);
     } else if (s.phase === 'ask' && choice(input, 2) >= 0) {
       s.removed = s.bag[s.qColor] >= s.qty;
       const ok = (input === '0') === s.removed;
-      r.judge(ok, 185);
+      const credit = ok ? Math.max(0, 185 - s.debt) : 0;
+      if (ok) s.debt = Math.max(0, s.debt - 185);
+      r.judge(ok, credit);
       s.hits += Number(ok);
       s.checks++;
       s.gap = 0;

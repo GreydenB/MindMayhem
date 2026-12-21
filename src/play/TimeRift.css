@@ -25,16 +25,26 @@
   }
 }
 .time-wheel svg {
-  width: 61%;
+  width: 65%;
   filter: drop-shadow(3px 7px #20174b75);
   animation: signal-pop 0.14s;
+}
+.artifact-tag {
+  margin-top: -4px;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: #231b4a;
+  border: 1px solid #9beee855;
+  color: #fff6c9;
+  font: 600 clamp(0.84rem, 1.8vw, 0.98rem) var(--font-sans);
+  letter-spacing: 0.02em;
 }
 .relics {
   height: min(22vw, 16svh, 126px);
   width: min(100%, 66svh);
   display: grid;
   place-items: center;
-  margin-top: 18px;
+  margin-top: 8px;
 }
 .arena .relics .choices button {
   aspect-ratio: 1;

@@ -12,7 +12,7 @@ const minimumRules: Record<string, number> = {
   'marsh-hop': 9,
   kiln: 6,
   stormwatch: 6,
-  wildframe: 7,
+  wildframe: 10,
   reasonable: 5,
   'polar-drift': 5,
   'plot-line': 5,
@@ -23,6 +23,7 @@ const minimumRules: Record<string, number> = {
   shapesmith: 5,
   'stray-dispatch': 7,
   oddity: 5,
+  'bellhop-tally': 10,
 };
 export function canReplay(m: Manifest, game: string) {
   return (
@@ -35,38 +36,38 @@ export function canReplay(m: Manifest, game: string) {
 // Inclusive supported tiers and raw points for full daily credit. Frozen in each manifest.
 export const scale: Record<string, [number, number, number]> = {
   parallax: [1, 9, 1000],
-  kiln: [1, 8, 1000],
+  kiln: [1, 9, 1000],
   stormwatch: [1, 9, 1000],
-  wildframe: [1, 8, 1000],
-  janus: [2, 6, 2050], // Janus
-  crosswire: [2, 7, 2300], // Crosswire
-  'split-axis': [2, 6, 2100], // Flight Control
-  windward: [2, 6, 2100], // Beacon Rush
-  vanguard: [2, 7, 2200], // Race Line
-  'snap-twin': [2, 7, 1900], // Snap Twin
-  'split-even': [1, 5, 1320], // Galactic Survey
-  'shadow-trail': [1, 5, 1600], // Time Rift
-  'wake-memory': [2, 6, 1490], // Alchemist's Shelf
-  'marsh-hop': [4, 6, 1140], // Ghost Trail keeps the competitive path progression
-  monolith: [1, 5, 1950], // Summit
-  'sous-chef': [1, 4, 1100], // Wooden Memory
-  'low-tide': [2, 6, 1060], // Anatomy Lab
-  'bellhop-tally': [1, 5, 1000], // Sleight of Mind
-  'polar-drift': [1, 4, 1170], // Tea Cups
-  'stray-dispatch': [1, 4, 980], // Message Match
-  'plot-line': [1, 5, 1300], // Order Up
-  'breaker-box': [1, 6, 1250], // Waterworks
-  shapesmith: [2, 6, 1112], // Shapesmith
-  'pirates-journey': [1, 5, 1160], // Jester's Gambit
-  reasonable: [1, 6, 1050], // Rune Forge
-  constellations: [2, 6, 1224], // Wired
-  'train-of-thought': [2, 6, 1150], // Equilibrium
-  'pond-watch': [2, 7, 1120], // Cargo Relay
-  'steam-and-pour': [2, 7, 1120], // Power Grid
-  oddity: [1, 4, 1650], // Oddity
-  'tricks-recall': [3, 3, 2600], // Four tiles, then adaptive
-  'pack-and-fold': [1, 5, 1950], // Folded Kingdom
-  checkmate: [1, 6, 980], // Checkmate
+  wildframe: [1, 9, 880],
+  janus: [1, 9, 1450], // Janus
+  crosswire: [1, 9, 1550], // Crosswire
+  'split-axis': [1, 9, 1950], // Flight Control
+  windward: [1, 9, 1800], // Beacon Rush
+  vanguard: [1, 9, 1950], // Race Line
+  'snap-twin': [1, 9, 1550], // Snap Twin
+  'split-even': [1, 9, 1600], // Galactic Survey
+  'shadow-trail': [1, 9, 1750], // Time Rift
+  'wake-memory': [1, 9, 1500], // Alchemist's Shelf
+  'marsh-hop': [1, 9, 1140], // Ghost Trail
+  monolith: [1, 9, 1950], // Summit
+  'sous-chef': [1, 9, 1150], // Wooden Memory
+  'low-tide': [1, 9, 1060], // Anatomy Lab
+  'bellhop-tally': [1, 9, 990], // Sleight of Mind
+  'polar-drift': [1, 9, 1170], // Tea Cups
+  'stray-dispatch': [1, 9, 960], // Message Match
+  'plot-line': [1, 9, 1300], // Order Up
+  'breaker-box': [1, 9, 1250], // Waterworks
+  shapesmith: [1, 9, 1112], // Shapesmith
+  'pirates-journey': [1, 9, 1160], // Jester's Gambit
+  reasonable: [1, 9, 1050], // Rune Forge
+  constellations: [1, 9, 1224], // Wired
+  'train-of-thought': [1, 9, 1150], // Equilibrium
+  'pond-watch': [1, 9, 1120], // Cargo Relay
+  'steam-and-pour': [1, 9, 1120], // Power Grid
+  oddity: [1, 9, 3600], // Oddity
+  'tricks-recall': [1, 9, 2500], // Tricks Recall
+  'pack-and-fold': [1, 9, 2100], // Folded Kingdom
+  checkmate: [1, 9, 980], // Checkmate
 };
 export const dailyZone = 'America/Chicago';
 // A new namespace reopens today's set once, including guest seeds and cached saves.
@@ -93,10 +94,7 @@ export function manifest(date: string): Manifest {
     used.add(id);
     return { category, id, seed: key + id + '|puzzle', target: scale[id][2] };
   });
-  // One game at each step of its own range. The matrix's midpoint is tier 3:
-  // four tiles to start, followed by the normal adaptive progression.
-  const matrix = slots.findIndex((slot) => slot.id === 'tricks-recall');
-  if (matrix >= 0) [slots[2], slots[matrix]] = [slots[matrix], slots[2]];
+  // Progress monotonically from very easy (Slot 1 = lo) to extremely difficult (Slot 5 = hi).
   const balanced = slots.map((slot, i) => {
     const [lo, hi] = scale[slot.id];
     return { ...slot, level: lo + Math.round((hi - lo) * i / (slots.length - 1)) };

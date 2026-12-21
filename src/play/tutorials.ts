@@ -52,7 +52,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.odds', 'Every new sighting has a 20% chance at each of these five scores. Even a single random shot averages 60 here.'],
     ['.pass', 'Nine chances remain, so waiting is worth more than 40. Pass. If just one chance remained, passing would keep it automatically.'],
     ['.commit', 'This shot scores 100, the highest possible. Capture it now.', 400, 'pass'],
-    ['.contact-sheet', 'The gold shot scores 195. A better photo can reward a calculated risk. Poor odds still cost planning points, and ending below a strong shot you passed costs extra.', 800, 'capture'],
+    ['.contact-sheet', 'Safe optimal play reaches up to 180. A rare 200 requires spotless planning, the top shot, and winning a bold risk for up to +20 extra points.', 800, 'capture'],
   ),
   'breaker-box': demo(
     ['[aria-label="Gate 2"]', 'Read the gates from left to right. From 7 to 13 is a jump of 6. From 25 to 31 is also 6.'],

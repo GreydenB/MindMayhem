@@ -1,6 +1,6 @@
 import type { GameSessionOutput } from '../types/game';
 import { masteryTier } from '../engine/tiers.js';
-export const CURRENT_RULES_VERSION = 9;
+export const CURRENT_RULES_VERSION = 10;
 // One stream per round and purpose. Decorative draws never shift the puzzles.
 export function random(seed: string) {
   let x = 2166136261;

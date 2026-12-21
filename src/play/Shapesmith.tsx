@@ -23,7 +23,8 @@ export function Shapesmith(props: GameProps) {
     arrowright: 'right',
     r: 'right',
   });
-  const [drag, setDrag] = useState<{ x: number; y: number; id: number; scale: number } | null>(null);
+  const [drag, setDrag] = useState<{ x: number; y: number; id: number; scale: number; touch: boolean } | null>(null);
+  const [hovered, setHovered] = useState<number | null>(null);
   const id = useId();
   const glaze = (i: number) => 'url(#' + id + '-' + i + ')';
   const stone = (i: number) => {
@@ -34,6 +35,7 @@ export function Shapesmith(props: GameProps) {
       </g>
     );
   };
+  const inspectId = drag?.touch ? drag.id : hovered;
   const turns = s.turns.reduce((a, b) => a + b, 0);
   const required = s.minimum.reduce((a, b) => a + b, 0);
   return (
@@ -100,14 +102,22 @@ export function Shapesmith(props: GameProps) {
             disabled={s.locked[i]}
             aria-pressed={i === s.pick}
             onClick={() => send('p' + i)}
+            onPointerEnter={(e) => {
+              if (e.pointerType === 'mouse' && !s.locked[i]) setHovered(i);
+            }}
+            onPointerLeave={() => {
+              setHovered((cur) => (cur === i ? null : cur));
+            }}
             onPointerDown={(e) => {
               e.currentTarget.setPointerCapture(e.pointerId);
               send('p' + i);
+              setHovered(null);
               setDrag({
                 x: e.clientX,
                 y: e.clientY,
                 id: i,
                 scale: document.querySelector('.mosaics .frame')!.getBoundingClientRect().width,
+                touch: e.pointerType !== 'mouse',
               });
             }}
             onPointerMove={(e) => {
@@ -130,6 +140,13 @@ export function Shapesmith(props: GameProps) {
         <button onClick={() => send('left')}>↶ 45°</button>
         <button onClick={() => send('right')}>45° ↷</button>
       </div>
+      {inspectId !== null && s.pieces[inspectId] && !s.locked[inspectId] && (
+        <div className="stone-loupe" aria-hidden="true">
+          <svg viewBox="-50 -50 100 100" style={{ rotate: s.angles[inspectId] + 'deg' }}>
+            {stone(inspectId)}
+          </svg>
+        </div>
+      )}
       {drag && (
         <svg
           viewBox="-50 -50 100 100"
@@ -139,8 +156,8 @@ export function Shapesmith(props: GameProps) {
             width: drag.scale,
             left: drag.x,
             top: drag.y,
-            translate: '-50% -50%',
-            opacity: 0.87,
+            translate: drag.touch ? '-50% -90%' : '-50% -50%',
+            opacity: 0.9,
             rotate: s.angles[drag.id] + 'deg',
           }}
         >

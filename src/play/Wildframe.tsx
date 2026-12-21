@@ -115,7 +115,7 @@ export function Wildframe(props: GameProps) {
           <div className="insight" role="status">
             <strong>Habitat score · {print.merit} / 200</strong>
             <span>
-              Planning {print.planning}/90 · Photo {print.photoPoints}/105
+              Planning {print.planning}/80 · Photo {print.photoPoints}/100
               {print.risk !== 0 && (
                 <b className={print.risk > 0 ? 'risk-win' : 'risk-loss'}>
                   {' · Risk '}{print.risk > 0 ? '+' : '−'}{Math.abs(print.risk)}
@@ -131,13 +131,12 @@ export function Wildframe(props: GameProps) {
               the value of another pass. Average the better values using their chances.
             </p>
             <p>
-              Planning starts at 90. Every pass and capture counts. Giving up a small edge costs little,
-              but repeated or large mistakes add up, even if you get lucky. The best photo in this light earns 105.
+              Planning starts at 80 and tightens at higher tiers. The best photo in this light earns 100.
+              Safe play tops out at 180.
             </p>
             <p>
-              Pass a shot worth more than waiting and the best such shot becomes your benchmark.
-              Beating it adds up to 5 for the size and rarity of the gain. A tie adds nothing.
-              Falling short costs 12 plus 3 per quality point lost, up to 90.
+              Pass a shot worth more than waiting and it becomes your benchmark. Beating it with slim odds and clean
+              planning unlocks up to +20 Risk for a rare 200. Falling short loses up to 100.
             </p>
           </details>
           <button className="commit" onClick={() => send('next')}>
