@@ -4,6 +4,7 @@ export const rules: Rules<Trial> = {
   chime: 698,
   duration: 45000,
   rounds: 30,
+  dailyRounds: 40,
   init(r) {
     const options = r.level < 4 ? 4 : r.level < 7 ? 5 : 6;
     const count = r.rng('count', Math.floor(r.round / options))

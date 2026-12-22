@@ -3,6 +3,7 @@ type Lights = { size: number[]; light: number[]; brightness: boolean; gap: numbe
 export const rules: Rules<Lights> = {
   duration: 45000,
   rounds: 25,
+  dailyRounds: 36,
   init(r) {
     const level = r.progressive ? r.level : Math.min(10, r.level + Math.floor(r.correct / 10)),
       a = r.rng();

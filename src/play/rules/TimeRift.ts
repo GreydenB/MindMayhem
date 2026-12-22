@@ -4,6 +4,7 @@ export const rules: Rules<Passage> = {
   chime: 415,
   duration: 45000,
   rounds: 15,
+  dailyRounds: 26,
   init(r) {
     const n = 2,
       deck = range(Math.min(14, 8 + r.level)),

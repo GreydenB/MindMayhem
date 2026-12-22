@@ -5,6 +5,7 @@ export const rules: Rules<Systems> = {
   chime: 659,
   duration: 45000,
   rounds: 15,
+  dailyRounds: 19,
   init(r) {
     const a = r.rng(),
       d = r.progressive ? r.level : Math.min(10, r.level + Math.floor(r.round / 7)),
@@ -22,7 +23,7 @@ export const rules: Rules<Systems> = {
           tint: a.int(6),
         })),
     );
-    r.wait(1540 - d * 102);
+    r.wait(r.dailyWindow(1540 - d * 102, 1450, 900));
     return { fields, target, phase: 'scan' };
   },
   alarm(r) {

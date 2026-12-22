@@ -3,12 +3,14 @@ type Flight = { heading: number; alt: number; direction: boolean; limit: number 
 export const rules: Rules<Flight> = {
   duration: 45000,
   rounds: 20,
+  dailyRounds: 36,
   init(r) {
     const a = r.rng(),
       north = a.chance(0.5),
       above = a.chance(0.34 + 0.033 * r.level) !== north;
     const direction = r.round ? a.chance(0.28 + 0.046 * r.level) !== r.state.direction : a.chance(0.5);
-    const limit = 3900 - r.level * 200 - Math.min(400, r.round * 13);
+    const switchMs = r.round && direction !== r.state.direction ? 200 : 0;
+    const limit = r.dailyWindow(3900 - r.level * 200 - Math.min(400, r.round * 13), 3700, 2150, switchMs);
     if (!r.untimed) r.wait(limit);
     return {
       direction,
@@ -24,7 +26,6 @@ export const rules: Rules<Flight> = {
     r.next();
   },
   alarm(r) {
-    r.judge(false, 0, 'Out of range');
-    r.next();
+    r.timeout('Out of range');
   },
 };

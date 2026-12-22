@@ -63,6 +63,7 @@ function generateSearchBoard(level: number, a: Random, limit: number): { items: 
 export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: number; errors: number }> = {
   duration: 45000,
   rounds: 10,
+  dailyRounds: 13,
   init(r) {
     const limit = Math.max(12, r.level + 5);
     return { ...generateSearchBoard(r.progressive ? r.level : r.level + Math.floor(r.round * 0.7), r.rng(), limit), wrongIdx: -1, errors: 0 };

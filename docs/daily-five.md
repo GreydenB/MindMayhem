@@ -8,6 +8,16 @@ The Central rotation uses `YYYY-MM-DD@central-balanced` to select the five games
 
 Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
 
+## Edition 13.1
+
+Timed games still last 45 seconds. Each game can now set its own `dailyRounds` to spread difficulty across a brisk run. This is the first board at maximum difficulty. Play continues until time runs out. The seed and board number determine the prompts and deadlines, so a slow response or a mistake cannot change the next puzzle. The two continuous games still advance with active time. Published editions keep their original timing, scores and saved attempts.
+
+Janus reaches its hardest prompts on word 36, up from 25. Its base timer goes from 3.5 to 2.25 seconds. A question switch adds 200 ms. Each letter past four adds 150 ms for counting or 75 ms for checking the first letter. Only one of the first 16 words has six or seven letters. Later blocks have two such words per eight, always separated by at least two short words. No word exceeds seven letters.
+
+Flight Control also grants 200 ms when the instrument changes. Janus, Flight Control, Race Line and Snap Twin ignore taps for 180 ms after a timeout to keep a late answer from carrying into the next prompt. Alchemist’s Shelf and Galactic Survey keep at least 900 ms for study. Equilibrium allows at least 1.4 seconds per symbol and Power Grid schedules demand changes at least two seconds apart.
+
+The design accounts for [slower responses when switching tasks](https://pubmed.ncbi.nlm.nih.gov/12639695/) and the [tradeoff between speed and accuracy](https://pmc.ncbi.nlm.nih.gov/articles/PMC4052662/). The timings are game design choices. [Daily pacing tests](../tests/daily-pacing.cjs) simulate accurate play at three speeds and include time spent waiting for animations. At the reference pace each game with discrete boards should earn at least 85 points. Taking 20% less time per answer should earn 100. Taking 30% more time should still earn at least 55 without repeated timeouts. These are synthetic benchmarks. The adjusted targets are 1,300 for Janus and Alchemist’s Shelf and 3,250 for Oddity.
+
 ## Edition 12.1
 
 Each of the five games starts at tier 1 and follows its own progression to tier 10. All players get the same difficulty for a given round. Training history, mistakes and prior games in the lineup have no effect. Difficulty stays hidden. The briefing shows the game length. During play, fixed sets show progress through the set and timed games show time remaining. A published lineup keeps its original rules for the entire Central date, including resumed attempts.

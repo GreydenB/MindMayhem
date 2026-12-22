@@ -23,7 +23,7 @@ function demand(r: Run<Grid>) {
     b.need += change;
     sum += change;
   }
-  s.next = r.now + 3300 - r.level * 190 + a.int(6) * 100;
+  s.next = r.now + r.dailyWindow(3300 - r.level * 190, 3110, 2000) + a.int(6) * 100;
 }
 export const rules: Rules<Grid> = {
   duration: 45000,

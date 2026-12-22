@@ -25,8 +25,9 @@ function present(r: Run<State>, s: State) {
   s.hit = false;
   s.trial++;
   r.since = r.now;
-  s.change = r.now + Math.min(45000 - r.now, 1900 - r.level * 80);
-  if (45000 - s.change < 800) s.change = 45000;
+  const interval = r.dailyWindow(1900 - r.level * 80, 1820, 1400);
+  s.change = r.now + Math.min(45000 - r.now, interval);
+  if (45000 - s.change < (r.pacedDaily ? 1400 : 800)) s.change = 45000;
 }
 function closeTrial(r: Run<State>) {
   const s = r.state;

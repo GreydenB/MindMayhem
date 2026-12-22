@@ -10,7 +10,7 @@ require.extensions['.ts'] = require.extensions['.tsx'] = (m, f) =>
     f,
   );
 require.extensions['.css'] = () => {};
-const { Run, random, range } = require('../src/play/engine.ts');
+const { Run, random, range, CURRENT_RULES_VERSION } = require('../src/play/engine.ts');
 
 {
   const { rules, ...helpers } = require('../src/play/rules/Janus.ts');
@@ -952,7 +952,7 @@ for (let i = 0; i < 400; i++) {
   const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10),
     table = manifest(date);
   assert.deepEqual(manifest(date), table);
-  assert.equal(table.rulesVersion, 12);
+  assert.equal(table.rulesVersion, CURRENT_RULES_VERSION);
   assert.deepEqual(table.slots.map(s => s.level), [1, 1, 1, 1, 1]);
   assert.equal(table.slots.length, 5);
   assert.equal(new Set(table.slots.map(s => s.category)).size, 5);
@@ -998,6 +998,7 @@ assert.deepEqual(
 );
 assert(!ids.has('roll-call'));
 require('./daily-progression.cjs')(ids, solveTeaGardens, solveWaterworks);
+require('./daily-pacing.cjs');
 require('./game-hud.cjs');
 console.log('Manifest and registry OK', days.size);
 async function dailyTest() {
@@ -1357,7 +1358,7 @@ async function dailyTest() {
     await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
       VALUES (${editionKey(previous.date)},'alice',${slot.id},'1.1',${clock},'[[0,"legacy-action"]]'::jsonb)`;
     const upgraded = await (await legacyStart(slot.id)).json();
-    assert.equal(upgraded.rulesVersion, 12);
+    assert.equal(upgraded.rulesVersion, CURRENT_RULES_VERSION);
     assert.equal(upgraded.seed, slot.seed);
     assert.deepEqual(upgraded.events, []);
     const unchanged = previous.slots.find((s) => s.category === 'memory');
@@ -1377,7 +1378,7 @@ async function dailyTest() {
           assert(!response.ok);
         }
         const fallback = await (await post({ date, game, action: 'start' })).json();
-        assert.equal(fallback.rulesVersion, 12);
+        assert.equal(fallback.rulesVersion, CURRENT_RULES_VERSION);
         assert.deepEqual(fallback.events, []);
         assert.equal(fallback.seed, legacy.slots.find((s) => s.id === game).seed);
       }
@@ -1398,7 +1399,7 @@ async function dailyTest() {
       const send = async (action, events) => (await post({ date, game, action, events })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
-      assert.equal(fresh.rulesVersion, 12);
+      assert.equal(fresh.rulesVersion, CURRENT_RULES_VERSION);
       const run = new Run(registry[game], fresh.seed, item.level, [], fresh.rulesVersion, false, true);
       const { shortest } = require('../src/play/rules/MessageMatch.ts');
       const events = [];

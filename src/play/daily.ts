@@ -51,7 +51,7 @@ export const scale: Record<string, [number, number, number]> = {
   kiln: [1, 10, 1000],
   stormwatch: [1, 10, 1000],
   wildframe: [1, 10, 880],
-  janus: [1, 10, 1450], // Janus
+  janus: [1, 10, 1300], // Janus
   crosswire: [1, 10, 1550], // Crosswire
   'split-axis': [1, 10, 1950], // Flight Control
   windward: [1, 10, 1800], // Beacon Rush
@@ -59,7 +59,7 @@ export const scale: Record<string, [number, number, number]> = {
   'snap-twin': [1, 10, 1550], // Snap Twin
   'split-even': [1, 10, 1600], // Galactic Survey
   'shadow-trail': [1, 10, 1750], // Time Rift
-  'wake-memory': [1, 10, 1500], // Alchemist's Shelf
+  'wake-memory': [1, 10, 1300], // Alchemist's Shelf
   'marsh-hop': [1, 10, 1140], // Ghost Trail
   monolith: [1, 10, 1950], // Summit
   'sous-chef': [1, 10, 1150], // Wooden Memory
@@ -76,7 +76,7 @@ export const scale: Record<string, [number, number, number]> = {
   'train-of-thought': [1, 10, 1150], // Equilibrium
   'pond-watch': [1, 10, 1120], // Cargo Relay
   'steam-and-pour': [1, 10, 1120], // Power Grid
-  oddity: [1, 10, 3600], // Oddity
+  oddity: [1, 10, 3250], // Oddity
   'tricks-recall': [1, 10, 2500], // Tricks Recall
   'pack-and-fold': [1, 10, 2100], // Folded Kingdom
   checkmate: [1, 10, 980], // Checkmate

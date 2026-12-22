@@ -21,6 +21,7 @@ const outer = [
 export const rules: Rules<Grid> = {
   duration: 45000,
   rounds: 25,
+  dailyRounds: 42,
   init(r) {
     const a = r.rng(),
       center = a.int(4),
@@ -48,7 +49,7 @@ export const rules: Rules<Grid> = {
         cars.push({ x: x + sign * dx, y: y + sign * dy, direction });
       }
     }
-    const limit = 2400 - 65 * level - Math.max(0, level - 6) * 100;
+    const limit = r.dailyWindow(2400 - 65 * level - Math.max(0, level - 6) * 100, 2400, 1800);
     if (!r.untimed) r.wait(limit);
     return { center, cars, limit };
   },
@@ -58,8 +59,7 @@ export const rules: Rules<Grid> = {
     r.next();
   },
   alarm(r) {
-    r.judge(false, 0, 'Missed');
-    r.next();
+    r.timeout('Missed');
   },
   end(r) {
     const acc = r.attempts ? r.correct / r.attempts : 0;

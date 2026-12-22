@@ -3,12 +3,13 @@ type Gem = { id: number; same: boolean };
 export const rules: Rules<Gem> = {
   duration: 45000,
   rounds: 25,
+  dailyRounds: 40,
   init(r) {
     const n = Math.min(12, 5 + r.level),
       a = r.rng(),
       same = r.round > 0 && a.chance(0.48);
     r.warmup = 1;
-    if (!r.untimed) r.wait(r.round ? 2450 - 118 * r.level : 1250);
+    if (!r.untimed) r.wait(r.round ? r.dailyWindow(2450 - 118 * r.level, 2450, 1800) : 1250);
     if (!r.round) return { id: a.int(n), same };
     const previous = r.state.id;
     if (same) return { id: previous, same };
@@ -25,7 +26,7 @@ export const rules: Rules<Gem> = {
     r.next();
   },
   alarm(r) {
-    if (r.round) r.judge(false, 0, 'Missed');
-    r.next();
+    if (r.round) r.timeout('Missed');
+    else r.next();
   },
 };

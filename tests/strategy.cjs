@@ -662,7 +662,7 @@ exports.testDaily = async (post, sql, setClock) => {
     };
     setClock(start);
     const fresh = await send('start');
-    assert.equal(fresh.rulesVersion, 12);
+    assert.equal(fresh.rulesVersion, day.rulesVersion);
     const events = [];
     const r = new Run(registry[game], fresh.seed, slot.level, [], fresh.rulesVersion, false, true);
     while (!r.result) {

@@ -1,7 +1,8 @@
 import type { GameSessionOutput } from '../types/game';
 import { masteryTier, MAX_TIER } from '../engine/tiers.js';
 export const DAILY_PROGRESSION_VERSION = 12;
-export const CURRENT_RULES_VERSION = DAILY_PROGRESSION_VERSION;
+const DAILY_PACING_VERSION = 13;
+export const CURRENT_RULES_VERSION = DAILY_PACING_VERSION;
 
 // Round indices are zero-based. Timed games can keep playing at mastery.
 export function dailyTier(index: number, rounds: number) {
@@ -53,7 +54,7 @@ export type Rules<S> = {
   duration?: number;
   /** Fixed training rounds for games whose countdown is optional. */
   rounds?: number;
-  /** Number of boards in a fixed Daily Five game, including the mastery board. */
+  /** Board that reaches mastery in Daily Five. Timed games can continue beyond it. */
   dailyRounds?: number;
   /** Some games play multiple actions or transfers for each scored round. */
   dailyIndex?: (r: Run<S>) => number;
@@ -89,6 +90,7 @@ export class Run<S> {
   feedback = '';
   good = false;
   flashAt = -1000;
+  private ignoreUntil = 0;
   result?: GameSessionOutput;
   constructor(
     readonly rules: Rules<S>,
@@ -111,15 +113,24 @@ export class Run<S> {
   get progressive() {
     return this.daily && this.rulesVersion >= DAILY_PROGRESSION_VERSION;
   }
+  get pacedDaily() {
+    return this.daily && this.rulesVersion >= DAILY_PACING_VERSION && !!this.rules.duration;
+  }
   get level(): number {
     if (!this.progressive) return this.tier;
-    // Use the same sequence for a given puzzle number, even after misses or a pause.
-    // Timed question games reach mastery at their normal set length and keep the clock.
-    const rounds = this.rules.dailyRounds ?? this.rules.rounds;
+    // Keep the same puzzle sequence for everyone. V12 timed games used training lengths.
+    const rounds = this.rules.duration && !this.pacedDaily
+      ? this.rules.rounds
+      : this.rules.dailyRounds ?? this.rules.rounds;
     if (rounds) return dailyTier(this.rules.dailyIndex?.(this) ?? this.roundNumber - 1, rounds);
     // Power Grid and Equilibrium are continuous simulations with no discrete boards.
     if (this.rules.duration) return Math.min(MAX_TIER, 1 + Math.floor(MAX_TIER * this.now / this.rules.duration));
     return this.tier;
+  }
+  // One bounded countdown per activity. Harder prompts can get extra reading time.
+  dailyWindow(original: number, opening: number, minimum: number, extra = 0) {
+    if (!this.pacedDaily) return original;
+    return Math.round(opening - (opening - minimum) * (this.level - 1) / (MAX_TIER - 1)) + extra;
   }
   get allowance() {
     return this.untimed ? mistakeAllowance(this.rules, this.tier) : undefined;
@@ -154,6 +165,12 @@ export class Run<S> {
     this.round++;
     this.ready();
     this.state = this.rules.init(this);
+  }
+  timeout(message: string) {
+    this.judge(false, 0, message);
+    // A tap in flight when the prompt expires must not answer the next one too.
+    if (this.pacedDaily) this.ignoreUntil = this.now + 180;
+    this.next();
   }
   flash(ok: boolean, message: string) {
     this.flashAt = this.now;
@@ -217,7 +234,7 @@ export class Run<S> {
   }
   action(time: number, input: string) {
     this.advance(time);
-    if (!this.result) this.rules.act(this, input);
+    if (!this.result && this.now >= this.ignoreUntil) this.rules.act(this, input);
     // Only submitted, graded actions spend an allowance. Editing a formation is free.
     if (!this.result && (this.mistakesLeft ?? 0) < 0) this.endSession();
   }
