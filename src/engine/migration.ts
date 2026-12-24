@@ -20,7 +20,6 @@ const LEGACY_GAME_ID_MAP: Record<string, string> = {
   'memory-matrix': 'tricks-recall',
   'memory-serves': 'bellhop-tally',
   'tidal-treasures': 'low-tide',
-  'whats-my-name': 'roll-call',
   'lost-in-migration': 'vanguard',
   'playing-koi': 'pond-watch',
   skyrise: 'monolith',
@@ -32,6 +31,9 @@ const LEGACY_GAME_ID_MAP: Record<string, string> = {
   'even-flow': 'windward',
   'space-trace': 'constellations',
 };
+
+// Include historical names in database counts only for games still in the catalog.
+export const recordGameIds = [...Object.keys(GAME_MAP), ...Object.keys(LEGACY_GAME_ID_MAP)];
 
 export function migrateGameId(id: string): string {
   return Object.hasOwn(LEGACY_GAME_ID_MAP, id) ? LEGACY_GAME_ID_MAP[id] : id;

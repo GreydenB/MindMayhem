@@ -21,6 +21,7 @@ export interface GameSessionOutput {
   score: number;
   /** 0..1 accuracy across trials/steps */
   accuracy: number;
+  answers?: { correct: number; attempts: number };
   /** Highest level or round reached */
   levelReached: number;
   /** Optional average reaction time in ms */

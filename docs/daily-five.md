@@ -6,7 +6,15 @@ Each edition has one game from Memory, Awareness, Multitasking, Logic and Proces
 
 The Central rotation uses `YYYY-MM-DD@central-balanced` to select the five games. Edition 12.1 keeps those titles and uses `YYYY-MM-DD@central-balanced-progressive` for the stored lineup, attempts and puzzle seeds. This gives everyone a fresh attempt under the new rules. Earlier results remain in storage and a completed set still counts toward a streak once per calendar date. Keep the same key for subsequent releases unless another reset is intended.
 
-Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier. Roll Call has a separate local-calendar schedule and adaptive review history.
+Normal training continues to use random session seeds, saved tiers and the historical game IDs. A daily run never enters training history or changes a tier.
+
+## Edition 14.1
+
+Order Up grades each submitted table or Impossible answer. Rearranging dishes, trying to submit an incomplete table or tapping the same unchanged answer twice costs no extra guesses. Each wrong guess costs 35 raw points on that table, subject to the score floor. Correct answers earn the table value plus a speed bonus of up to 90 points. The daily target is 1,300. Five correct submissions and three misses give 5/8 or 62.5% accuracy, regardless of which tables had misses. The per-table miss limit only controls when the game moves on.
+
+Anatomy Lab counts specimens actually selected. Sleight of Mind counts each cup pick and inventory answer once for accuracy, while retaining their different point values. Cargo Relay grades individual carriers. Power Grid measures uptime. Games with response deadlines still count expired prompts as misses.
+
+Guest and official results use the same calculation and include correct and total counts where applicable. The display rounds percentages to one decimal place. Scoring uses the full fraction. Existing daily editions retain their original rules and saved results.
 
 ## Edition 13.1
 
@@ -64,13 +72,7 @@ The `scale` table in [src/play/daily.ts](../src/play/daily.ts) lists each game's
 
 ## Run and verify
 
-- `npm run dev` serves the app and a local API with ephemeral PGlite storage. Restarting Vite clears the development server's profiles and official attempts. Guest training and Roll Call use browser storage. Production API handlers use the existing Neon connection and create the extra tables with `ensureSchema`.
-- `npm test` exercises the game rules at tiers 1–10, rotation and path solvers, album scheduling, 400 manifest dates, concurrent saves, interrupted attempts and result persistence in a fresh isolated PostgreSQL instance.
+- `npm run dev` serves the app and a local API with ephemeral PGlite storage. Restarting Vite clears the development server's profiles and official attempts. Guest training uses browser storage. Production API handlers use the existing Neon connection and create the extra tables with `ensureSchema`.
+- `npm test` exercises the game rules at tiers 1–10, rotation and path solvers, 400 manifest dates, concurrent saves, interrupted attempts and result persistence in a fresh isolated PostgreSQL instance.
 - `npm run check` checks front-end and API types. `npm run build` produces the production client.
 - Open `/?daily` for the challenge or `/?play=tea-cups` for a training briefing. The reset countdown uses the API clock and displays the next Chicago midnight.
-
-## Roll Call
-
-Portrait IDs and names are permanent. A first session teaches four names. Subsequent albums prioritize due, low-confidence associations. Fast successful recall doubles the review interval up to 60 days. Errors and uncertain answers bring a name back the next day. New introductions are bounded by mastery and free space. Spare slots practice known names when the review pool is small. Every fourth question, starting with the third, asks for a portrait by name. Reopening an album resumes the saved step, including unacknowledged answer feedback.
-
-Signed-in profiles use a revision-checked PostgreSQL row in `mm_albums`. Guests use the browser's profile storage and Web Locks where available. The next album opens at local midnight using the player's IANA time zone. Clearing guest site data also clears this history. No photo uploads are supported.

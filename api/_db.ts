@@ -79,7 +79,6 @@ async function createSchema() {
   await sql`ALTER TABLE mm_attempts ADD COLUMN IF NOT EXISTS elapsed_ms BIGINT, ADD COLUMN IF NOT EXISTS clock_origin BIGINT`;
   await sql`CREATE INDEX IF NOT EXISTS mm_attempt_history ON mm_attempts(username,day DESC)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_expeditions(owner TEXT PRIMARY KEY,state JSONB NOT NULL)`;
-  await sql`CREATE TABLE IF NOT EXISTS mm_albums(username TEXT PRIMARY KEY REFERENCES mm_profiles(username),state JSONB NOT NULL)`;
 }
 
 export function normalizeUsername(raw: string): string | null {

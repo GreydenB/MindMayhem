@@ -74,7 +74,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.kitchen button:nth-child(2)', 'Pick the soup from the kitchen. You can also drag meals directly to plates.'],
     ['[data-plate="0"]', 'Tap seat 1. Put pizza beside it in seat 2, leaving seat 3 for taco.', 300, 'm2'],
     ['.tools .action', 'Check both clues against the plates, then press Serve. Tap two filled plates to swap them if needed.', 900, '0', 'm0', '1', 'm1', '2'],
-    ['.arena-response span', 'Both clues fit, so the table clears. On advanced orders, choose Impossible if the clues conflict.', 1400, 'serve'],
+    ['.order-result span', 'Both clues fit, so the table clears. On advanced orders, choose Impossible if the clues conflict.', 1400, 'serve'],
   ),
   'stray-dispatch': demo(
     ['[aria-label^="Post 2 "]', 'Start at the rider. Tap the adjacent starred letter. The road costs 1 energy.'],
@@ -172,17 +172,11 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.arena-prompt', 'Two balls leave the cup. Remember the remaining two blue balls.', 4900, '0'],
   ),
   'low-tide': demo(
-    ['.chart-tag', 'Look at the patient’s name. This is Alex’s first tray, so every specimen is available.', 1100],
+    ['.chart-tag', 'Check the patient’s face and name. This is Alex’s first tray, so every specimen is available.', 1100],
     ['[aria-label="Lungs"]', 'Choose the lungs. Remember what you picked for Alex, because the tray will shuffle.', 1200],
     ['.arena-prompt', 'Wait for the tray to reopen. Keep “Alex, lungs” in mind as the pieces move.', 1500, '1'],
     ['[aria-label="Lungs"]', 'The lungs moved. They still belong to Alex’s chart. Picking them again would end the round.', 1900],
     ['[aria-label="Heart"]', 'The heart is new for Alex, so tap it. In later rounds keep a separate list for each patient.', 2200],
-  ),
-  'roll-call': demo(
-    ['.studio', 'Meet Tomas. Pick one feature you’ll recognize and say his name to yourself.'],
-    ['.arena-scene > button', 'Tap Got it to meet the next person. Keep each face paired with its name.'],
-    ['.roll-choices button:first-child', 'After studying the album you see this face again. Tap Tomas. Sometimes you’ll see a name and choose the face instead.', 500, '-1', '-1', '-1', '-1'],
-    ['.roll-choices [data-grade="yes"]', 'Green shows the correct pairing. Take another look before tapping Next.', 900, '79'],
   ),
   vanguard: demo(
     ['.grid-car:first-child .lane-car', 'Find the car at the center of the group, even if the group is off to one side. Its pointed nose faces right.'],

@@ -8,6 +8,9 @@ const repaired = trainingIds(['checkmate', 'breaker-box', 'janus', 'oddity', 'wi
 assert(!repaired.includes('checkmate'));
 assert.equal(new Set(repaired).size, 5);
 assert.deepEqual(repaired.slice(1), ['breaker-box', 'janus', 'oddity', 'windward']);
+const updated = trainingIds(['retired', 'checkmate', 'janus', 'oddity', 'windward']);
+assert(updated.every(id => GAME_MAP[id] && !GAME_MAP[id].persistent));
+assert.equal(new Set(updated).size, 5);
 
 const answer = {
   janus: s => Number(!(s.top ? s.word.length % 2 === 0 : /^[aeiou]/.test(s.word))),

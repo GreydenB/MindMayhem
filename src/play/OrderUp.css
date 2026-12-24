@@ -1,12 +1,70 @@
 .order-slip {
   line-height: 1.33;
+  max-width: 100%;
   padding: 10px 16px;
   background: #fff4dc;
   color: #4e3550;
   border-radius: 5px;
   box-shadow: 4px 5px #bd7568;
-  font-size: clamp(0.87rem, 2.35svh, 1.2rem);
+  font-size: min(4.7vw, clamp(0.87rem, 2.35svh, 1.2rem));
   text-align: left;
+}
+.order-slip div {
+  text-wrap: pretty;
+}
+.order-slip .seat-list {
+  white-space: nowrap;
+}
+.order-result {
+  width: min(100%, 440px);
+  min-height: 46px;
+  display: grid;
+  place-items: center;
+  font: 650 clamp(0.82rem, 2svh, 1rem) var(--font-sans);
+  font-variant-numeric: tabular-nums;
+}
+.order-result span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  padding: 5px 14px;
+  color: #e2ecff;
+  background: #101e3dc9;
+  border-radius: 12px;
+}
+.order-result [data-ok] {
+  width: 100%;
+  min-height: inherit;
+  color: #fff;
+  background: #902637;
+  border: 2px solid #ffb5a3;
+  box-shadow: 0 4px #481834, 0 5px 16px #140e244d;
+  animation: signal-pop 0.18s ease-out;
+}
+.order-result [data-ok='true'] {
+  background: #07614f;
+  border-color: #8affd5;
+  box-shadow: 0 4px #073d40, 0 5px 16px #140e244d;
+}
+.order-result strong {
+  font: 700 1.22em var(--display);
+}
+.order-result small {
+  font: inherit;
+  padding-left: 0.6em;
+  border-left: 1px solid #ffffff80;
+}
+.order-result svg {
+  flex: none;
+  width: 1.6em;
+  height: 1.6em;
+}
+.plates[data-ok='true'] span {
+  outline: 3px solid #8affd5;
+}
+.plates[data-ok='false'] span {
+  outline: 3px solid #ff8876;
 }
 .order-slip div:before {
   content: '◇';
@@ -134,7 +192,7 @@
   }
   .order-slip {
     display: grid;
-    grid-template-columns: 1fr 1fr;
+    grid-template-columns: repeat(2, auto);
     gap: 1px 12px;
     padding: 6px 10px;
     font-size: 0.8rem;
@@ -155,12 +213,80 @@
   .kitchen svg {
     width: 60%;
   }
+  .playing .diner .order-result {
+    position: absolute;
+    right: 68%;
+    bottom: 9%;
+    width: 32%;
+  }
+  .playing .arena.diner {
+    position: relative;
+  }
+  .playing .order-result [data-ok] {
+    flex-wrap: wrap;
+    padding: 4px 6px;
+    gap: 3px 6px;
+  }
+  .playing .order-result small {
+    flex-basis: 100%;
+    border: 0;
+    padding: 0;
+  }
+  .arena.diner .tools > button {
+    min-height: 36px;
+    padding: 5px 12px;
+  }
 }
-@media (max-width: 540px) and (max-height: 700px) {
+@media (max-width: 539px) and (max-height: 700px), (min-height: 541px) and (max-height: 700px) {
+  .arena.diner {
+    gap: 6px;
+  }
+  .diner .arena-meter {
+    padding: 5px 0;
+  }
   .order-slip {
     font-size: 0.8rem;
+    padding: 6px 10px;
   }
   .diner .arena-scene {
     gap: 9px;
+  }
+}
+@media (min-width: 540px) and (min-height: 541px) and (max-height: 700px) {
+  .order-slip:has(div:nth-child(5)) {
+    display: grid;
+    grid-template-columns: repeat(2, auto);
+    gap: 1px 12px;
+  }
+}
+@media (max-height: 700px), (max-width: 390px) {
+  .order-result {
+    min-height: 38px;
+    font-size: 0.78rem;
+  }
+  .order-result span {
+    padding-inline: 6px;
+  }
+}
+@media (max-height: 540px) and (max-width: 539px) {
+  .diner .arena-scene {
+    gap: 6px;
+  }
+  .order-slip {
+    line-height: 1.2;
+    font-size: 0.75rem;
+    max-height: 25svh;
+    overflow: auto;
+  }
+  .diner .plates button,
+  .diner .kitchen button {
+    max-width: 9svh;
+  }
+  .diner .kitchen button {
+    padding: 2px 0;
+  }
+  .arena.diner .tools > button {
+    min-height: 38px;
+    padding: 5px 12px;
   }
 }

@@ -5,7 +5,6 @@ const { GAMES } = require('../src/engine/categories.ts');
 const { masteryTier, MAX_TIER, mergeTiers } = require('../src/engine/tiers.ts');
 const { migrateTiers, migrateRecords } = require('../src/engine/migration.ts');
 const { evaluateNextTier, tierAccuracyTarget, tierScoreTarget } = require('../src/engine/scoring.ts');
-const { review, respond } = require('../src/play/roll.ts');
 
 assert.equal(MAX_TIER, 10);
 assert.equal(masteryTier(-1), 1);
@@ -20,7 +19,7 @@ assert.deepEqual(mergeTiers({ janus: 9, kiln: 5 }, { janus: 4, wildframe: 2 }), 
 const reachable = {
   'breaker-box': 1250, shapesmith: 1112, 'plot-line': 1525, 'pirates-journey': 1160,
   reasonable: 1110, parallax: 1000, 'polar-drift': 1160, 'sous-chef': 1410,
-  'marsh-hop': 1140, 'bellhop-tally': 1015, 'low-tide': 1060, 'roll-call': 1100,
+  'marsh-hop': 1140, 'bellhop-tally': 1015, 'low-tide': 1060,
   'pond-watch': 4 * 240 + 6 * 27, kiln: 1000, stormwatch: 1000, wildframe: 975,
 };
 for (const game of GAMES.filter((g) => g.implemented)) {
@@ -38,7 +37,6 @@ for (const game of GAMES.filter((g) => g.implemented)) {
     if (floor) assert.deepEqual(evaluateNextTier(tier, { score, accuracy: floor - 0.01 }, game), stay);
     assert.deepEqual(evaluateNextTier(tier, { score: score - 1, accuracy: 1 }, game), stay);
     if (reachable[game.id]) assert(score <= reachable[game.id], game.id + ' Tier ' + tier);
-    if (game.id === 'roll-call') assert.equal(review(0, 'first', tier).questions.length, 6 + tier);
   }
 }
 
@@ -127,13 +125,6 @@ for (let tier = 1; tier <= 10; tier++) {
     trail.next();
   }
 }
-let album = review(1, 'slow', 1);
-while (album.study.length) album = respond(album, -1, 0);
-const face = album.questions[0].face;
-assert.deepEqual(respond(album, face, 90000, true).history, respond(album, face, 500).history);
-const retry = review(2, 'slow', 1, { ...album, result: { accuracy: 0.5 } });
-assert.equal(retry.questions.length, album.questions.length);
-assert.equal(review(2, 'slow', 1, { ...album, result: { accuracy: 1 } }).questions.length, album.questions.length + 1);
 assert.deepEqual(range(9).map(i => tierScoreTarget({ id: 'wildframe' }, i + 1)),
   [550,590,630,670,710,740,770,800,830]);
 console.log('All game tiers, promotion thresholds, legacy replays, cap and in-session adaptation OK');

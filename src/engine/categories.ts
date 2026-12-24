@@ -7,7 +7,7 @@ export const CATEGORIES: CategoryMeta[] = [
     shortName: 'Memory',
     color: '#88daff',
     accentBg: 'transparent',
-    description: 'Working memory updating, spatial recall, sequential ordering, and face-name association.',
+    description: 'Working memory, spatial recall, visual recognition, and sequential ordering.',
   },
   {
     id: 'attention',
@@ -106,7 +106,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Read the clues from left to right. Pick a meal from the kitchen or a plate, then tap its destination.',
       'Two filled plates swap meals. Tap the same plate twice to return its meal to the kitchen.',
-      'With timers off, the mistake allowance covers all five tables. In timed play each table has its own limit.',
+      'Only Serve and Impossible count as guesses. Each table has a miss limit. With timers off, one limit covers all five tables.',
       'Some advanced orders contain contradictory clues. Choose Impossible if nothing fits.',
     ],
     controls: 'Tap or drag meals between plates. Escape cancels a selection.',
@@ -282,7 +282,7 @@ export const GAMES: GameMeta[] = [
     implemented: true,
   },
 
-  // ===================== MEMORY (7) =====================
+  // ===================== MEMORY (6) =====================
   {
     id: 'sous-chef',
     title: 'Wooden Memory',
@@ -372,29 +372,12 @@ export const GAMES: GameMeta[] = [
     tagline: 'Build a mental chart as the lab trays shuffle.',
     howToPlay: [
       'Pick a specimen you haven’t examined for the current patient. A repeat ends that round.',
-      'Watch the patient ID. In advanced rounds each patient has a separate history.',
+      'Watch the patient’s face and name. In advanced rounds each patient has a separate chart.',
       'A new round clears every history. Wait for the tray to unlock.',
     ],
     controls: 'Tap an item once per patient.',
     durationLabel: '4 rounds',
     benchmarkScore: 950,
-    implemented: true,
-  },
-  {
-    id: 'roll-call',
-    persistent: true,
-    title: 'Roll Call',
-    category: 'memory',
-    cognitiveFocus: 'Face-Name Associative Memory',
-    tagline: 'Meet new faces and keep their names fresh with one daily album.',
-    howToPlay: [
-      'Study each new face and name. Your album remembers the people you’ve met.',
-      'Choose the matching name or portrait. Score at least 80% to grow your album until you can name all 100 people in one sitting.',
-      'One session opens each local midnight. Reopen today’s album to continue where you left off.',
-    ],
-    controls: 'Tap a name or face.',
-    durationLabel: 'Daily album',
-    benchmarkScore: 900,
     implemented: true,
   },
 

@@ -8,7 +8,7 @@ import { Emblem } from './Emblem';
 import { GameTutorial } from './GameTutorial';
 import '../scenes.css';
 import '../games.css';
-import { tierAccuracyTarget, tierScoreTarget } from '../engine/scoring';
+import { formatAccuracy, tierAccuracyTarget, tierScoreTarget } from '../engine/scoring';
 import { MAX_TIER } from '../engine/tiers';
 import { mistakeAllowance } from '../play/engine';
 import { registry, trainingLength } from '../play/registry';
@@ -173,11 +173,9 @@ export const GameShell: React.FC<GameShellProps> = ({
                 <Play size={16} fill="currentColor" />{' '}
                 {!tutorialSeen
                   ? 'Start Tutorial'
-                  : game.id === 'roll-call'
-                    ? 'Open today’s album'
-                    : game.id === 'expedition'
-                      ? 'Open expedition'
-                      : 'Start Tier ' + currentTier}
+                  : game.id === 'expedition'
+                    ? 'Open expedition'
+                    : 'Start Tier ' + currentTier}
               </button>
               {tutorialSeen && (
                 <button type="button" className="btn btn-secondary replay-tutorial" onClick={openTutorial}>
@@ -190,9 +188,7 @@ export const GameShell: React.FC<GameShellProps> = ({
                 <>Take your time. Finish with at most {allowance} {allowance === 1 ? 'mistake' : 'mistakes'}
                   {currentTier < MAX_TIER ? ' to unlock Tier ' + (currentTier + 1) : ''}. Going over the limit ends the run.</>
               ) : currentTier === MAX_TIER ? (
-                game.id === 'roll-call'
-                  ? 'Maximum tier reached. Your album keeps growing until you can recall all 100 people.'
-                  : `Maximum tier reached · Tier ${MAX_TIER} of ${MAX_TIER}`
+                `Maximum tier reached · Tier ${MAX_TIER} of ${MAX_TIER}`
               ) : game.id === 'expedition' ? (
                 'Reach Aster Vale and finish all seven days to unlock the next tier. A missed destination keeps your current tier.'
               ) : (
@@ -256,8 +252,11 @@ export const GameShell: React.FC<GameShellProps> = ({
                 </div>
               </div>
               <div className="stat-box">
-                <div className="stat-box-label">Accuracy</div>
-                <div className="stat-box-val">{Math.round(lastOutput.accuracy * 100)}%</div>
+                <div className="stat-box-label">{game.id === 'steam-and-pour' ? 'Uptime' : 'Accuracy'}</div>
+                <div className="stat-box-val">{formatAccuracy(lastOutput.accuracy)}</div>
+                {lastOutput.answers && lastOutput.answers.attempts > 0 && (
+                  <small>{lastOutput.answers.correct} of {lastOutput.answers.attempts} correct</small>
+                )}
               </div>
             </div>
 

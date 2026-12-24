@@ -44,7 +44,7 @@ export function Oddity(props: GameProps) {
   const cols = Math.ceil(Math.sqrt(s.items.length));
   return (
     <Arena run={run} theme="oddity" status={run.correct + ' found'} prompt="Find the symbol without a twin.">
-      <div className="odd-tray plinth" style={{ gridTemplateColumns: 'repeat(' + cols + ',1fr)' }}>
+      <div className="odd-tray plinth" style={{ gridTemplateColumns: 'repeat(' + cols + ',minmax(0,1fr))' }}>
         {s.items.map((g, i) => (
           <button
             aria-label={'Symbol ' + (i + 1)}

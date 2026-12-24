@@ -205,6 +205,10 @@ module.exports = async (sql, setClock) => {
   assert.equal((await read()).totalPlays, 1);
   const ranking = async () =>
     (await (await leaders.GET()).json()).entries.find((e) => e.username === 'testfcr');
+  await sql`INSERT INTO mm_records(id,username,game_id,category,ts,raw_score,accuracy,level_reached,tier_played,summary)
+    VALUES('retired','testfcr','retired','memory',${Date.now()},1000,1,1,1,'old game')`;
+  assert.equal((await ranking()).totalPlays, 1);
+  assert.equal((await read()).totalPlays, 1);
   assert.equal((await ranking()).overallFcr, settled.overallFcr);
   const carry = record('legacy-local', 'brain-shift', 386);
   assert((await post({ action: 'import', records: [carry] })).ok);
@@ -214,6 +218,7 @@ module.exports = async (sql, setClock) => {
  SELECT 'history'||n,'testfcr','brain-shift','attention',${Date.now()}::bigint-n*1000,800,1,.7,3,1,'legacy' FROM generate_series(1,405) n`;
   const history = await read();
   assert.equal(history.records.length, 407);
+  assert.equal((await ranking()).totalPlays, 406, 'active games and aliases, excluding personal records');
   assert(
     history.records.some((r) => r.id === 'history1' && r.gameId === 'janus' && r.category === 'flexibility'),
   );
@@ -233,19 +238,7 @@ module.exports = async (sql, setClock) => {
   assert.equal(received.record.rawScore, expeditionScore(j, 1).score);
   assert.equal(received.record.completed, false);
   assert((await (await post({ record: claim })).json()).duplicate);
-  const { review, respond } = require('../src/play/roll.ts');
-  let album = review(utcDay(), 'testfcr', 1);
-  while (!album.result)
-    album = respond(
-      album,
-      album.study.length || album.answer !== null ? -1 : album.questions[album.index].face,
-      1000,
-    );
-  await sql`INSERT INTO mm_albums(username,state) VALUES('testfcr',${JSON.stringify(album)}::jsonb)`;
-  const roll = { gameId: 'roll-call', proof: { rev: album.rev, day: album.day } };
-  assert.equal((await (await post({ record: roll })).json()).record.rawScore, album.result.score);
-  assert((await (await post({ record: roll })).json()).duplicate);
-  assert.equal((await read()).records.length, 409);
+  assert.equal((await read()).records.length, 408);
 
   const player = 'testparallax';
   await read(player);

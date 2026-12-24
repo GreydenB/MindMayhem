@@ -85,6 +85,32 @@
   flex-direction: column;
   gap: clamp(10px, 2.5svh, 30px);
 }
+/* Let board games size their tiles from the room left after the header and HUD. */
+.theater-page.playing:is(.game-oddity, .game-low-tide) {
+  height: 100svh;
+  display: flex;
+  flex-direction: column;
+}
+.playing:is(.game-oddity, .game-low-tide) .play-header {
+  width: 100%;
+  margin-block: 0;
+}
+.playing:is(.game-oddity, .game-low-tide) .shell-wrap {
+  display: flex;
+  width: 100%;
+  flex: 1;
+  min-height: 0;
+}
+.playing .arena:is(.oddity, .lab) {
+  min-height: 0;
+  margin-block: 0;
+}
+.playing :is(.oddity, .lab) .arena-scene {
+  min-width: 0;
+  min-height: 0;
+  align-self: stretch;
+  container-type: size;
+}
 .arena button {
   touch-action: manipulation;
   transition:

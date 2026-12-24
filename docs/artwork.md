@@ -10,16 +10,6 @@ Power Grid takes its concurrent monitoring and shifting priorities from the conc
 
 The approved titles remain in the interface. Public catalogs show existing uses including [Power Grid](https://www.riograndegames.com/games/power-grid-recharged/), [Flight Control](https://news.ea.com/press-releases/press-releases-details/2011/EA-to-Acquire-Firemint/default.aspx), [Wired](https://store.steampowered.com/app/885470/Wired/), [Order Up](https://store.steampowered.com/app/4584630/Order_Up/) and [Time Rift](https://store.steampowered.com/app/1257660/Time_Rift/). This preliminary screen is incomplete. No trademark clearance is claimed. See [USPTO guidance on clearance searching](https://www.uspto.gov/trademarks/search/federal-trademark-searching) before commercial release.
 
-## Roll Call, 2026-12-17
-
-All 100 fictional adults are original AI-generated images. No real identities are intended. The four studio sheets in public/portraits were generated with OpenAI imagegen, then encoded as WebP. Stable numeric IDs use sheet index × 25 + row × 5 + column, starting at zero. The project uses no downloaded Place.photo images.
-
-Generation prompt for each sheet
-
-Use case: photorealistic editorial headshot photography. Single production sprite atlas for Roll Call, a memory game. Output a perfectly SQUARE borderless 5 by 5 contact sheet grid. EXACTLY FIVE COLUMNS across, EXACTLY FIVE ROWS down, 25 different fictional adult humans total. Every tile exactly square, equal size, image edges meet, zero gutters zero margins no borders. One head-and-shoulders professional studio photo in each cell, centered at its exact midpoint with a bit of headroom, chin, neck and dressed shoulders fully visible, front facing and eye contact, eyes level at 45% height; plain solid soft cool light gray studio backdrop and a broad warm softbox, sharp natural detailed skin texture in every photo. Each of the 25 unique adults has a very distinct face shape, eyes, hair color, hairstyle, features, expression, and different colored contemporary clothing. Mix genders and varied Black, White, Middle Eastern, Indigenous, Latino, South Asian, East Asian and Pacific Islander backgrounds and varied complexions. Varied ordinary people, subtle smiles, no celebrities, only adults, no text, absolutely no writing, no watermarks or logos, no props or captions, no numbering.
-
-The four variants requested adult cohorts of 25–35, 38–49, 50–65 and 66–85 years respectively. Each used distinct styling and a mix of ages within the cohort.
-
 ## Archived artwork
 
 The navigation mark lives in `public/icon.svg`. The featured scene, library icons and game introductions use original SVG drawings in `src/components/`. The painted covers below are archived artwork.
@@ -132,7 +122,7 @@ Files in `public/art/covers/` in reading order
 
 Files in `public/art/covers/` in reading order
 
-`pack-and-fold.webp`, `train-of-thought.webp`, `split-even.webp`, `wake-memory.webp`, `roll-call.webp`, `pond-watch.webp`
+`pack-and-fold.webp`, `train-of-thought.webp`, `split-even.webp`, `wake-memory.webp`, (unused), `pond-watch.webp`
 
 > Use case: illustration-story. One rectangular landscape game cover atlas, exactly TWO columns by THREE rows, six separate beautiful panoramic illustrations each 2:1. Overall canvas 4:3 landscape. Perfectly equal-sized rectangles, edges touching with NO margins or gutters. Straight grid seams at x=50% and y=33%,66%. Absolutely NO typography, letters, numbers, titles, logos, frames, borders or UI. Premium indie puzzle game key art. Very art-directed vintage travel poster meets modern stylized 2D animation background painting, rich and vibrant saturated colors, bold graphic shapes, atmospheric depth, subtle tactile grain, expressive gouache brushwork, warm rim light. Each image has a LARGE centered subject filling the middle of the image, instantly readable at thumbnail size. The six distinct pictures in reading order are: Row 1 left: Open orange suitcase full of vacation clothes and vintage camera, sunglasses, breezy seaside resort with palms. Row 1 right: Dynamic red steam train at speed bursting through pine mountain landscape with huge creamy billowing steam in blue sky. Row 2 left: Two happy round songbirds blue and yellow sharing sunflower seeds on a tree stump, golden autumn foliage. Row 2 right: Happy river otter face with whiskers swimming in bright blue river ripples between forest banks. Row 3 left: Close-up group portrait of three diverse adult friends smiling together, painter woman with dark curls and red headband, blond bearded man and brown woman in glasses, lavender background. Row 3 right: Two bright orange white koi carp swimming in deep jade pond under water lilies from above
 

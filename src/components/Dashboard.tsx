@@ -38,7 +38,6 @@ const firstGames = [
   'sous-chef',
   'split-even',
   'wake-memory',
-  'roll-call',
 ];
 const library = [
   ...firstGames.map((id) => GAME_MAP[id]),

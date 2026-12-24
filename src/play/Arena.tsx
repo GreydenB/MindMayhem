@@ -111,6 +111,7 @@ export function Arena<S>({
   status,
   theme = '',
   accent = '#ffdb96',
+  showResponse = true,
 }: {
   run: Run<S>;
   children: ReactNode;
@@ -118,6 +119,7 @@ export function Arena<S>({
   status?: ReactNode;
   theme?: string;
   accent?: string;
+  showResponse?: boolean;
 }) {
   return (
     <div className={'arena ' + theme} style={{ '--hue': accent } as CSSProperties}>
@@ -148,14 +150,16 @@ export function Arena<S>({
         {prompt}
       </div>
       <section className="arena-scene">{children}</section>
-      <div className="arena-response" aria-live="polite">
-        {run.now - run.flashAt < 680 && (
-          <span key={run.flashAt} data-ok={run.good}>
-            {run.good ? '✓ ' : '× '}
-            {run.feedback}
-          </span>
-        )}
-      </div>
+      {showResponse && (
+        <div className="arena-response" aria-live="polite">
+          {run.now - run.flashAt < 680 && (
+            <span key={run.flashAt} data-ok={run.good}>
+              {run.good ? '✓ ' : '× '}
+              {run.feedback}
+            </span>
+          )}
+        </div>
+      )}
     </div>
   );
 }

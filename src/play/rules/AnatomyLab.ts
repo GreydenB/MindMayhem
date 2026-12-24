@@ -1,4 +1,4 @@
-import { type Rules, range, choice } from '../engine.js';
+import { ATTEMPT_ACCURACY_VERSION, type Rules, range, choice } from '../engine.js';
 type Lab = {
   pool: number[];
   tray: number[];
@@ -61,7 +61,10 @@ export const rules: Rules<Lab> = {
     const s = r.state;
     if (s.phase === 'end') {
       if (r.round === 3)
-        r.finish(r.correct + ' examinations across four rounds.', { accuracy: r.correct / s.possible });
+        r.finish(
+          r.correct + ' examinations across four rounds.',
+          r.rulesVersion < ATTEMPT_ACCURACY_VERSION ? { accuracy: r.correct / s.possible } : {},
+        );
       else r.next();
     } else {
       s.phase = 'open';

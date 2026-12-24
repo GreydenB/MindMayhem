@@ -85,7 +85,6 @@ export const rules: Rules<ReturnType<typeof generateSearchBoard> & { wrongIdx: n
   },
   end(r) {
     r.finish(r.correct + ' unique symbols spotted on boards of up to ' + r.state.items.length + '.', {
-      accuracy: r.attempts ? r.correct / r.attempts : 0,
       avgResponseMs: r.correct ? r.response / r.correct : undefined,
       metrics: [
         { label: 'Unique found', value: String(r.correct) },

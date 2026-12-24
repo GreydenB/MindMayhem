@@ -150,6 +150,12 @@ module.exports = function (ids, solveTeaGardens, solveWaterworks) {
     if (run.rules.duration) assert.equal(run.now, 45000, id);
     else assert.equal(levels.length, run.rules.dailyRounds, id);
     if (run.rules.rounds || !run.rules.duration) assert.equal(run.result.accuracy, 1, id);
+    const { answers, accuracy, mistakes } = run.result;
+    if (id === 'steam-and-pour') assert.equal(answers, undefined);
+    else {
+      assert.equal(accuracy, answers.correct / Math.max(1, answers.attempts), id);
+      assert.equal(mistakes, answers.attempts - answers.correct, id);
+    }
   }
   const frozen = daily('marsh-hop', 2, [], 11);
   const legacy = play('marsh-hop', frozen);

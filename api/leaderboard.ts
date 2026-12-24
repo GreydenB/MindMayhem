@@ -1,5 +1,6 @@
 import { ensureSchema, getSql } from './_db.js';
 import { storedRecords } from './_record.js';
+import { recordGameIds } from '../src/engine/migration.js';
 import { computeFcrProfile } from '../src/engine/scoring.js';
 
 export async function GET() {
@@ -11,7 +12,8 @@ export async function GET() {
     const rows = await sql`SELECT * FROM (
     SELECT r.*,p.display_name,ROW_NUMBER() OVER(PARTITION BY r.username,r.game_id ORDER BY ts DESC,id DESC) AS n,
       COUNT(*) OVER(PARTITION BY r.username) AS plays
-    FROM mm_records r JOIN mm_profiles p ON r.username=p.username WHERE NOT personal
+    FROM mm_records r JOIN mm_profiles p ON r.username=p.username
+    WHERE NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
   ) AS recent WHERE n<=9`;
     const groups = new Map<string, typeof rows>();
     for (const row of rows) {

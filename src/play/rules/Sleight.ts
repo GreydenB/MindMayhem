@@ -1,4 +1,4 @@
-import { type Rules, range, choice } from '../engine.js';
+import { ATTEMPT_ACCURACY_VERSION, type Rules, range, choice } from '../engine.js';
 export const transferMs = { add: 1700, remove: 1650 };
 type Act = {
   phase: 'add' | 'swap' | 'pick' | 'reveal' | 'ask' | 'remove';
@@ -71,10 +71,11 @@ export const rules: Rules<Act> = {
     }
     if (s.phase === 'remove') {
       if (s.checks === 5) {
-        const accuracy = (s.hits + 0.2 * s.cupHits) / (5 + 0.2 * Math.max(1, s.cupPicks));
         r.finish(s.hits + ' of 5 inventory checks correct.', {
-          accuracy,
-          mistakes: (5 - s.hits) + (s.cupPicks - s.cupHits),
+          ...(r.rulesVersion < ATTEMPT_ACCURACY_VERSION && {
+            accuracy: (s.hits + 0.2 * s.cupHits) / (5 + 0.2 * Math.max(1, s.cupPicks)),
+            mistakes: (5 - s.hits) + (s.cupPicks - s.cupHits),
+          }),
           metrics: [
             { label: 'Checks', value: s.hits + ' / 5' },
             { label: 'Cups found', value: s.cupHits + ' / ' + s.cupPicks },
@@ -110,7 +111,9 @@ export const rules: Rules<Act> = {
         r.points -= pay;
         s.debt += 12 - pay;
       }
-      r.flash(s.found, s.found ? 'Found it · +18' : 'Wrong cup · −12');
+      const message = s.found ? 'Found it · +18' : 'Wrong cup · −12';
+      if (r.rulesVersion < ATTEMPT_ACCURACY_VERSION) r.flash(s.found, message);
+      else r.judge(s.found, 0, message);
       s.phase = 'reveal';
       r.wait(970);
     } else if (s.phase === 'ask' && choice(input, 2) >= 0) {

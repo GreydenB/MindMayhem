@@ -182,7 +182,7 @@ export const FeatureModel = memo(function FeatureModel({ game, tier }: { game: s
   const kiln = game === 'kiln';
   const wood =
     kiln ||
-    ['polar-drift', 'sous-chef', 'stray-dispatch', 'steam-and-pour', 'plot-line', 'roll-call'].includes(game);
+    ['polar-drift', 'sous-chef', 'stray-dispatch', 'steam-and-pour', 'plot-line'].includes(game);
   const night = tone === 6 || game === 'pack-and-fold';
   const sea = ['windward', 'stormwatch', 'vanguard', 'pirates-journey', 'breaker-box'].includes(game);
   const light = 'url(#' + id + 'light)';

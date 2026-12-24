@@ -431,6 +431,18 @@ function solveTeaGardens(r) {
 }
 {
   const { rules, ...helpers } = require('../src/play/rules/OrderUp.ts');
+  assert.deepEqual(helpers.clueLines([
+    { a: 4, b: 2, k: 0 }, { a: 1, b: 3, k: 1 }, { a: 4, b: 0, k: 0 },
+    { a: 2, b: 1, k: 0 }, { a: 4, b: 1, k: 0 }, { a: 4, b: 0, k: 3 },
+  ]), ['Burger skips seats 1, 2, 3', 'Taco just left of Cake', 'Soup skips seat 2', 'Burger next to Pizza']);
+  const retries = new Run(rules, 'retries', 4);
+  assert(!retries.state.conflict);
+  retries.action(20, 'serve');
+  assert.equal(retries.attempts, 0, 'incomplete table');
+  retries.action(100, 'none');
+  retries.action(200, 'none');
+  assert.equal(retries.attempts, 1, 'repeated Impossible');
+  assert.equal(retries.state.errors, 1);
   const table = new Run(rules, 'move-meals', 1);
   const [a, b, c] = table.state.tray;
   const moves = [];
@@ -856,45 +868,6 @@ require('./pace.cjs');
   }
   console.log('Kingdom OK');
 }
-const { names, localDay, review, respond } = require('../src/play/roll.ts');
-assert.equal(names.length, 100);
-assert.equal(new Set(names).size, 100);
-assert.equal(
-  localDay(new Date('2026-12-17T01:00Z'), 'America/Chicago') + 1,
-  localDay(new Date('2026-12-17T01:00Z'), 'UTC'),
-);
-let album;
-for (let day = 0; day < 100; day++) {
-  const previous = album?.questions.length ?? 0;
-  album = review(day, 'a', Math.min(10, day + 1), album);
-  assert(album.questions.length >= previous);
-  if (album.questions.length < 100) assert(album.questions.some((q) => q.reverse));
-  else {
-    assert.equal(new Set(album.questions.map((q) => q.face)).size, 100);
-    assert(album.questions.every((q) => !q.reverse));
-  }
-  while (!album.result) {
-    const i = album.index,
-      q = album.questions[i],
-      answer =
-        album.study.length || album.answer !== null
-          ? -1
-          : i === 0
-            ? q.options.find((o) => o !== q.face)
-            : q.face;
-    album = respond(album, answer, 1500);
-  }
-  assert.equal(album.result.mistakes, 1);
-  assert.equal(album, review(day, 'a', 1, album));
-  assert.equal(album, respond(album, -1, 1));
-}
-assert.equal(Object.keys(album.history).length, 100);
-assert.equal(album.questions.length, 100);
-album = review(101, 'a', 10, album);
-while (!album.result)
-  album = respond(album, album.answer === null ? album.questions[album.index].face : -1, 1000);
-assert.match(album.result.summary, /all 100/);
-console.log('100 albums OK');
 require('./tiers.cjs');
 const { manifest, normalize, scale, editionKey } = require('../src/play/daily.ts'),
   { registry } = require('../src/play/registry.ts');
@@ -920,13 +893,6 @@ const { manifest, normalize, scale, editionKey } = require('../src/play/daily.ts
       assert.equal(dawn(end, 2), end);
       assert.equal(expeditionScore(end, 1).metrics[0].value, '10/10');
       assert(complete(['rest', 'rest', 'rest'].reduce(move, morning)));
-      continue;
-    }
-    if (id === 'roll-call') {
-      const example = review(0, seed, 1);
-      assert.equal(names[example.study[0]], 'Tomas');
-      const recalled = events.reduce((a, [, input]) => respond(a, Number(input), 0), example);
-      assert.equal(recalled.correct, 1);
       continue;
     }
     // Check the scripted moves against the live rules, including delayed
@@ -996,7 +962,6 @@ assert.deepEqual(
   ids,
   new Set(Object.keys(registry).filter((id) => !categoriesOf(GAME_MAP[id]).includes('strategy'))),
 );
-assert(!ids.has('roll-call'));
 require('./daily-progression.cjs')(ids, solveTeaGardens, solveWaterworks);
 require('./daily-pacing.cjs');
 require('./game-hud.cjs');
@@ -1007,8 +972,7 @@ async function dailyTest() {
   try {
     const db = require('../api/_db.ts');
     db.setDevelopmentSql(sql);
-    const api = require('../api/daily.ts'),
-      roll = require('../api/roll.ts');
+    const api = require('../api/daily.ts');
     await db.ensureSchema();
     const { getManifest, dailyWindow } = require('../api/_challenge.ts');
     for (const [date, begin, end] of [
@@ -1225,22 +1189,6 @@ async function dailyTest() {
     assert(next.slots.every((s) => !s.started && !s.outcome));
     assert.equal(next.leaders.length, 0);
     assert(!withGuestProgress(await load('')).slots.some(s => s.started));
-    const open = async (params) =>
-      (await (await post({ zone: 'America/Chicago', tier: 1, ...params }, roll)).json()).album;
-    let album = await open({});
-    assert.equal(album.study.length, 4);
-    const rev = album.rev;
-    album = await open({ action: -1, rev });
-    assert.equal(album.study.length, 3);
-    assert.deepEqual(await open({ action: -1, rev }), album);
-    while (!album.result)
-      album = await open({
-        action: album.study.length || album.answer !== null ? -1 : album.questions[album.index].face,
-        rev: album.rev,
-        ms: 500,
-      });
-    assert.deepEqual(await open({}), album);
-    assert.equal(album.result.accuracy, 1);
 
     // Use a real dated Rune Forge slot, including an official save on a reveal.
     const forgeDay = range(120)
@@ -1425,12 +1373,13 @@ async function dailyTest() {
       assert.equal(completed.result.accuracy, 1);
       assert.deepEqual(await send('start'), completed);
     }
+    await require('./accuracy.cjs')(post, load, day => { clock = day; });
     const strategy = require('./strategy.cjs');
     await strategy.testCampaign(post, (day) => { clock = day; });
     await strategy.testDaily(post, sql, (day) => { clock = day; });
     await require('./record.cjs')(sql, day => { clock = day; });
     console.log(
-      'Daily edition fallback, pause/resume, active timeout, duplicate claims, standings, rollover and album OK',
+      'Daily edition fallback, pause/resume, active timeout, duplicate claims, standings and rollover OK',
     );
   } finally {
     Date.now = realNow;

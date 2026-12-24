@@ -4,7 +4,15 @@
   display: grid;
   gap: clamp(4px, 1.3vw, 9px);
 }
+.playing .odd-tray {
+  width: min(100%, 100cqh - 10px, 500px);
+  gap: clamp(3px, 1.8cqmin, 9px);
+  padding: clamp(5px, 3cqmin, 14px);
+}
 .odd-tray button {
+  min-width: 0;
+  min-height: 0;
+  width: 100%;
   aspect-ratio: 1;
   display: grid;
   place-items: center;
@@ -21,15 +29,11 @@
   border-color: #ff856b;
 }
 .odd-tray svg {
+  position: absolute;
+  inset: 0;
+  margin: auto;
   width: 72%;
   height: auto;
   max-width: 60px;
   filter: drop-shadow(0 3px #162345);
-}
-@media (max-height: 540px) {
-  .odd-tray {
-    width: 73svh;
-    gap: 5px;
-    padding: 8px;
-  }
 }

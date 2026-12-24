@@ -114,7 +114,16 @@ export function normalize(slot: Slot, result: GameSessionOutput) {
   const factor = Math.min(1, Math.max(0, result.accuracy));
   return Math.round(Math.min(1, Math.max(0, result.score / slot.target)) * (70 + 30 * factor));
 }
-export type Outcome = { raw: number; points: number; accuracy: number; summary: string };
+export type Outcome = Pick<GameSessionOutput, 'accuracy' | 'answers' | 'summary'> & { raw: number; points: number };
+export function dailyOutcome(slot: Slot, result: GameSessionOutput): Outcome {
+  return {
+    raw: result.score,
+    points: normalize(slot, result),
+    accuracy: result.accuracy,
+    answers: result.answers,
+    summary: result.summary,
+  };
+}
 export type Entry = Omit<Slot, 'seed'> & {
   version: string;
   guestSeed?: string;

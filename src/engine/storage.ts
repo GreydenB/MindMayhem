@@ -118,7 +118,9 @@ export function loadProgress(usernameOverride?: string | null): UserProgress {
     const parsed = JSON.parse(raw) as Partial<UserProgress>;
     return {
       username,
-      tutorials: Array.isArray(parsed.tutorials) ? parsed.tutorials.map(migrateGameId) : [],
+      tutorials: Array.isArray(parsed.tutorials)
+        ? parsed.tutorials.map(migrateGameId).filter((id) => Object.hasOwn(GAME_MAP, id))
+        : [],
       preferences: preferences(parsed.preferences),
       training: parsed.training && { ...parsed.training, ids: trainingIds(parsed.training.ids) },
       untimed: parsed.untimed === true,

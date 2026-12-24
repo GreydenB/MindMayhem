@@ -2,7 +2,8 @@ import type { GameSessionOutput } from '../types/game';
 import { masteryTier, MAX_TIER } from '../engine/tiers.js';
 export const DAILY_PROGRESSION_VERSION = 12;
 const DAILY_PACING_VERSION = 13;
-export const CURRENT_RULES_VERSION = DAILY_PACING_VERSION;
+export const ATTEMPT_ACCURACY_VERSION = 14;
+export const CURRENT_RULES_VERSION = ATTEMPT_ACCURACY_VERSION;
 
 // Round indices are zero-based. Timed games can keep playing at mastery.
 export function dailyTier(index: number, rounds: number) {
@@ -199,6 +200,8 @@ export class Run<S> {
     this.result = {
       score: Math.round(this.points),
       accuracy: this.correct / Math.max(1, this.attempts),
+      // Games with a different unit (e.g. building uptime) supply their own breakdown.
+      answers: extra.accuracy === undefined ? { correct: this.correct, attempts: this.attempts } : undefined,
       levelReached: this.tier + this.round,
       mistakes: this.attempts - this.correct,
       avgResponseMs: this.attempts ? Math.round(this.response / this.attempts) : undefined,

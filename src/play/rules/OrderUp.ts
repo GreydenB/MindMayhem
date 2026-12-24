@@ -1,4 +1,4 @@
-import { type Rules, range, choice } from '../engine.js';
+import { ATTEMPT_ACCURACY_VERSION, type Rules, range, choice } from '../engine.js';
 export const meals = ['Pizza', 'Taco', 'Soup', 'Cake', 'Burger', 'Sushi'];
 export function orders(ids: number[]): number[][] {
   return ids.length
@@ -11,11 +11,26 @@ export function fits(o: number[], { a, b, k }: Clue) {
     y = o.indexOf(b);
   return k === 0 ? x !== b : k === 1 ? x + 1 === y : k === 2 ? x < y : Math.abs(x - y) === 1;
 }
-export function clue({ a, b, k }: Clue) {
-  return (
-    meals[a] +
-    [' skips seat ' + (b + 1), ' just left of ' + meals[b], ' left of ' + meals[b], ' next to ' + meals[b]][k]
-  );
+export function clueLines(clues: Clue[]) {
+  const skips = new Map<number, number[]>();
+  for (const { a, b, k } of clues) {
+    if (k !== 0) continue;
+    if (!skips.has(a)) skips.set(a, []);
+    skips.get(a)!.push(b + 1);
+  }
+  const lines: string[] = [];
+  for (const { a, b, k } of clues) {
+    if (k === 0) {
+      const seats = skips.get(a);
+      if (!seats) continue;
+      skips.delete(a);
+      const skip = seats.length === 1 ? ' skips seat ' : ' skips seats ';
+      lines.push(meals[a] + skip + seats.sort((x, y) => x - y).join(', '));
+    } else {
+      lines.push(meals[a] + ['', ' just left of ', ' left of ', ' next to '][k] + meals[b]);
+    }
+  }
+  return lines;
 }
 type Table = {
   clues: Clue[];
@@ -25,9 +40,16 @@ type Table = {
   conflict: boolean;
   advanced: boolean;
   served: boolean;
+  rejected?: string;
+  triedImpossible?: boolean;
+  lastMiss?: 'serve' | 'none';
   errors: number;
   maxMisses: number;
 };
+
+export function canServe(s: Table) {
+  return !s.served && !s.plates.includes(-1) && s.plates.join() !== s.rejected;
+}
 
 function place(s: Table, meal: number, target: number | 'kitchen') {
   const source = s.plates.indexOf(meal);
@@ -38,6 +60,7 @@ function place(s: Table, meal: number, target: number | 'kitchen') {
     s.plates[target] = meal;
   }
   s.selected = -1;
+  s.lastMiss = undefined;
 }
 
 export const rules: Rules<Table> = {
@@ -125,27 +148,34 @@ export const rules: Rules<Table> = {
       return;
     }
     if (input !== 'serve' && !(input === 'none' && s.advanced)) return;
+    const current = r.rulesVersion >= ATTEMPT_ACCURACY_VERSION;
+    // A second tap on an unchanged answer cannot spend another attempt.
+    if (current && (input === 'serve' ? !canServe(s) : s.triedImpossible)) return;
     s.selected = -1;
     const ok =
       input === 'none' ? s.conflict : !s.plates.includes(-1) && s.clues.every((c) => fits(s.plates, c));
     if (!ok) {
+      s.lastMiss = input;
+      if (input === 'serve') s.rejected = s.plates.join();
+      else s.triedImpossible = true;
       s.errors++;
-      r.judge(false, 0, s.errors >= s.maxMisses ? 'No attempts left · next table' : 'Check the clues');
+      const hint = input === 'none' ? 'A solution exists' : 'Check the clues';
+      r.judge(false, 0, s.errors >= s.maxMisses ? 'No tries left' : hint);
       if (s.errors >= s.maxMisses) {
         s.served = true;
-        r.wait(950);
+        r.wait(current ? 1500 : 950);
       }
       return;
     }
     const targetMs = 15000 + s.tray.length * 4500;
     const timeBonus = r.untimed ? 0 : Math.min(90, Math.max(0, Math.round((targetMs - r.elapsed) / 260)));
     const pts = Math.max(60, (r.untimed ? 220 : 175) + r.round * 20 + timeBonus - s.errors * 35);
-    r.judge(true, pts, timeBonus > 0 ? 'Table cleared (+' + timeBonus + ' speed)' : 'Table cleared');
+    r.judge(true, pts, '+' + pts + ' points' + (timeBonus ? ' (' + timeBonus + ' speed)' : ''));
     s.served = true;
-    r.wait(900);
+    r.wait(current ? 1500 : 900);
   },
   alarm(r) {
-    if (r.round === 4) r.finish('All five tables resolved.');
+    if (r.round === 4) r.finish(r.correct + ' of 5 tables cleared in ' + r.attempts + ' guesses.');
     else r.next();
   },
 };

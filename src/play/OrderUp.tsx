@@ -1,8 +1,9 @@
 import { Diner } from './art/Diner';
-import { useRef, useState, type MouseEvent, type PointerEvent } from 'react';
+import { CircleCheck, CircleX } from 'lucide-react';
+import { useMemo, useRef, useState, type MouseEvent, type PointerEvent } from 'react';
 import type { GameProps } from '../types/game';
 import { Arena, usePlay } from './Arena';
-import { rules, meals, clue } from './rules/OrderUp';
+import { rules, meals, clueLines, canServe } from './rules/OrderUp';
 import './OrderUp.css';
 const dishes = [
   <>
@@ -113,10 +114,13 @@ export function OrderUp(props: GameProps) {
   const { drag, controls } = useMealDrag(send);
   const source = s.selected < 0 ? -1 : s.plates.indexOf(s.selected);
   const selectedMeal = meals[s.selected]?.toLowerCase();
+  const lines = useMemo(() => clueLines(s.clues), [s.clues]);
+  const feedback = s.served || !!s.lastMiss;
   return (
     <Arena
       run={run}
       theme="diner"
+      showResponse={false}
       status={'Table ' + (run.round + 1) + (run.untimed ? '/5' : '/5 · Misses ' + s.errors + '/' + s.maxMisses)}
       prompt={
         source >= 0
@@ -127,11 +131,11 @@ export function OrderUp(props: GameProps) {
       }
     >
       <div className="order-slip">
-        {s.clues.map((c, i) => (
-          <div key={i}>{clue(c)}</div>
+        {lines.map((line) => (
+          <div key={line} className={line.includes(',') ? 'seat-list' : undefined}>{line}</div>
         ))}
       </div>
-      <div className="plates">
+      <div className="plates" data-ok={feedback ? run.good : undefined}>
         {s.plates.map((m, i) => (
           <button
             key={i}
@@ -168,12 +172,23 @@ export function OrderUp(props: GameProps) {
           <Meal id={drag.meal} />
         </div>
       )}
+      <div className="order-result" role="status" aria-atomic="true">
+        {feedback ? (
+          <span key={run.attempts} data-ok={run.good}>
+            {run.good ? <CircleCheck aria-hidden /> : <CircleX aria-hidden />}
+            <strong>{run.good ? 'Correct!' : 'Incorrect'}</strong>
+            <small>{run.feedback}</small>
+          </span>
+        ) : (
+          <span>{run.correct} correct · {run.attempts - run.correct} missed</span>
+        )}
+      </div>
       <div className="tools">
-        <button className="action" disabled={s.plates.includes(-1)} onClick={() => send('serve')}>
+        <button className="action" disabled={!canServe(s)} onClick={() => send('serve')}>
           Serve
         </button>
         {s.advanced && (
-          <button disabled={s.served} onClick={() => send('none')}>
+          <button disabled={s.served || s.triedImpossible} onClick={() => send('none')}>
             Impossible
           </button>
         )}

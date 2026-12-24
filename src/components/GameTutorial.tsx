@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ComponentType } from 'react';
 import { ArrowLeft, ArrowRight, Pause, Play, RotateCcw } from 'lucide-react';
 import { CATEGORY_MAP } from '../engine/categories';
+import { formatAccuracy } from '../engine/scoring';
 import { markTutorialSeen } from '../engine/storage';
 import { DAILY_PROGRESSION_VERSION } from '../play/engine';
 import { GAME_TUTORIALS, type DemoFrame } from '../play/tutorials';
@@ -92,7 +93,7 @@ export function GameTutorial({
   const ratedLabel = daily && !username ? daily.started ? 'Resume guest attempt' : 'Start guest attempt'
     : daily?.started ? 'Resume official attempt'
     : daily ? 'Start official attempt'
-    : game.id === 'roll-call' ? 'Open today’s album' : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for FCR`;
+    : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for FCR`;
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [phase]);
   // Opening the guide counts even if the player goes straight back to the rules.
@@ -199,7 +200,9 @@ export function GameTutorial({
                   <div role="status">
                     <h2>Practice complete</h2>
                     <p>{result.summary}</p>
-                    <p className="practice-score">{Math.round(result.accuracy * 100)}% accuracy · {Math.round(result.score)} points</p>
+                    <p className="practice-score">
+                      {formatAccuracy(result.accuracy)} {game.id === 'steam-and-pour' ? 'uptime' : 'accuracy'} · {Math.round(result.score)} points
+                    </p>
                   </div>
                 ) : (
                   <>
@@ -212,7 +215,7 @@ export function GameTutorial({
                   Practice never changes your FCR or training progress.
                   {daily?.started ? ' Your daily game is paused.'
                     : daily ? ' Your daily attempt stays available.'
-                    : game.id === 'roll-call' ? ' Today’s album stays untouched.' : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}
+                    : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}
                 </p>
                 <div className="briefing-actions">
                   <button className={`btn ${phase === 'complete' ? 'btn-secondary' : 'btn-primary'}`} onClick={() => setPhase('practice')}>

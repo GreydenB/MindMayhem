@@ -15,7 +15,7 @@ export default defineConfig({
         const { sql } = await (state.localForethought ??= database());
         server.middlewares.use(async (req, res, next) => {
           const url = new URL(req.url ?? '/', 'http://localhost');
-          if (!['/api/profile', '/api/leaderboard', '/api/daily', '/api/roll', '/api/expedition'].includes(url.pathname))
+          if (!['/api/profile', '/api/leaderboard', '/api/daily', '/api/expedition'].includes(url.pathname))
             return next();
           try {
             const db = await server.ssrLoadModule('/api/_db.ts');

@@ -37,7 +37,6 @@ const worlds: Record<string, Lake> = {
   'sous-chef': 'honey',
   'steam-and-pour': 'night',
   'bellhop-tally': 'night',
-  'roll-call': 'dawn',
   'shadow-trail': 'dusk',
   'snap-twin': 'frost',
   'tricks-recall': 'dusk',

@@ -27,8 +27,7 @@ export async function GET(request: Request) {
     );
     // Daily attempts and unfinished games have no training record.
     const started = await sql`SELECT game FROM mm_attempts WHERE username=${username}
-      UNION SELECT game_id FROM mm_sessions WHERE username=${username}
-      UNION SELECT 'roll-call' FROM mm_albums WHERE username=${username}`;
+      UNION SELECT game_id FROM mm_sessions WHERE username=${username}`;
     const tutorials = new Set(Object.keys(profile.tutorials));
     for (const { game } of started) tutorials.add(game);
     if (campaign) tutorials.add('expedition');
@@ -51,7 +50,7 @@ export async function GET(request: Request) {
         username,
         isNew: !!inserted.length,
         displayName: profile.display_name,
-        tutorials: [...tutorials],
+        tutorials: [...tutorials].filter((id) => Object.hasOwn(GAME_MAP, id)),
         gameTiers: {
           ...migrateTiers(profile.game_tiers),
           expedition: masteryTier(Number(campaign?.next ?? campaign?.tier ?? 1)),

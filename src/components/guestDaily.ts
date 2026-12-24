@@ -1,6 +1,6 @@
 import type { GameSessionOutput } from '../types/game';
 import type { PlayEvent, Replay } from '../play/engine';
-import { normalize, type Day, type Entry, type Outcome } from '../play/daily';
+import { dailyOutcome, type Day, type Entry, type Outcome } from '../play/daily';
 
 type Save = { seed: string; version: string; events: PlayEvent[]; elapsed: number; result?: Outcome };
 const key = (entry: Entry) => 'forethought.daily.guest-play.' + entry.id;
@@ -50,14 +50,7 @@ export function guestAttempt(entry: Entry) {
       version: entry.version,
       events,
       elapsed: Math.max(events.at(-1)?.[0] ?? 0, Math.floor(performance.now() - origin)),
-      result: result
-        ? {
-            raw: result.score,
-            accuracy: result.accuracy,
-            points: normalize({ ...entry, seed }, result),
-            summary: result.summary,
-          }
-        : undefined,
+      result: result ? dailyOutcome({ ...entry, seed }, result) : undefined,
     };
     if (read(entry)?.result) return;
     try {

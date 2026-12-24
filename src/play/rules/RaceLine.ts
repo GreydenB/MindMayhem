@@ -65,11 +65,11 @@ export const rules: Rules<Grid> = {
     const acc = r.attempts ? r.correct / r.attempts : 0;
     const bonus = Math.round(r.correct * 12 * acc);
     r.points += bonus;
-    r.finish(r.correct + ' right (' + Math.round(acc * 100) + '% accuracy)', {
+    r.finish(r.correct + ' correct out of ' + r.attempts, {
       levelReached: r.tier + Math.floor(r.correct / 8),
       metrics: [
         { label: 'Correct', value: String(r.correct) },
-        { label: 'Accuracy', value: Math.round(acc * 100) + '%' },
+        { label: 'Missed', value: String(r.attempts - r.correct) },
         { label: 'Best streak', value: String(r.best) },
       ],
     });

@@ -2,6 +2,8 @@ import { CATEGORIES, GAME_MAP, GAMES, categoriesOf } from './categories.js';
 import { FcrProfile, CognitiveCategory, GameMeta, GameSessionOutput, PlayRecord } from '../types/game';
 import { masteryTier, MAX_TIER } from './tiers.js';
 
+export const formatAccuracy = (fraction: number) => Math.round(fraction * 1000) / 10 + '%';
+
 // Fixed-length games can run out of available points before the normal
 // promotion curve ends. Reserve some headroom even for the final promotion.
 const finalTargets: Record<string, number> = {
@@ -14,7 +16,6 @@ const finalTargets: Record<string, number> = {
   'marsh-hop': 1070,
   'bellhop-tally': 980,
   'low-tide': 1000,
-  'roll-call': 1040,
   'pond-watch': 1080,
   'train-of-thought': 1100,
   'steam-and-pour': 1100,

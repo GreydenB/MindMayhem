@@ -114,12 +114,6 @@ const symbols: Record<string, ReactNode> = {
       <GoldenPavilion />
     </g>
   ),
-  'roll-call': (
-    <>
-      <g transform="translate(-21 -16) scale(.8)">{mount(<Diner seat={0} />)}</g>
-      <g transform="translate(18 1) scale(.86)">{mount(<Diner seat={3} />)}</g>
-    </>
-  ),
   'tricks-recall': (
     <>
       {[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => (
@@ -158,7 +152,6 @@ const palette: Record<string, number> = {
   'pack-and-fold': 4,
   constellations: 0,
   'sous-chef': 5,
-  'roll-call': 3,
   'breaker-box': 4,
   shapesmith: 1,
   'pirates-journey': 0,

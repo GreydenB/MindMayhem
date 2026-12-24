@@ -46,7 +46,6 @@ const patterns: Record<string, string> = {
   'pirates-journey': 'wheel',
   shapesmith: 'star',
   oddity: 'bloom',
-  'roll-call': 'leaves',
 };
 
 export function StainedGlass({ game, tone, large = false }: { game: string; tone: number; large?: boolean }) {

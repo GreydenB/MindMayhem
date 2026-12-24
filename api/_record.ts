@@ -96,24 +96,14 @@ export async function settle(username: string, input: PlayRecord) {
     }
     tier = Number(session.tier);
     output = simulate(gameId, tier, proof, now - Number(session.started));
-  } else if ('rev' in proof && game.persistent && Number.isSafeInteger(proof.rev)) {
-    const [row] =
-      gameId === 'expedition'
-        ? await sql`SELECT state FROM mm_expeditions WHERE owner=${'player/' + username}`
-        : await sql`SELECT state FROM mm_albums WHERE username=${username}`;
+  } else if ('rev' in proof && gameId === 'expedition' && Number.isSafeInteger(proof.rev)) {
+    const [row] = await sql`SELECT state FROM mm_expeditions WHERE owner=${'player/' + username}`;
     if (!row || proof.rev !== row.state.rev) return invalid();
-    if (gameId === 'expedition') {
-      const journal = row.state as Journal;
-      if (proof.day !== journal.start || !journal.claimed || !complete(journal)) return invalid();
-      tier = journal.tier ?? 1;
-      output = expeditionScore(journal, tier);
-      id = gameId + ':' + username + ':' + journal.start;
-    } else {
-      if (proof.day !== row.state.day) return invalid();
-      tier = row.state.tier ?? 1;
-      output = row.state.result;
-      id = gameId + ':' + username + ':' + row.state.day;
-    }
+    const journal = row.state as Journal;
+    if (proof.day !== journal.start || !journal.claimed || !complete(journal)) return invalid();
+    tier = journal.tier ?? 1;
+    output = expeditionScore(journal, tier);
+    id = gameId + ':' + username + ':' + journal.start;
   } else return invalid();
   if (
     !output ||

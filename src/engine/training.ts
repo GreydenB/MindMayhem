@@ -9,11 +9,16 @@ export function preferences(value: unknown): CognitiveCategory[] {
 const recommended = (g: GameMeta) => g.implemented && g.id !== 'checkmate';
 const eligible = GAMES.filter((g) => recommended(g) && !g.persistent);
 
-// Repair a cached set consistently on every device, retaining the other four games.
+// Repair retired or ineligible entries while keeping the rest of a saved lineup.
 export function trainingIds(ids: string[]) {
-  if (!ids.includes('checkmate')) return ids;
-  const replacement = eligible.find((g) => g.category === 'reasoning' && !ids.includes(g.id))!;
-  return ids.map((id) => id === 'checkmate' ? replacement.id : id);
+  const used = new Set(ids);
+  return ids.map((id) => {
+    if (eligible.some((g) => g.id === id)) return id;
+    const replacement = eligible.find((g) => g.category === 'reasoning' && !used.has(g.id))
+      ?? eligible.find((g) => !used.has(g.id))!;
+    used.add(replacement.id);
+    return replacement.id;
+  });
 }
 
 export function featuredGames(day: number, library: GameMeta[] = GAMES) {

@@ -6,6 +6,7 @@ import type { GameProps, GameSessionOutput, UserProgress } from '../types/game';
 import type { Replay, PlayEvent } from '../play/engine';
 import { hasDailyProgression, dailyZone, editionKey, type Day, type Entry } from '../play/daily';
 import { CATEGORY_MAP, GAME_MAP } from '../engine/categories';
+import { formatAccuracy } from '../engine/scoring';
 import { Portal } from './Portal';
 import { Landscape } from './Landscape';
 import { GameTutorial } from './GameTutorial';
@@ -469,7 +470,10 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                       <strong>{GAME_MAP[item.id].title}</strong>
                       {outcome && (
                         <span>
-                          {outcome.raw} points · {Math.round(outcome.accuracy * 100)}% accuracy
+                          {outcome.raw} points · {formatAccuracy(outcome.accuracy)} {item.id === 'steam-and-pour' ? 'uptime' : 'accuracy'}
+                          {outcome.answers && outcome.answers.attempts > 0 && (
+                            <> · {outcome.answers.correct} of {outcome.answers.attempts} correct</>
+                          )}
                         </span>
                       )}
                     </div>
@@ -495,8 +499,8 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
             <details>
               <summary>Scoring &amp; today’s standings</summary>
               <p>
-                Each game is worth 100. Your share of the target score counts for 70 points. The last 30 also
-                depend on accuracy. Edition {day.version}.
+                Divide your points by the target, up to 100%. Multiply that share by 70 plus 30 times your
+                accuracy. We round the final score to the nearest point. Edition {day.version}.
               </p>
               {day.slots.map((s) => (
                 <div className="daily-line" key={s.id}>

@@ -4,7 +4,7 @@ import { dailyWindow, getManifest } from './_challenge.js';
 import {
   canReplay,
   editionKey,
-  normalize,
+  dailyOutcome,
   version as latest,
   type Manifest,
   type Slot,
@@ -105,14 +105,7 @@ function replay(slot: Slot, rulesVersion: number, events: PlayEvent[], elapsed: 
     true,
   );
   run.advance(elapsed);
-  const result = run.result;
-  if (!result) return null;
-  return {
-    raw: result.score,
-    accuracy: result.accuracy,
-    points: normalize(slot, result),
-    summary: result.summary,
-  };
+  return run.result ? dailyOutcome(slot, run.result) : null;
 }
 export async function POST(request: Request) {
   try {

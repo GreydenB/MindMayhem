@@ -55,7 +55,6 @@ import { TimeRift } from './play/TimeRift';
 import { MemoryMatrix } from './games/memory/MemoryMatrix';
 import { Sleight } from './play/Sleight';
 import { AnatomyLab } from './play/AnatomyLab';
-import { RollCall } from './play/RollCall';
 
 // Awareness (6)
 import { RaceLine } from './play/RaceLine';
@@ -104,7 +103,6 @@ const GAME_COMPONENTS: Record<string, React.ComponentType<GameProps>> = {
   'tricks-recall': MemoryMatrix,
   'bellhop-tally': Sleight,
   'low-tide': AnatomyLab,
-  'roll-call': RollCall,
 
   vanguard: RaceLine,
   'pond-watch': CargoRelay,

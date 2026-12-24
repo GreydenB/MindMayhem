@@ -120,6 +120,7 @@ export const rules: Rules<Depot> = {
       const total = s.possible;
       r.finish(s.identified + ' of ' + total + ' carriers identified', {
         accuracy: s.identified / total, mistakes: total - s.identified,
+        answers: { correct: s.identified, attempts: total },
       });
       return;
     }
