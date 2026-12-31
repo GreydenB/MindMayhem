@@ -62,6 +62,25 @@ async function createSchema() {
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS training_preferences JSONB NOT NULL DEFAULT '[]'`;
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS untimed BOOLEAN NOT NULL DEFAULT false`;
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS tutorials JSONB NOT NULL DEFAULT '{}'`;
+  // A null password marks a reserved pre-login profile. A name alone never
+  // grants access to its existing scores or authorizes setting its password.
+  await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS password_hash TEXT,
+    ADD COLUMN IF NOT EXISTS upgrade_hash TEXT, ADD COLUMN IF NOT EXISTS upgrade_until TIMESTAMPTZ`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_logins(
+    token_hash TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES mm_profiles(username) ON DELETE CASCADE,
+    expires TIMESTAMPTZ NOT NULL)`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_login_expiry ON mm_logins(expires)`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_auth_limits(
+    bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires TIMESTAMPTZ NOT NULL)`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_limit_expiry ON mm_auth_limits(expires)`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_friends(
+    sender TEXT NOT NULL REFERENCES mm_profiles(username) ON DELETE CASCADE,
+    recipient TEXT NOT NULL REFERENCES mm_profiles(username) ON DELETE CASCADE,
+    accepted BOOLEAN NOT NULL DEFAULT false, CHECK(sender <> recipient),
+    PRIMARY KEY(sender,recipient))`;
+  await sql`CREATE UNIQUE INDEX IF NOT EXISTS mm_friend_pair ON mm_friends(
+    least(sender,recipient),greatest(sender,recipient))`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_friend_inbox ON mm_friends(recipient)`;
   await sql`ALTER TABLE mm_records ADD COLUMN IF NOT EXISTS personal BOOLEAN NOT NULL DEFAULT false, ADD COLUMN IF NOT EXISTS completed boolean, ALTER COLUMN cpi SET DEFAULT 0`;
   await sql`CREATE TABLE IF NOT EXISTS mm_training(
     username TEXT REFERENCES mm_profiles(username) ON DELETE CASCADE,day INTEGER NOT NULL,

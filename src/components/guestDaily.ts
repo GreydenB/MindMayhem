@@ -26,7 +26,7 @@ function read(entry: Entry): Save | undefined {
 }
 
 // Only the anonymous lineup carries guest seeds. Guest results never enter
-// a profile, the official attempts table, or the public standings.
+// a profile, the official attempts table, or the global comparison.
 export function withGuestProgress(day: Day): Day {
   return {
     ...day,

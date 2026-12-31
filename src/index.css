@@ -83,7 +83,7 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .nav-inner,.app-container {width:var(--page);margin-inline:auto;}
 .nav-inner,.brand,.nav-inner nav,.nav-inner button,.topbar-actions,.streak,.slide-controls,
 .feature-label,.feature-actions,.library-heading,.library-heading h2,.game-search,.filters,
-.filters button,.game-meta,.account-panel,.ranking-panel,.reset,.nav-btn {
+.filters button,.game-meta,.ranking-panel,.reset,.nav-btn {
   display:flex;align-items:center;
 }
 .nav-inner {min-height:var(--header-height);justify-content:space-between;gap:24px;}
@@ -215,11 +215,9 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .reset {gap:12px;flex-wrap:wrap;}
 .nav-btn {gap:6px;font-size:.86rem;color:var(--text-muted);padding:12px 0;}
 .nav-btn:hover {color:white;}
-.account-panel {gap:16px;flex-wrap:wrap;justify-content:space-between;margin-top:18px;}
-.account-panel > div {flex:1 1 320px;}
-.account-panel form input:focus {outline:1px solid var(--primary)!important;}
 .ranking-panel {margin-top:clamp(20px,7vh,70px);display:block;}
 .ranking-panel h1 {font-size:1.5rem;}
+.ranking-tools {display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-bottom:16px;color:var(--text-muted);font-size:.9rem;}
 .rankings {width:100%;border-collapse:collapse;text-align:left;font-size:.86rem;}
 .rankings th,.rankings td {padding:14px 7px;border-bottom:1px solid var(--border);}
 .rankings th {color:var(--text-muted);}
@@ -291,7 +289,7 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   padding: 20px;
 }
 
-.account-panel,.ranking-panel {background:linear-gradient(130deg,#1c354f,#12243afc);border-top-color:#88d5c7b3;}
+.ranking-panel {background:linear-gradient(130deg,#1c354f,#12243afc);border-top-color:#88d5c7b3;}
 .ranking-panel > div > div:has(h1) {color:var(--gold);}
 .ranking-panel .feedback-bad {background:#101f32;border-color:#557388;color:#daeafa;}
 .ranking-panel th {font-weight:550;}
@@ -525,7 +523,6 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   .game-meta .length::before {margin-inline:6px;}
   .card-copy {margin-top:5px;}
   .page-title {font-size:1.55rem;margin:20px 0 14px;}
-  .account-panel form input {flex:1;width:115px!important;}
 }
 @media(max-width:379px) {
   .nav-inner .brand {font-size:.82rem;}

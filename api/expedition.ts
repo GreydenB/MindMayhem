@@ -1,4 +1,5 @@
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
+import { owns, unauthorized } from './_auth.js';
 import { masteryTier } from '../src/engine/tiers.js';
 import {
   complete,
@@ -21,6 +22,7 @@ export async function POST(request: Request) {
         ? 'guest/' + guest
         : null;
     if (!owner || typeof action !== 'string') return new Response(null, { status: 400 });
+    if (user && !(await owns(request, user))) return unauthorized();
     await ensureSchema();
     const sql = getSql();
     const [row] = await sql`SELECT state FROM mm_expeditions WHERE owner=${owner}`;

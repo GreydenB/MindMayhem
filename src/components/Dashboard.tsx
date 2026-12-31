@@ -1,3 +1,5 @@
+import type { Authenticate } from '../engine/account';
+import { AccountDialog, Friends } from './Accounts';
 import React, { useMemo, useState } from 'react';
 import {
   Settings as Gear,
@@ -71,9 +73,9 @@ interface DashboardProps {
   onToggleSound: () => void;
   onSelectGame: (game: GameMeta) => void;
   onResetProgress: () => void;
-  onSignInUsername: (rawUsername: string) => Promise<void>;
-  onSignOutLocal: () => void;
-  onLoadLeaderboard: () => Promise<LeaderboardEntry[]>;
+  signIn: Authenticate;
+  signOut: () => Promise<void>;
+  onLoadLeaderboard: (user: string) => Promise<LeaderboardEntry[]>;
 }
 
 export const Dashboard: React.FC<DashboardProps> = ({
@@ -94,8 +96,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   onToggleSound,
   onSelectGame,
   onResetProgress,
-  onSignInUsername,
-  onSignOutLocal,
+  signIn,
+  signOut,
   onLoadLeaderboard,
 }) => {
   const [selectedCategories, setSelectedCategories] = useState<CognitiveCategory[]>([]);
@@ -103,10 +105,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [confirmReset, setConfirmReset] = useState(false);
 
   const [accountOpen, setAccountOpen] = useState(false);
-  const [usernameInput, setUsernameInput] = useState(username ?? '');
-  const [accountBusy, setAccountBusy] = useState(false);
-  const [accountErr, setAccountErr] = useState<string | null>(null);
-
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardErr, setLeaderboardErr] = useState<string | null>(null);
@@ -170,47 +168,30 @@ export const Dashboard: React.FC<DashboardProps> = ({
     });
   }, [selectedCategories, searchQuery, favoritesOnly, favorites]);
 
-  const submitUsername = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setAccountErr(null);
-    setAccountBusy(true);
-    try {
-      await onSignInUsername(usernameInput);
-      setAccountOpen(false);
-    } catch (err) {
-      setAccountErr(
-        err instanceof SyntaxError
-          ? 'Profile sync is unavailable. Your local progress is safe.'
-          : err instanceof Error
-            ? err.message
-            : 'Could not load profile',
-      );
-    } finally {
-      setAccountBusy(false);
-    }
-  };
-
-  const openLeaderboard = async () => {
+  const [version, reload] = React.useReducer((n: number) => n + 1, 0);
+  const openLeaderboard = () => {
     setLeaderboardOpen(true);
     setProgressOpen(false);
     setAccountOpen(false);
+    reload();
+  };
+  React.useEffect(() => {
+    if (!leaderboardOpen || !username) {
+      setLeaderboard([]);
+      return;
+    }
+    let cancelled = false;
     setLeaderboardLoading(true);
     setLeaderboardErr(null);
-    try {
-      const rows = await onLoadLeaderboard();
-      setLeaderboard(rows);
-    } catch (err) {
-      setLeaderboardErr(
-        err instanceof SyntaxError
-          ? 'Leaderboard unavailable. Try again when the server is connected.'
-          : err instanceof Error
-            ? err.message
-            : 'Leaderboard unavailable',
-      );
-    } finally {
-      setLeaderboardLoading(false);
-    }
-  };
+    void onLoadLeaderboard(username).then(rows => {
+      if (!cancelled) setLeaderboard(rows);
+    }).catch(() => {
+      if (!cancelled) setLeaderboardErr('Leaderboard unavailable. Try again when connected.');
+    }).finally(() => {
+      if (!cancelled) setLeaderboardLoading(false);
+    });
+    return () => { cancelled = true; };
+  }, [leaderboardOpen, username, onLoadLeaderboard, version]);
 
   const gamesOpen = !progressOpen && !leaderboardOpen;
   return (
@@ -272,21 +253,18 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               {soundEnabled ? <Volume2 size={21} /> : <VolumeX size={21} />}
             </button>
+            {username && !leaderboardOpen && <Friends compact username={username} />}
             <button aria-label="Settings" onClick={() => settings(true)}>
               <Gear size={19} />
             </button>
             <button
               className="account"
-              aria-label={`Profile for ${displayName || username || 'Guest'}`}
+              aria-label={username ? 'Profile for @' + username : 'Sign in or create account'}
               aria-expanded={accountOpen}
-              onClick={() => {
-                setUsernameInput(username ?? '');
-                setAccountErr(null);
-                setAccountOpen(!accountOpen);
-              }}
+              onClick={() => setAccountOpen(true)}
             >
               <FoxMark />
-              <span>{displayName || username || 'Guest'}</span>
+              <span>{displayName || username || 'Sign in'}</span>
               {username && syncStatus === 'synced' && <Cloud size={15} />}
               {username && syncStatus === 'offline' && <CloudOff size={15} />}
               <ChevronDown size={16} />
@@ -296,74 +274,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
       </header>
 
       <main className="app-container">
-        {/* Username Sign-In / Switcher Panel */}
-        {accountOpen && (
-          <div className="card account-panel">
-            <div>
-              <div style={{ fontWeight: 800, fontSize: '0.94rem', color: '#ffffff' }}>
-                {username ? `Signed in as @${username}` : 'Save your progress across devices'}
-              </div>
-              <div style={{ fontSize: '0.8rem', color: 'var(--text-muted)' }}>
-                {username
-                  ? 'Enter a different username to switch profiles. Favorites stay on this device.'
-                  : 'Choose a username with 2–24 characters to sync your scores and join the leaderboard. Profiles have no password.'}
-              </div>
-              {(accountErr || syncError) && (
-                <div style={{ fontSize: '0.78rem', color: '#fca5a5', marginTop: 4 }}>
-                  {accountErr ?? syncError}
-                </div>
-              )}
-            </div>
-
-            <form
-              onSubmit={submitUsername}
-              style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}
-            >
-              <input
-                type="text"
-                aria-label="Username"
-                placeholder="Username"
-                maxLength={24}
-                value={usernameInput}
-                onChange={(e) => setUsernameInput(e.target.value)}
-                style={{
-                  background: 'var(--surface-alt)',
-                  border: '1px solid var(--border-strong)',
-                  borderRadius: 4,
-                  padding: '7px 11px',
-                  color: 'var(--text)',
-                  fontSize: '0.86rem',
-                  width: 170,
-                  outline: 'none',
-                }}
-              />
-              <button className="btn btn-primary btn-sm" type="submit" disabled={accountBusy}>
-                {accountBusy ? 'Syncing...' : username ? 'Switch / Load' : 'Save & Sync'}
-              </button>
-              {username && (
-                <button
-                  type="button"
-                  className="btn btn-secondary btn-sm"
-                  onClick={() => {
-                    onSignOutLocal();
-                    setAccountOpen(false);
-                  }}
-                >
-                  Use Guest
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-secondary btn-sm"
-                onClick={() => setAccountOpen(false)}
-              >
-                <X size={14} /> Close
-              </button>
-            </form>
-          </div>
-        )}
-
-        {/* Friends Leaderboard Panel */}
+        {syncError && <p role="alert">{syncError}</p>}
+        {accountOpen && <AccountDialog username={username} signIn={signIn} signOut={signOut} close={() => setAccountOpen(false)} />}
         {leaderboardOpen && (
           <div className="card ranking-panel">
             <div
@@ -376,20 +288,26 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Emblem name="leaderboard" color="var(--gold)" />
-                <h1>Leaderboard</h1>
+                <h1>FCR leaderboard</h1>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
                 <X size={14} /> Close
               </button>
             </div>
 
-            {leaderboardLoading ? (
+            <div className="ranking-tools">
+              <span>You and your friends · Verified training scores</span>
+              {username && <Friends key={username} username={username} onChange={reload} />}
+            </div>
+            {!username ? (
+              <button className="btn btn-primary" onClick={() => setAccountOpen(true)}>Sign in to compare scores</button>
+            ) : leaderboardLoading ? (
               <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>Loading leaderboard...</div>
             ) : leaderboardErr ? (
               <div className="feedback-banner feedback-bad">{leaderboardErr}</div>
             ) : leaderboard.length === 0 ? (
               <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                No cloud profiles yet—set a username and complete a game to claim #1!
+                Finish a training game while signed in to earn your first FCR.
               </div>
             ) : (
               <table className="rankings">
@@ -413,7 +331,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       <tr key={row.username} data-current={isMe}>
                         <td>{idx + 1}</td>
                         <td>
-                          @{row.displayName || row.username}
+                          @{row.username}
                           {isMe && <span> (You)</span>}
                         </td>
                         <td data-heading="FCR">{row.overallFcr ?? '—'}</td>

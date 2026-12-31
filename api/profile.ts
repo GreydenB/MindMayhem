@@ -1,4 +1,5 @@
-import { ensureSchema, getSql, normalizeUsername } from './_db.js';
+import { getSql, normalizeUsername } from './_db.js';
+import { owns, unauthorized } from './_auth.js';
 import { begin, importLocal, settle, storedRecords } from './_record.js';
 import { migrateTiers } from '../src/engine/migration.js';
 import { computeFcrProfile, utcDay } from '../src/engine/scoring.js';
@@ -12,11 +13,8 @@ export async function GET(request: Request) {
     const raw = params.get('username') ?? '';
     const username = normalizeUsername(raw);
     if (!username) return new Response(null, { status: 400 });
-    await ensureSchema();
+    if (!(await owns(request, username))) return unauthorized();
     const sql = getSql();
-    const inserted = params.has('restore')
-      ? []
-      : await sql`INSERT INTO mm_profiles(username,display_name) VALUES(${username},${raw.trim().slice(0, 24)}) ON CONFLICT(username) DO NOTHING RETURNING username`;
     const [profile] =
       await sql`SELECT display_name,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
     if (!profile) return new Response(null, { status: 404 });
@@ -37,7 +35,7 @@ export async function GET(request: Request) {
     const [latest] =
       await sql`SELECT day,games FROM mm_training WHERE username=${username} AND day<=${day} ORDER BY day DESC LIMIT 1`;
     let ids = latest?.games;
-    if (latest?.day !== day && !(inserted.length && params.has('transfer'))) {
+    if (latest?.day !== day) {
       const choices = curate(summary, focus, latest?.games);
       // If two devices race to open the dashboard, both get the winner's lineup.
       const [saved] =
@@ -48,7 +46,6 @@ export async function GET(request: Request) {
     return Response.json(
       {
         username,
-        isNew: !!inserted.length,
         displayName: profile.display_name,
         tutorials: [...tutorials].filter((id) => Object.hasOwn(GAME_MAP, id)),
         gameTiers: {
@@ -77,7 +74,7 @@ export async function POST(request: Request) {
     const body = await request.json();
     const username = normalizeUsername(String(body?.username ?? ''));
     if (!username) return new Response(null, { status: 400 });
-    await ensureSchema();
+    if (!(await owns(request, username))) return unauthorized();
     const sql = getSql();
     if (body.action === 'begin') return await begin(username, body.gameId);
     if (body.action === 'import') return await importLocal(username, body.records, body.more === true);
@@ -109,7 +106,7 @@ export async function POST(request: Request) {
 export async function DELETE(request: Request) {
   const username = normalizeUsername(new URL(request.url).searchParams.get('username') ?? '');
   if (!username) return new Response(null, { status: 400 });
-  await ensureSchema();
+  if (!(await owns(request, username))) return unauthorized();
   const sql = getSql();
   await sql`WITH cleared AS (DELETE FROM mm_records WHERE username=${username}),
    pending AS (DELETE FROM mm_sessions WHERE username=${username})

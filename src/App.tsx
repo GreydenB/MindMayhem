@@ -6,16 +6,16 @@ import { GAMES, GAME_MAP } from './engine/categories';
 import { mergeTiers } from './engine/tiers';
 import { computeFcrProfile, sessionFcr, evaluateNextTier, DAY, utcDay } from './engine/scoring';
 import { sound } from './engine/sound';
+import { accountRequest, type Authenticate } from './engine/account';
 import {
   appendRecord,
   clearProgress,
   fetchCloudProfile,
   MissingProfile,
   fetchLeaderboard,
-  getActiveUsername,
+  ACTIVE_USER_KEY,
   loadProgress,
   mergeRecords,
-  normalizeUsernameLocal,
   profileRequest,
   guestTraining,
   importLocal,
@@ -124,15 +124,15 @@ export default function App() {
     sound.enabled = loaded.soundEnabled;
     return loaded;
   });
-  // A link can open the briefing by title without changing a game's saved progress ID.
+  const [checking, setChecking] = useState(true);
+  const transfer = React.useRef<string | null>(null);
   const [daily, setDaily] = useState(() => new URLSearchParams(window.location.search).has('daily'));
+  // A link can open the briefing by title without changing a game's saved progress ID.
   const [activeGameId, setActiveGameId] = useState<string | null>(() => {
     const title = new URLSearchParams(window.location.search).get('play');
     return GAMES.find((g) => g.title.toLowerCase().replace(/[^a-z0-9]+/g, '-') === title)?.id ?? null;
   });
-  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>(() =>
-    getActiveUsername() ? 'syncing' : 'local',
-  );
+  const [syncStatus, setSyncStatus] = useState<'local' | 'syncing' | 'synced' | 'offline'>('local');
   const [syncError, setSyncError] = useState<string | null>(null);
 
   const [day, setDay] = useState(utcDay);
@@ -156,6 +156,41 @@ export default function App() {
       window.removeEventListener('focus', check);
     };
   }, [day]);
+  function returnToGuest() {
+    setActiveUsername(null);
+    transfer.current = null;
+    commit(guestTraining(loadProgress(null)));
+    setSyncStatus('local');
+    setSyncError(null);
+  }
+  useEffect(() => {
+    let cancelled = false;
+    // Verify the cookie before displaying a cached player profile.
+    void accountRequest().then(user => {
+      if (cancelled) return;
+      setActiveUsername(user);
+      if (user) commit(loadProgress(user));
+    }).catch(() => {
+      if (!cancelled) setSyncError('Could not check your account. Playing as a guest.');
+    }).finally(() => {
+      if (!cancelled) setChecking(false);
+    });
+    const changed = (event: StorageEvent) => {
+      if (event.key === ACTIVE_USER_KEY && event.newValue !== latest.current.username) location.reload();
+    };
+    const expired = () => {
+      if (!latest.current.username) return;
+      returnToGuest();
+      setSyncError('Your session ended. Sign in again to sync your progress.');
+    };
+    window.addEventListener('storage', changed);
+    window.addEventListener('forethought:session-expired', expired);
+    return () => {
+      cancelled = true;
+      window.removeEventListener('storage', changed);
+      window.removeEventListener('forethought:session-expired', expired);
+    };
+  }, []);
   const [retry, refresh] = React.useReducer((n) => n + 1, 0);
   useEffect(() => {
     window.addEventListener('online', refresh);
@@ -172,8 +207,15 @@ export default function App() {
     let cancelled = false;
     setSyncStatus('syncing');
     async function hydrate(user: string) {
-      let cloud = await fetchCloudProfile(user, 'restore');
+      const registering = transfer.current === user;
+      if (registering) {
+        await importLocal(user, local.records);
+        await profileRequest(user, { action: 'preferences', preferences: local.preferences, untimed: local.untimed });
+        if (!local.soundEnabled) await profileRequest(user, { action: 'sound', soundEnabled: false });
+      }
+      let cloud = await fetchCloudProfile(user, registering);
       if (cancelled) return;
+      transfer.current = null;
       const known = new Set(cloud.records.map((r) => r.id));
       const pending = local.records.filter((r) => !r.synced && !known.has(r.id));
       const personal = pending.filter((r) => !r.proof);
@@ -181,9 +223,9 @@ export default function App() {
       for (const record of pending.filter((r) => r.proof)) {
         await profileRequest(user, { record });
       }
-      if (local.preferencesPending)
+      if (!registering && local.preferencesPending)
         await profileRequest(user, { action: 'preferences', preferences: local.preferences, untimed: local.untimed });
-      if (pending.length || local.preferencesPending) cloud = await fetchCloudProfile(user);
+      if (pending.length || (!registering && local.preferencesPending)) cloud = await fetchCloudProfile(user);
       if (cancelled) return;
       const current = latest.current;
       if (current.username !== user) return;
@@ -201,11 +243,9 @@ export default function App() {
       setSyncError(null);
     }
     void hydrate(active).catch((error) => {
-      if (cancelled) return;
+      if (cancelled || latest.current.username !== active) return;
       if (error instanceof MissingProfile) {
-        setActiveUsername(null);
-        commit(guestTraining(loadProgress(null)));
-        setSyncStatus('local');
+        returnToGuest();
       } else setSyncStatus('offline');
     });
     return () => {
@@ -213,43 +253,22 @@ export default function App() {
     };
   }, [day, progress.username, retry]);
 
-  const handleSignInUsername = async (raw: string) => {
-    const norm = normalizeUsernameLocal(raw);
-    if (!norm) throw new Error('Username must be 2–24 characters using letters, numbers, _ or -.');
-    setSyncStatus('syncing');
+  const signIn: Authenticate = async credentials => {
+    const user = await accountRequest(credentials);
+    if (!user) throw Error('Please sign in again.');
+    setActiveUsername(user);
     setSyncError(null);
-    try {
-      let cloud = await fetchCloudProfile(raw, progress.username ? undefined : 'transfer');
-      const fresh = cloud.isNew;
-      const carry = cloud.isNew && !progress.username;
-      if (carry) {
-        await importLocal(norm, progress.records);
-        if (progress.preferences.length || progress.untimed)
-          await profileRequest(norm, { action: 'preferences', preferences: progress.preferences, untimed: progress.untimed });
-        if (!progress.soundEnabled) await profileRequest(norm, { action: 'sound', soundEnabled: false });
-        cloud = await fetchCloudProfile(norm);
-      }
-      setActiveUsername(norm);
-      const cached = fresh ? undefined : loadProgress(norm);
-      commit({
-        ...cloud,
-        gameTiers: cached ? mergeTiers(cached.gameTiers, cloud.gameTiers) : cloud.gameTiers,
-        records: cached
-          ? mergeRecords(cached.records.filter((r) => !r.synced), cloud.records)
-          : cloud.records,
-      });
-      setSyncStatus('synced');
-    } catch (error) {
-      setSyncStatus(progress.username ? 'offline' : 'local');
-      throw error;
-    }
+    setSyncStatus('syncing');
+    transfer.current = credentials.action === 'register' ? user : null;
+    commit(transfer.current ? {
+      ...progress, username: user, displayName: user, preferencesPending: true,
+      records: progress.records.map(r => ({ ...r, synced: false })),
+    } : loadProgress(user));
   };
 
-  const handleSignOutLocal = () => {
-    setActiveUsername(null);
-    commit(guestTraining(loadProgress(null)));
-    setSyncStatus('local');
-    setSyncError(null);
+  const signOut = async () => {
+    await accountRequest({ action: 'logout' });
+    returnToGuest();
   };
 
   const toggleSound = () => {
@@ -337,12 +356,15 @@ export default function App() {
     if (progress.username) void resetCloudProfile(progress.username);
   };
 
+  if (checking) return <main className="five" role="status">Opening Forethought…</main>;
   if (daily)
     return (
       <Daily
         games={GAME_COMPONENTS}
         progress={progress}
-        signIn={handleSignInUsername}
+        key={progress.username}
+        signIn={signIn}
+        syncError={syncError}
         sound={progress.soundEnabled}
         toggleSound={toggleSound}
         back={() => {
@@ -363,6 +385,7 @@ export default function App() {
 
     return (
       <GameShell
+        key={progress.username}
         progress={progress}
         game={game}
         Component={Component}
@@ -412,8 +435,8 @@ export default function App() {
         setActiveGameId(g.id);
       }}
       onResetProgress={handleResetProgress}
-      onSignInUsername={handleSignInUsername}
-      onSignOutLocal={handleSignOutLocal}
+      signIn={signIn}
+      signOut={signOut}
       onLoadLeaderboard={fetchLeaderboard}
     />
   );

@@ -1,11 +1,12 @@
 import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
+import { sessionFetch } from './account.js';
 import { GAME_MAP } from './categories.js';
 import { mergeTiers } from './tiers.js';
 import { curate, preferences, trainingIds } from './training.js';
 import { computeFcrProfile, utcDay } from './scoring.js';
 import type { LeaderboardEntry, PlayRecord, UserProgress } from '../types/game';
 
-const ACTIVE_USER_KEY = 'mindmayhem_active_user_v2';
+export const ACTIVE_USER_KEY = 'mindmayhem_active_user_v2';
 const PROFILE_PREFIX = 'mindmayhem_profile_v2:';
 const TUTORIAL_PREFIX = 'mindmayhem_tutorials_v1:';
 const LEGACY_KEY_V2 = 'mindmayhem_progress_v2';
@@ -21,20 +22,6 @@ const DEFAULT_PROGRESS: UserProgress = {
   dailyGoal: 5,
   preferences: [],
 };
-
-export function normalizeUsernameLocal(raw: string): string | null {
-  const cleaned = raw.trim().toLowerCase().replace(/\s+/g, '_');
-  if (!/^[a-z0-9_-]{2,24}$/.test(cleaned)) return null;
-  return cleaned;
-}
-
-export function getActiveUsername(): string | null {
-  try {
-    return localStorage.getItem(ACTIVE_USER_KEY);
-  } catch {
-    return null;
-  }
-}
 
 export function setActiveUsername(username: string | null): void {
   try {
@@ -108,8 +95,7 @@ export function clearTutorials(username: string | null): void {
   }
 }
 
-export function loadProgress(usernameOverride?: string | null): UserProgress {
-  const username = usernameOverride !== undefined ? usernameOverride : getActiveUsername();
+export function loadProgress(username: string | null = null): UserProgress {
   try {
     const raw =
       localStorage.getItem(keyFor(username)) ??
@@ -181,10 +167,10 @@ export function clearProgress(username: string | null): UserProgress {
 export class MissingProfile extends Error {}
 export async function fetchCloudProfile(
   rawUsername: string,
-  mode?: 'restore' | 'transfer',
-): Promise<UserProgress & { isNew: boolean }> {
-  const res = await fetch(
-    '/api/profile?username=' + encodeURIComponent(rawUsername) + (mode ? '&' + mode + '=1' : ''),
+  transfer = false,
+): Promise<UserProgress> {
+  const res = await sessionFetch(
+    '/api/profile?username=' + encodeURIComponent(rawUsername),
     { cache: 'no-store' },
   );
   if (res.status === 404) throw new MissingProfile();
@@ -192,7 +178,7 @@ export async function fetchCloudProfile(
   const data = await res.json();
   const tutorials = new Set<string>((data.tutorials ?? []).map(migrateGameId));
   const local = localTutorials(data.username);
-  if (data.isNew && mode === 'transfer') {
+  if (transfer) {
     for (const game of localTutorials(null)) local.add(game);
   }
   // Retry offline guide visits and migrate flags from before profiles stored them.
@@ -208,7 +194,7 @@ export async function fetchCloudProfile(
   };
 }
 export async function profileRequest(username: string, body: Record<string, unknown>) {
-  const res = await fetch('/api/profile', {
+  const res = await sessionFetch('/api/profile', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     signal: AbortSignal.timeout(12000),
@@ -241,7 +227,7 @@ export function guestTraining(progress: UserProgress, day = utcDay()): UserProgr
 
 export async function resetCloudProfile(username: string): Promise<boolean> {
   try {
-    const res = await fetch(`/api/profile?username=${encodeURIComponent(username)}`, {
+    const res = await sessionFetch(`/api/profile?username=${encodeURIComponent(username)}`, {
       method: 'DELETE',
     });
     return res.ok;
@@ -250,8 +236,8 @@ export async function resetCloudProfile(username: string): Promise<boolean> {
   }
 }
 
-export async function fetchLeaderboard(): Promise<LeaderboardEntry[]> {
-  const res = await fetch('/api/leaderboard');
+export async function fetchLeaderboard(username: string): Promise<LeaderboardEntry[]> {
+  const res = await sessionFetch('/api/leaderboard?username=' + encodeURIComponent(username), { cache: 'no-store' });
   const data = await res.json();
   if (!res.ok) {
     throw new Error(data.error || 'Failed to load leaderboard');

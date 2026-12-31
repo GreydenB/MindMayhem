@@ -1,11 +1,14 @@
-import { ensureSchema, getSql } from './_db.js';
+import { getSql } from './_db.js';
+import { peers, reply, sessionUser, unauthorized } from './_auth.js';
 import { storedRecords } from './_record.js';
 import { recordGameIds } from '../src/engine/migration.js';
 import { computeFcrProfile } from '../src/engine/scoring.js';
 
-export async function GET() {
+export async function GET(request: Request) {
   try {
-    await ensureSchema();
+    const user = await sessionUser(request);
+    if (!user || new URL(request.url).searchParams.get('username') !== user) return unauthorized();
+    const players = await peers(user);
     const sql = getSql();
     // Only the most recent nine plays per game affect its estimate. Rank
     // from validated plays and original server history, never client totals.
@@ -13,7 +16,7 @@ export async function GET() {
     SELECT r.*,p.display_name,ROW_NUMBER() OVER(PARTITION BY r.username,r.game_id ORDER BY ts DESC,id DESC) AS n,
       COUNT(*) OVER(PARTITION BY r.username) AS plays
     FROM mm_records r JOIN mm_profiles p ON r.username=p.username
-    WHERE NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
+    WHERE r.username=ANY(${players}::text[]) AND NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
   ) AS recent WHERE n<=9`;
     const groups = new Map<string, typeof rows>();
     for (const row of rows) {
@@ -39,7 +42,7 @@ export async function GET() {
           b.totalPlays - a.totalPlays ||
           a.username.localeCompare(b.username),
       );
-    return Response.json({ entries: entries.slice(0, 30) });
+    return reply({ entries });
   } catch (e) {
     console.error('Leaderboard load failed', e);
     return new Response(null, { status: 503 });

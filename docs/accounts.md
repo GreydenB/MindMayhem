@@ -1,0 +1,30 @@
+# Forethought accounts
+
+From the dashboard or Daily Five, choose **Sign in** and then **Create account**. Choose a username and a password of 15–256 characters. Usernames are case insensitive and spaces become underscores. Save your password. This version has no email collection or self-service password reset.
+
+New accounts import the current device’s guest training history for personal progress. Existing accounts load their own progress. Guest Daily Five attempts stay separate. To sign out, open your profile in the dashboard and choose **Sign out**. Training history and unfinished attempts may remain cached in browser storage on that device.
+
+## Friends
+
+Open **Friends** in the dashboard, FCR leaderboard or Daily Five. Enter a username with or without @ and choose **Send request**. The recipient can accept or decline. The sender can cancel a pending request. Either player can remove a friendship.
+
+The FCR leaderboard uses verified training results and existing server history, excluding imported personal records. The Daily Five board uses today's completed sets. Both boards show you and your accepted friends. [Global placement](daily-five.md#friends-and-global-placement) uses anonymous totals.
+
+## Upgrading old profiles
+
+The old app never verified who owned a username. Existing names are reserved and retain their scores. A player needs a one-time code to set the first password. The game administrator should independently verify the owner before issuing a code.
+
+The API adds the tables and columns through `ensureSchema` on first database use. After the update, open Daily Five once to initialize the schema. From the project root, with `DATABASE_URL` or `POSTGRES_URL` for the intended database in `.env.local`, run the following command, replacing `player_name` with the player’s username.
+
+```sh
+node --env-file=.env.local tools/upgrade-profile.mjs player_name
+```
+
+Give the code privately to that player. They choose **Sign in → Upgrade old profile** and enter their username, code and a new password. The code expires in 24 hours. Issuing a new one invalidates the previous code. This tool only works for passwordless profiles.
+
+## Implementation and local testing
+
+- The server uses Node’s scrypt with a random salt for each password. Only the derived value and salt are stored. A successful login issues a random 30-day HttpOnly session cookie. The database stores a digest of the token. Signing out revokes the current session.
+- Production uses HTTPS, a host-only Secure cookie, same-origin checks for browser writes and database-backed attempt limits. The local HTTP exception is restricted to loopback development.
+- `npm run dev` uses an isolated in-memory PostgreSQL database. Restarting Vite clears test accounts. The upgrade command connects to the configured external database and does not target this local database.
+- `npm test` runs integration tests in a fresh local database. `npm run check` covers client and API types.

@@ -538,7 +538,7 @@ exports.testCampaign = async (post, setClock) => {
   const profile = require('../api/profile.ts');
   const sql = require('../api/_db.ts').getSql();
   const savedTier = async () => {
-    const result = await profile.GET(new Request('http://localhost/api/profile?username=alice'));
+    const result = await profile.GET(require('./accounts.cjs').get('alice'));
     assert.equal(result.status, 200);
     return (await result.json()).gameTiers.expedition;
   };

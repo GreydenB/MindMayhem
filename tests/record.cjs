@@ -1,4 +1,5 @@
 const assert = require('node:assert/strict');
+const accounts = require('./accounts.cjs');
 const { Run, range, random } = require('../src/play/engine.ts');
 const { registry } = require('../src/play/registry.ts');
 const { GAME_MAP, GAMES, categoriesOf, CATEGORIES } = require('../src/engine/categories.ts');
@@ -111,7 +112,7 @@ module.exports = async (sql, setClock) => {
   localTests();
   const initial = manifest('2027-03-05');
   const read = async (username = 'testfcr') => {
-    const response = await account.GET(new Request('http://localhost/api/profile?username=' + username));
+    const response = await account.GET(accounts.get(username));
     assert.equal(response.status, 200);
     return response.json();
   };
@@ -119,11 +120,12 @@ module.exports = async (sql, setClock) => {
     account.POST(
       new Request('http://localhost/api/profile', {
         method: 'POST',
+        headers: accounts.headers(username),
         body: JSON.stringify({ username, ...params }),
       }),
     );
   const missing = await account.GET(new Request('http://localhost/api/profile?username=removed&restore=1'));
-  assert.equal(missing.status, 404);
+  assert.equal(missing.status, 401);
   assert.equal((await sql`SELECT username FROM mm_profiles WHERE username='removed'`).length, 0);
   const [a, b] = await Promise.all([read(), read()]);
   assert.deepEqual(a.training, b.training);
@@ -204,7 +206,7 @@ module.exports = async (sql, setClock) => {
   assert.equal((await post(submission)).status, 200);
   assert.equal((await read()).totalPlays, 1);
   const ranking = async () =>
-    (await (await leaders.GET()).json()).entries.find((e) => e.username === 'testfcr');
+    (await (await leaders.GET(accounts.get('testfcr'))).json()).entries.find((e) => e.username === 'testfcr');
   await sql`INSERT INTO mm_records(id,username,game_id,category,ts,raw_score,accuracy,level_reached,tier_played,summary)
     VALUES('retired','testfcr','retired','memory',${Date.now()},1000,1,1,1,'old game')`;
   assert.equal((await ranking()).totalPlays, 1);

@@ -62,7 +62,15 @@ Start records the server time once per username, game and date. Inputs carry int
 
 The browser queues checkpoints and caches the active input log on the device. The last server checkpoint is the recovery point on another device. Interrupted network access can lose a pending batch on a different device. Reopening on the original device retries its cached batch. Five completions earn one streak day. The standings count only completed sets from the same date and version. The shared card includes points and categories without seeds or solutions.
 
-The existing app identifies profiles by username. This is a casual challenge. Usernames have no credential verification, and client input timing cannot establish that a human played unaided. There is no stronger account or anti-cheat guarantee.
+Official attempts require a signed-in [account](accounts.md). Server replay checks scores, though input timing alone cannot establish that a player completed a challenge unaided.
+
+## Friends and global placement
+
+The Daily Five leaderboard shows your completed set and those of accepted friends. Ties share a rank. Pending requests grant no access. Guests can still play locally. Guest scores stay outside both comparisons.
+
+After your fifth official result, Global placement shows your rank among everyone who finished that edition. Rank equals one plus the number of higher totals. The bell curve fits a normal distribution to the mean and population standard deviation of the actual totals. Your marker shows your score. When you are the first finisher or everyone has the same score, the result explains why there is no curve. Refresh the friends leaderboard to update both comparisons.
+
+The server sums the five saved results in `mm_attempts` for the edition and its published games. No second score submission is needed. Only the names and scores of friends and the signed-in player appear in the response. Global comparisons return aggregate statistics.
 
 ## Points
 

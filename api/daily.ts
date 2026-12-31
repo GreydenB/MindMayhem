@@ -1,5 +1,6 @@
 import { legacyRules } from '../src/play/rules/Shapesmith.js';
 import { getSql, ensureSchema, normalizeUsername } from './_db.js';
+import { owns, peers, unauthorized } from './_auth.js';
 import { dailyWindow, getManifest } from './_challenge.js';
 import {
   canReplay,
@@ -34,6 +35,7 @@ function emptyTimeout(
 export async function GET(request: Request) {
   try {
     const user = normalizeUsername(new URL(request.url).searchParams.get('username') ?? '');
+    if (user && !(await owns(request, user))) return unauthorized();
     await ensureSchema();
     const sql = getSql(),
       now = Date.now(),
@@ -67,11 +69,26 @@ export async function GET(request: Request) {
     let streak = slots.every((s) => s.outcome) || completed.has(date) ? 1 : 0;
     for (let i = 1; completed.has(utc(Date.parse(date) - dayLength * i)); i++) streak++;
     const timed = m.slots.filter((s) => registry[s.id]?.duration).map((s) => s.id);
-    const leaders = await sql`SELECT username,sum((result->>'points')::integer)::int AS total FROM mm_attempts
-      WHERE day=${key} AND result IS NOT NULL
-      AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
-      GROUP BY username HAVING count(*)=5 ORDER BY total DESC,username LIMIT 10`;
-    return reply({ date, version: v, now, reset, slots, streak, leaders });
+    const day = { date, version: v, now, reset, slots, streak };
+    if (!user) return reply({ ...day, leaders: [] });
+    const players = await peers(user);
+    const finished = slots.every(s => s.outcome);
+    // One snapshot for the two comparisons. Only the friends query can
+    // return names. The population statistics stay hidden until completion.
+    const [scores] = await sql`WITH totals AS (
+      SELECT username,sum((result->>'points')::integer)::int AS total FROM mm_attempts
+      WHERE day=${key} AND result IS NOT NULL AND game=ANY(${m.slots.map(s => s.id)}::text[])
+        AND (${finished}::boolean OR username=ANY(${players}::text[]))
+        AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
+      GROUP BY username HAVING count(*)=5
+    ), mine AS (SELECT total FROM totals WHERE username=${user})
+    SELECT (SELECT json_agg(t ORDER BY total DESC,username) FROM totals t
+            WHERE username=ANY(${players}::text[])) AS leaders,
+      (SELECT json_build_object('count',count(*),'mean',avg(t.total),'deviation',stddev_pop(t.total),
+          'rank',1+count(*) FILTER (WHERE t.total>mine.total),
+          'tied',count(*) FILTER (WHERE t.total=mine.total))
+       FROM totals t CROSS JOIN mine HAVING count(*)>0 AND ${finished}::boolean) AS comparison`;
+    return reply({ ...day, leaders: scores.leaders ?? [], comparison: scores.comparison ?? undefined });
   } catch {
     return failure('Could not load the daily games. Reconnect to try again.', 503);
   }
@@ -113,7 +130,7 @@ export async function POST(request: Request) {
     const user = typeof username === 'string' && normalizeUsername(username);
     if (!user || !['start', 'save', 'pause', 'finish'].includes(action))
       return failure('Select a profile and a daily game.');
-    await ensureSchema();
+    if (!(await owns(request, user))) return unauthorized();
     const sql = getSql(),
       now = Date.now();
     if (date !== dailyWindow(now).date)

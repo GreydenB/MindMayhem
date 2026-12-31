@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
+import { sessionFetch } from '../engine/account';
 import {
   Apple,
   BatteryCharging,
@@ -80,7 +81,7 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
     setMessage('');
     try {
       const send = (action: string) =>
-        fetch('/api/expedition', {
+        sessionFetch('/api/expedition', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ ...owner(player), action, rev: s?.rev ?? 0 }),

@@ -14,8 +14,8 @@ export default defineConfig({
         const state = globalThis as typeof globalThis & { localForethought?: ReturnType<typeof database> };
         const { sql } = await (state.localForethought ??= database());
         server.middlewares.use(async (req, res, next) => {
-          const url = new URL(req.url ?? '/', 'http://localhost');
-          if (!['/api/profile', '/api/leaderboard', '/api/daily', '/api/expedition'].includes(url.pathname))
+          const url = new URL(req.url ?? '/', 'http://' + (req.headers.host ?? 'localhost'));
+          if (!['/api/auth', '/api/friends', '/api/profile', '/api/leaderboard', '/api/daily', '/api/expedition'].includes(url.pathname))
             return next();
           try {
             const db = await server.ssrLoadModule('/api/_db.ts');
@@ -33,7 +33,11 @@ export default defineConfig({
               new Request(url, {
                 method,
                 body: body.length ? Buffer.concat(body) : undefined,
-                headers: { 'Content-Type': 'application/json' },
+                headers: {
+                  'Content-Type': req.headers['content-type'] ?? '',
+                  cookie: req.headers.cookie ?? '',
+                  ...(req.headers.origin ? { origin: req.headers.origin } : {}),
+                },
               }),
             );
             res.statusCode = result.status;

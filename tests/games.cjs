@@ -989,9 +989,12 @@ async function dailyTest() {
     }
     let clock = Date.UTC(2026, 11, 17, 12);
     Date.now = () => clock;
-    await sql`INSERT INTO mm_profiles(username,display_name) VALUES ('alice','Alice'),('bob','Bob')`;
+    const accounts = require('./accounts.cjs');
+    await accounts.register('alice','bob','legacy','summit','testfcr','testparallax','paced');
+    // This suite jumps across years of simulated clock time. Session expiry is tested separately.
+    await sql`UPDATE mm_logins SET expires='2100-01-01'`;
     const load = async (user = 'alice') =>
-      (await api.GET(new Request('http://localhost/?username=' + user))).json();
+      (await api.GET(accounts.get(user))).json();
     // A compatible frozen lineup remains playable even after rule changes.
     const date = '2026-12-17';
     const published = { date, rulesVersion: 5, scoringVersion: 1, slots: [
@@ -1027,6 +1030,7 @@ async function dailyTest() {
       handler.POST(
         new Request('http://localhost/', {
           method: 'POST',
+          headers: accounts.headers(values.username ?? 'alice'),
           body: JSON.stringify({ username: 'alice', date: one.date, game: 'vanguard', ...values }),
         }),
       );
@@ -1378,6 +1382,8 @@ async function dailyTest() {
     await strategy.testCampaign(post, (day) => { clock = day; });
     await strategy.testDaily(post, sql, (day) => { clock = day; });
     await require('./record.cjs')(sql, day => { clock = day; });
+    clock = Date.UTC(2030, 0, 1, 12);
+    await accounts.testAccounts(sql);
     console.log(
       'Daily edition fallback, pause/resume, active timeout, duplicate claims, standings and rollover OK',
     );

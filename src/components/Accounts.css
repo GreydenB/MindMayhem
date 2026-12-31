@@ -1,0 +1,57 @@
+.player-dialog {
+  width: min(440px, 94vw);
+  max-width: none;
+  max-height: 90svh;
+  padding: clamp(18px, 4vw, 28px);
+  color: var(--text);
+  background: radial-gradient(100% 200px at 0 0, #254b62, transparent), #162940;
+  border: 1px solid #9cedde55;
+  border-radius: 20px;
+  box-shadow: 0 24px 90px #030b1ba8;
+}
+.player-dialog::backdrop { background: #030c1cbb; backdrop-filter: blur(5px); }
+.player-bar, .account-links, .friend-row, .friend-count, .invite-form, .friend-count button {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.player-bar h2 { font-size: 1.5rem; font-weight: 520; margin: 0 auto 0 0; overflow-wrap: anywhere; }
+.player-bar button, .secret-field button { padding: 5px; display: grid; color: var(--text-muted); }
+.player-dialog p { color: var(--text-muted); font-size: .91rem; margin: 14px 0 20px; overflow-wrap: anywhere; }
+.player-dialog p strong, .friend-count, .account-links button { color: var(--primary); }
+.player-dialog label { display: grid; gap: 5px; font-weight: 600; font-size: .87rem; margin-top: 14px; }
+.player-dialog small { color: var(--text-muted); display: block; margin-top: 5px; }
+.player-dialog input {
+  width: 100%;
+  min-width: 0;
+  font-size: 16px;
+  background: #0c1c30;
+  border: 1px solid var(--border-strong);
+  padding: 11px 13px;
+  border-radius: 10px;
+}
+.player-dialog input::placeholder { color: #a7bcd1; }
+.player-dialog form:not(.invite-form) .btn { width: 100%; margin-top: 22px; min-height: 44px; }
+.secret-field { position: relative; margin-top: 5px; }
+.secret-field input { padding-right: 44px; }
+.secret-field button { position: absolute; inset: 0 6px 0 auto; align-items: center; }
+.account-links, .friend-count { margin-top: 16px; justify-content: space-between; flex-wrap: wrap; }
+.account-links button, .friend-count button, .friend-row button:not(.btn) { font-size: .85rem; padding: 5px 0; }
+.account-links button:hover, .friend-count button:hover, .friend-row button:not(.btn):hover { text-decoration: underline; }
+.player-dialog [role="alert"] { margin: 14px 0 0; color: #ffc1a9; }
+.invite-form { flex-wrap: wrap; }
+.invite-form input { flex: 1 1 170px; }
+.invite-form .btn { flex: auto; min-height: 44px; }
+.friend-count { font-size: .83rem; }
+.friend-row { padding: 10px 0; border-top: 1px solid var(--border); flex-wrap: wrap; }
+.friend-row strong { margin-right: auto; overflow-wrap: anywhere; font-size: .93rem; }
+.friend-row button:not(.btn) { color: var(--text-muted); }
+.player-dialog h3 { font-weight: 480; font-size: 1.05rem; color: #ffdfae; margin: 20px 0 8px; }
+.friend-toggle b { background: #ffd49c; color: #102035; border-radius: 20px; padding: 1px 6px; font-size: .72rem; }
+.friend-toggle.mini b { position: absolute; top: 0; right: -9px; }
+@media(max-width: 440px) {
+  .nav-inner:has(.friend-toggle) .streak { display:none; }
+}
+@media(max-width: 355px) {
+  .nav-inner:has(.friend-toggle) .brand span { font-size: .7rem; }
+}

@@ -1,3 +1,6 @@
+import { sessionFetch, type Authenticate } from '../engine/account';
+import { AccountDialog, Friends } from './Accounts';
+import { GlobalResult } from './GlobalResult';
 import { ResultCard } from './ResultCard';
 import { useState, useRef, useEffect, type ComponentType } from 'react';
 import { ArrowLeft, ChevronRight, Share2, VolumeX, Volume2, BookOpen } from 'lucide-react';
@@ -16,7 +19,8 @@ import './Daily.css';
 type Props = {
   progress: UserProgress;
   back: () => void;
-  signIn: (name: string) => Promise<void>;
+  signIn: Authenticate;
+  syncError: string | null;
   sound: boolean;
   toggleSound: () => void;
   games: Record<string, ComponentType<GameProps>>;
@@ -25,7 +29,7 @@ type Active = { id: string; challenge: Replay; flush: (result?: GameSessionOutpu
 class Conflict extends Error {}
 class Reset extends Error {}
 async function api(path: string, data?: object, keepalive = false) {
-  const res = await fetch(
+  const res = await sessionFetch(
     '/api/daily' + path,
     data
       ? {
@@ -49,12 +53,12 @@ function time(left: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-export function Daily({ progress, back, signIn, games, sound, toggleSound }: Props) {
+export function Daily({ progress, back, signIn, syncError, games, sound, toggleSound }: Props) {
   const { username } = progress;
   const [day, setDay] = useState<Day>(),
     [selected, select] = useState<string>(),
     [active, play] = useState<Active>();
-  const [name, edit] = useState(''),
+  const [account, openAccount] = useState(false),
     [error, fail] = useState(''),
     [busy, setBusy] = useState(false),
     [shared, share] = useState('');
@@ -351,6 +355,7 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
           </span>
         )}
       </header>
+      {syncError && <p role="alert">{syncError}</p>}
       {error && (
         <p role="alert">
           {error}{' '}
@@ -426,32 +431,25 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                 ? 'Each game starts easy and gets harder as you play. Everyone gets the same challenges.'
                 : 'Everyone gets the same games at the same difficulty.'}
             </p>
-            {!username && (
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void guard(() => signIn(name));
-                }}
-              >
-                <label htmlFor="daily-user">
-                  Play as a guest on this device or sign in for official results.
-                </label>
-                <input
-                  id="daily-user"
-                  placeholder="Username"
-                  value={name}
-                  onChange={(e) => edit(e.target.value)}
-                  required
-                  maxLength={24}
-                />
-                <button disabled={busy} className="btn btn-primary">
-                  Continue
-                </button>
-              </form>
-            )}
-            <p>
-              Play in any order until reset. Your training progress stays separate.
-            </p>
+            <div className="daily-account">
+              {username ? (
+                <>
+                  <span>Playing as <strong>@{username}</strong></span>
+                  <Friends username={username} onChange={() => {
+                    setDay({ ...day, leaders: [] });
+                    void guard(load);
+                  }} />
+                </>
+              ) : (
+                <>
+                  <span>Play as a guest or sign in for official scores and friends.</span>
+                  <button className="btn btn-primary btn-sm" onClick={() => openAccount(true)}>Sign in</button>
+                  {account && <AccountDialog signIn={signIn} close={() => openAccount(false)} />}
+                </>
+              )}
+            </div>
+            {done === 5 && day.comparison && <GlobalResult stats={day.comparison} total={total} />}
+            {done < 5 && <p>Play in any order until reset. Your training progress stays separate.</p>}
             <div className="daily-slots">
               {day.slots.map((item) => {
                 const cat = CATEGORY_MAP[item.category],
@@ -496,8 +494,25 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
                 </p>
               </>
             )}
+            {username && (
+              <section className="daily-standings">
+                <div className="standing-heading">
+                  <h2>Friends leaderboard</h2>
+                  <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => guard(load)}>Refresh</button>
+                </div>
+                <p>Today’s completed sets · You and your friends</p>
+                {!day.leaders.length && <p>Finish all five games to post a score.</p>}
+                {day.leaders.map(l => (
+                  <div className="daily-line" data-current={username === l.username} key={l.username}>
+                    <b>#{day.leaders.findIndex(row => row.total === l.total) + 1}</b>
+                    <span>@{l.username}{username === l.username && ' (You)'}</span>
+                    <strong>{l.total} / 500</strong>
+                  </div>
+                ))}
+              </section>
+            )}
             <details>
-              <summary>Scoring &amp; today’s standings</summary>
+              <summary>How scoring works</summary>
               <p>
                 Divide your points by the target, up to 100%. Multiply that share by 70 plus 30 times your
                 accuracy. We round the final score to the nearest point. Edition {day.version}.
@@ -505,14 +520,6 @@ export function Daily({ progress, back, signIn, games, sound, toggleSound }: Pro
               {day.slots.map((s) => (
                 <div className="daily-line" key={s.id}>
                   <span>{GAME_MAP[s.id].title}</span>Target {s.target}
-                </div>
-              ))}
-              <h2>Top finishers</h2>
-              {!day.leaders.length && <p>Complete all five to join today’s standings.</p>}
-              {day.leaders.map((l) => (
-                <div className="daily-line" key={l.username}>
-                  <span>{l.username}</span>
-                  {l.total} / 500
                 </div>
               ))}
             </details>

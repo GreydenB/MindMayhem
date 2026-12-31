@@ -141,4 +141,5 @@ export type Day = {
   slots: Entry[];
   streak: number;
   leaders: { username: string; total: number }[];
+  comparison?: { count: number; mean: number; deviation: number; rank: number; tied: number };
 };

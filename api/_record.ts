@@ -149,7 +149,7 @@ export async function settle(username: string, input: PlayRecord) {
 }
 
 // Local history predating server replays remains available to its owner.
-// It cannot enter the public leaderboard. Only earned promotions can
+// It cannot enter the friends leaderboard. Only earned promotions can
 // restore missing tiers. Never accept a client-supplied tier map.
 export async function importLocal(username: string, items: PlayRecord[], more: boolean) {
   if (!Array.isArray(items) || items.length > 100) return new Response(null, { status: 400 });
