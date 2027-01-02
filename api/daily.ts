@@ -11,7 +11,8 @@ import {
   type Slot,
   type Outcome,
 } from '../src/play/daily.js';
-import { Run, type PlayEvent } from '../src/play/engine.js';
+import type { PlayEvent } from '../src/play/engine.js';
+import { receipt, verifyReplay, type Receipt } from './_replay.js';
 import { registry } from '../src/play/registry.js';
 const reply = (data: unknown, status = 200) =>
   Response.json(data, { status, headers: { 'Cache-Control': 'private, no-store' } });
@@ -73,61 +74,41 @@ export async function GET(request: Request) {
     if (!user) return reply({ ...day, leaders: [] });
     const players = await peers(user);
     const finished = slots.every(s => s.outcome);
-    // One snapshot for the two comparisons. Only the friends query can
-    // return names. The population statistics stay hidden until completion.
-    const [scores] = await sql`WITH totals AS (
-      SELECT username,sum((result->>'points')::integer)::int AS total FROM mm_attempts
-      WHERE day=${key} AND result IS NOT NULL AND game=ANY(${m.slots.map(s => s.id)}::text[])
-        AND (${finished}::boolean OR username=ANY(${players}::text[]))
+    const games = m.slots.map(s => s.id);
+    // Named totals always use the friend boundary, even after finishing.
+    const leaders = await sql`SELECT a.username,p.avatar,sum((result->>'points')::int)::int AS total
+      FROM mm_attempts a JOIN mm_profiles p USING(username)
+      WHERE day=${key} AND result IS NOT NULL AND game=ANY(${games}::text[])
+        AND a.username=ANY(${players}::text[])
         AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
-      GROUP BY username HAVING count(*)=5
-    ), mine AS (SELECT total FROM totals WHERE username=${user})
-    SELECT (SELECT json_agg(json_build_object('username',t.username,'total',t.total,'avatar',p.avatar)
-              ORDER BY t.total DESC,t.username) FROM totals t JOIN mm_profiles p USING(username)
-            WHERE t.username=ANY(${players}::text[])) AS leaders,
-      (SELECT json_build_object('count',count(*),'mean',avg(t.total),'deviation',stddev_pop(t.total),
-          'rank',1+count(*) FILTER (WHERE t.total>mine.total),
-          'tied',count(*) FILTER (WHERE t.total=mine.total))
-       FROM totals t CROSS JOIN mine HAVING count(*)>0 AND ${finished}::boolean) AS comparison`;
-    return reply({ ...day, leaders: scores.leaders ?? [], comparison: scores.comparison ?? undefined });
+      GROUP BY a.username,p.avatar HAVING count(*)=5 ORDER BY total DESC,a.username`;
+    let comparison;
+    if (finished) {
+      // Publish just once per edition. Concurrent readers can only see the
+      // winning snapshot, never intermediate cohorts or exact moments.
+      await sql`WITH totals AS (
+        SELECT sum((result->>'points')::int) AS total FROM mm_attempts
+        WHERE day=${key} AND result IS NOT NULL AND game=ANY(${games}::text[])
+          AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
+          AND EXISTS (SELECT FROM mm_daily WHERE day=${key} AND benchmark IS NULL)
+        GROUP BY username HAVING count(*)=5
+      ), snapshot AS (
+        SELECT jsonb_build_object('mean',10*round(avg(total)/10),
+          'deviation',10*round(stddev_pop(total)/10)) AS stats FROM totals HAVING count(*)>=25
+      ) UPDATE mm_daily SET benchmark=snapshot.stats FROM snapshot
+        WHERE day=${key} AND benchmark IS NULL`;
+      const [row] = await sql`SELECT benchmark FROM mm_daily WHERE day=${key}`;
+      comparison = row?.benchmark ?? undefined;
+    }
+    return reply({ ...day, leaders, comparison });
   } catch {
     return failure('Could not load the daily games. Reconnect to try again.', 503);
   }
 }
-function valid(events: unknown, elapsed: number): events is PlayEvent[] {
-  if (!Array.isArray(events) || events.length > 12000) return false;
-  let previous = 0;
-  for (const item of events) {
-    if (!Array.isArray(item) || item.length !== 2) return false;
-    const [t, input] = item;
-    if (
-      !Number.isSafeInteger(t) ||
-      t < previous ||
-      t > elapsed ||
-      typeof input !== 'string' ||
-      input.length > 36
-    )
-      return false;
-    previous = t;
-  }
-  return true;
-}
-function replay(slot: Slot, rulesVersion: number, events: PlayEvent[], elapsed: number): Outcome | null {
-  const run = new Run(
-    slot.id === 'shapesmith' && rulesVersion < 6 ? legacyRules : registry[slot.id],
-    slot.seed,
-    slot.level,
-    events,
-    rulesVersion,
-    false,
-    true,
-  );
-  run.advance(elapsed);
-  return run.result ? dailyOutcome(slot, run.result) : null;
-}
 export async function POST(request: Request) {
   try {
-    const { username, game, date, events, action, elapsed: played, session } = await request.json();
+    const { username, game, date, events, action, elapsed: played, session, challenge, untimed, reduced } = await request.json();
+    if (untimed !== undefined || reduced !== undefined) return failure('Daily Five has fixed timing.');
     const user = typeof username === 'string' && normalizeUsername(username);
     if (!user || !['start', 'save', 'pause', 'finish'].includes(action))
       return failure('Select a profile and a daily game.');
@@ -151,23 +132,32 @@ export async function POST(request: Request) {
         ON CONFLICT(day,username,game) DO NOTHING`;
     }
     const [row] =
-      await sql`SELECT version, started, events, result, elapsed_ms, clock_origin,events='[]'::jsonb AS untouched
+      await sql`SELECT version, started, events, result, receipt, elapsed_ms, clock_origin,events='[]'::jsonb AS untouched
       FROM mm_attempts WHERE day=${key} AND username=${user} AND game=${game}`;
     if (!row) return failure('Sign in again to play.', 403);
     const recover = emptyTimeout(row, game);
     if (row.result && !recover) return reply({ result: row.result });
-    const replace = row.version !== version || recover;
+    const rules = slot.id === 'shapesmith' && rulesVersion < 6 ? legacyRules : registry[slot.id];
+    const mode = { daily: true, version: rulesVersion };
+    // A legacy checkpoint can only resume if it would have passed the
+    // current first checkpoint. Restart unverifiable unfinished attempts.
+    const legacyTime = Number(row.elapsed_ms ?? row.events.at(-1)?.[0] ?? 0);
+    const replace = row.version !== version || recover ||
+      (!row.receipt && row.events.length > 0 && (legacyTime > now - Number(row.started) ||
+        !verifyReplay(game, rules, slot.seed, slot.level, row.events, legacyTime,
+          mode, receipt([], Number(row.started)), now)));
     const history: PlayEvent[] = replace ? [] : row.events;
     // Pre-pause rows have no elapsed time. Their last input is the last
     // known point of play, irrespective of how long the tab was closed.
-    const checkpoint = replace ? 0 : Number(row.elapsed_ms ?? history.at(-1)?.[0] ?? 0);
+    const checkpoint = replace ? 0 : legacyTime;
     let elapsed = checkpoint;
     let log = history;
+    const prior: Receipt = !replace && row.receipt ? row.receipt : receipt(history, Number(row.started));
     if (action !== 'start') {
       if (
         replace ||
         (row.clock_origin === null && row.elapsed_ms !== null) ||
-        (session !== undefined && session !== Number(row.clock_origin))
+        session !== Number(row.clock_origin)
       )
         return failure('Resume the saved attempt to continue.', 409);
       const limit = Math.max(checkpoint, Date.now() - Number(row.clock_origin ?? row.started));
@@ -176,39 +166,43 @@ export async function POST(request: Request) {
       if (played !== undefined && (!Number.isSafeInteger(played) || played < 0))
         return failure('Invalid play time.', 409);
       elapsed = Math.max(checkpoint, Math.min(played ?? limit, limit));
-      if (!valid(events, elapsed)) return failure('Invalid input or clock. Reopen to resume.', 409);
-      if (
-        history.length > events.length ||
-        history.some(([t, v], i) => events[i][0] !== t || events[i][1] !== v)
-      )
-        return failure('An attempt is already active. Reopen to resume.', 409);
+      if (challenge !== prior.token || !Array.isArray(events) ||
+          (events.length > history.length && events[history.length]?.[0] < checkpoint))
+        return failure('Resume your latest saved attempt.', 409);
       log = events;
     }
-    // A start can recover a lost final response, but must never advance the
-    // simulation past the saved checkpoint. Only an active finish runs the clock.
-    const result =
-      action === 'finish' || (action === 'start' && log.length)
-        ? replay(slot, rulesVersion, log, elapsed)
-        : null;
+    const checked = verifyReplay(game, rules, slot.seed, slot.level, log, elapsed, mode, prior, now);
+    if (!checked) return failure('Invalid input or clock. Reopen to resume.', 409);
+    const next = log.length !== history.length ? receipt(log, checked.newRounds ? now : prior.at) : prior;
+    const output = checked.run.result;
+    const result = output && (action === 'finish' || action === 'start') ? dailyOutcome(slot, output) : null;
     const origin =
       action === 'start' && !result
         ? now - checkpoint
         : action === 'pause' || result
           ? null
           : (row.clock_origin ?? row.started);
-    const saved = await sql`UPDATE mm_attempts SET version=${version},events=${JSON.stringify(log)}::jsonb,
+    const saved = await sql`UPDATE mm_attempts SET version=${version},receipt=${JSON.stringify(next)}::jsonb,events=${JSON.stringify(log)}::jsonb,
       result=${result ? JSON.stringify(result) : null}::jsonb, elapsed_ms=${elapsed},clock_origin=${origin}
       WHERE day=${key} AND username=${user} AND game=${game} AND version=${row.version}
+        AND receipt IS NOT DISTINCT FROM ${row.receipt ? JSON.stringify(row.receipt) : null}::jsonb
         AND events=${JSON.stringify(row.events)}::jsonb
         AND result IS NOT DISTINCT FROM ${row.result ? JSON.stringify(row.result) : null}::jsonb
         AND elapsed_ms IS NOT DISTINCT FROM ${row.elapsed_ms}::bigint
         AND clock_origin IS NOT DISTINCT FROM ${row.clock_origin}::bigint
       RETURNING game`;
+    if (!saved.length && action === 'start') {
+      const [current] = await sql`SELECT receipt,events,elapsed_ms,clock_origin FROM mm_attempts
+        WHERE day=${key} AND username=${user} AND game=${game} AND result IS NULL AND version=${version}`;
+      if (current?.receipt && current.clock_origin != null)
+        return reply({ rulesVersion, seed: slot.seed, events: current.events, elapsed: Number(current.elapsed_ms),
+          session: Number(current.clock_origin), challenge: current.receipt.token });
+    }
     if (!saved.length) return failure('Your attempt changed. Reopen to resume.', 409);
     if (result) return reply({ result });
     if (action === 'start')
-      return reply({ rulesVersion, seed: slot.seed, events: log, elapsed, session: origin });
-    return reply({ count: log.length });
+      return reply({ rulesVersion, seed: slot.seed, events: log, elapsed, session: origin, challenge: next.token });
+    return reply({ count: log.length, challenge: next.token });
   } catch {
     return failure('Could not sync this attempt. Reconnect to resume.', 503);
   }

@@ -1,7 +1,8 @@
 import { getSql, normalizeUsername } from './_db.js';
 import { isAvatar } from '../src/engine/avatars.js';
 import { owns, unauthorized } from './_auth.js';
-import { begin, importLocal, settle, storedRecords } from './_record.js';
+import { admit, housekeeping, tooMany } from './_limits.js';
+import { begin, importLocal, observe, settle, storedRecords } from './_record.js';
 import { migrateTiers } from '../src/engine/migration.js';
 import { computeFcrProfile, utcDay } from '../src/engine/scoring.js';
 import { curate, preferences, trainingIds } from '../src/engine/training.js';
@@ -17,7 +18,7 @@ export async function GET(request: Request) {
     if (!(await owns(request, username))) return unauthorized();
     const sql = getSql();
     const [profile] =
-      await sql`SELECT display_name,avatar,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
+      await sql`SELECT display_name,avatar,ranked_tiers,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
     if (!profile) return new Response(null, { status: 404 });
     const [campaign] =
       await sql`SELECT state->>'tier' AS tier,state->>'nextTier' AS next FROM mm_expeditions WHERE owner=${'player/' + username}`;
@@ -51,9 +52,10 @@ export async function GET(request: Request) {
         avatar: profile.avatar,
         tutorials: [...tutorials].filter((id) => Object.hasOwn(GAME_MAP, id)),
         gameTiers: {
-          ...migrateTiers(profile.game_tiers),
+          ...migrateTiers(profile.ranked_tiers),
           expedition: masteryTier(Number(campaign?.next ?? campaign?.tier ?? 1)),
         },
+        practiceTiers: migrateTiers(profile.game_tiers),
         soundEnabled: profile.sound_enabled,
         preferences: focus,
         untimed: profile.untimed,
@@ -78,8 +80,18 @@ export async function POST(request: Request) {
     if (!username) return new Response(null, { status: 400 });
     if (!(await owns(request, username))) return unauthorized();
     const sql = getSql();
-    if (body.action === 'begin') return await begin(username, body.gameId);
-    if (body.action === 'import') return await importLocal(username, body.records, body.more === true);
+    if (body.action === 'begin' || body.action === 'import') {
+      const importing = body.action === 'import';
+      if (!(await admit(importing ? 'import' : 'start', username, importing ? 40 : 90))) return tooMany();
+      await housekeeping();
+    }
+    if (body.action === 'begin') return await begin(username, body.gameId, body.reduced);
+    if (body.action === 'abandon' && typeof body.seed === 'string' && body.seed.length === 36) {
+      await sql`DELETE FROM mm_sessions WHERE username=${username} AND seed=${body.seed}`;
+      return Response.json({ ok: true });
+    }
+    if (body.action === 'import') return await importLocal(username, body.records);
+    if (body.action === 'observe') return await observe(username, body);
     if (body.record) return await settle(username, body.record);
     if (body.action === 'tutorials') {
       const ids = body.games;
@@ -114,6 +126,6 @@ export async function DELETE(request: Request) {
   const sql = getSql();
   await sql`WITH cleared AS (DELETE FROM mm_records WHERE username=${username}),
    pending AS (DELETE FROM mm_sessions WHERE username=${username})
-   UPDATE mm_profiles SET game_tiers='{}'::jsonb,tutorials='{}'::jsonb,total_plays=0,updated_at=NOW() WHERE username=${username}`;
+   UPDATE mm_profiles SET ranked_tiers='{}'::jsonb,game_tiers='{}'::jsonb,tutorials='{}'::jsonb,total_plays=0,updated_at=NOW() WHERE username=${username}`;
   return Response.json({ ok: true });
 }

@@ -1026,25 +1026,60 @@ async function dailyTest() {
     assert.deepEqual(m, published);
     assert.notDeepEqual(m, manifest(one.date));
     assert.equal((await sql`SELECT day FROM mm_daily`).length, 1);
-    const post = (values, handler = api) =>
-      handler.POST(
-        new Request('http://localhost/', {
-          method: 'POST',
-          headers: accounts.headers(values.username ?? 'alice'),
-          body: JSON.stringify({ username: 'alice', date: one.date, game: 'vanguard', ...values }),
-        }),
-      );
+    // Keep the receipt from each response, just as the browser does. Only
+    // positive full-game fixtures opt into playing through each round.
+    const attempts = new Map();
+    async function post({ playRounds, ...values }, handler = api) {
+      const body = { username: 'alice', date: one.date, game: 'vanguard', ...values };
+      const { username, date, game, events } = body;
+      const key = [username, date, game].join('/');
+      const current = attempts.get(key);
+      if (playRounds && events?.length) {
+        const slot = (await getManifest(date)).slots.find(s => s.id === game);
+        const rules = game === 'shapesmith' && current.rulesVersion < 6
+          ? require('../src/play/rules/Shapesmith.ts').legacyRules : registry[game];
+        const run = new Run(rules, current.seed, slot.level, [], current.rulesVersion, false, true);
+        const end = clock;
+        let last = -1;
+        for (const [i, [at, input]] of events.entries()) {
+          run.advance(at);
+          if (run.round !== last && i >= current.count) {
+            clock = current.session + at;
+            const saved = await post({ username, date, game, action: 'save', elapsed: at, events: events.slice(0, i+1) });
+            assert.equal(saved.status, 200, game + ' checkpoint ' + i + ': ' + await saved.text());
+          }
+          last = run.round;
+          run.action(at, input);
+        }
+        clock = end;
+      }
+      const response = await handler.POST(new Request('http://localhost/', {
+        method: 'POST', headers: accounts.headers(username),
+        body: JSON.stringify({ session: current?.session, challenge: current?.challenge, ...body }),
+      }));
+      if (handler === api && response.ok) {
+        const data = await response.clone().json();
+        if (data.session) attempts.set(key, { ...data, count: data.events.length });
+        else if (data.challenge) Object.assign(current, data);
+      }
+      return response;
+    }
     assert.equal((await post({ date: '2026-12-19', action: 'start' })).status, 409);
     const start = async (game = 'vanguard') => (await post({ action: 'start', game })).json();
     const starts = await Promise.all([start(), start()]);
     assert.deepEqual(starts[0], starts[1]);
     assert.equal((await post({ action: 'save', events: [[500, '1']] })).status, 409);
     clock += 1000;
+    for (const events of [[[0, '1']], [[500, '1'], [500, '0']]]) {
+      assert.equal((await post({ action: 'finish', events })).status, 409);
+    }
     const races = await Promise.all([0, 1].map((i) => post({ action: 'save', events: [[700, String(i)]] })));
     assert.deepEqual(races.map((r) => r.status).sort(), [200, 409]);
     const resumed = await start();
     assert.equal(resumed.events.length, 1);
     assert.equal(resumed.elapsed, 1000);
+    assert.equal((await post({ action: 'save', challenge: starts[0].challenge, events: resumed.events })).status, 409);
+    assert.equal((await post({ action: 'save', untimed: true, events: resumed.events })).status, 400);
     assert.equal((await post({ action: 'save', events: [] })).status, 409);
     // Leaving with a checkpoint freezes the official simulation, even if
     // more than the entire time limit passes before the player returns.
@@ -1110,6 +1145,7 @@ async function dailyTest() {
       const events = [];
       const act = r.action.bind(r);
       r.action = (time, input) => {
+        time = Math.max(time, (events.at(-1)?.[0] ?? 0) + 100);
         events.push([time, input]);
         act(time, input);
       };
@@ -1168,7 +1204,7 @@ async function dailyTest() {
           break;
       }
       clock += r.now;
-      const response = await post({ action: 'finish', game: slot.id, events, score: 123456 });
+      const response = await post({ action: 'finish', game: slot.id, events, score: 123456, playRounds: true });
       const { result } = await response.json();
       assert.equal(result.raw, r.result.score);
       assert.equal(result.points, normalize(slot, r.result));
@@ -1203,7 +1239,7 @@ async function dailyTest() {
     clock = Date.parse(forgeDay.date + 'T12:00Z');
     let began = clock;
     const forgePost = async (action, events) => {
-      const response = await post({ action, events, date: forgeDay.date, game: slot.id });
+      const response = await post({ action, events, date: forgeDay.date, game: slot.id, playRounds: true });
       assert.equal(response.status, 200);
       return response.json();
     };
@@ -1348,7 +1384,7 @@ async function dailyTest() {
       await sql`INSERT INTO mm_daily(day,data) VALUES (${editionKey(date)},${JSON.stringify(stored)}::jsonb)`;
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,events)
         VALUES (${editionKey(date)},'alice',${game},'6.1',${clock},'[[0,"1"],[10,"undo"]]'::jsonb)`;
-      const send = async (action, events) => (await post({ date, game, action, events })).json();
+      const send = async (action, events) => (await post({ date, game, action, events, playRounds: true })).json();
       const fresh = await send('start');
       assert.deepEqual(fresh.events, []);
       assert.equal(fresh.rulesVersion, CURRENT_RULES_VERSION);

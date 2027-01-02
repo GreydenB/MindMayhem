@@ -26,6 +26,7 @@ import {
   dayMs,
   encounter,
   expeditionScore,
+  journalPage,
   move,
   options,
   practiceJournal,
@@ -48,15 +49,27 @@ type Page = {
   today: number;
   tier?: number;
 };
-function owner(player?: string) {
-  if (player) return { username: player };
-  const key = 'forethought.expedition.guest';
-  const guest =
-    localStorage.getItem(key) ||
-    Array.from(crypto.getRandomValues(new Uint8Array(16)), (x) => x.toString(16).padStart(2, '0')).join('');
-  localStorage.setItem(key, guest);
-  return { guest };
+async function guestJournal(action: string, rev: number) {
+  const key = 'forethought.expedition.journal';
+  const legacy = 'forethought.expedition.guest';
+  const guest = localStorage.getItem(legacy);
+  if (!localStorage.getItem(key) && guest && /^[a-f0-9]{32}$/.test(guest)) {
+    const response = await fetch('/api/expedition', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ guest, action: 'read' }),
+    });
+    if (!response.ok) throw Error();
+    const { journal } = await response.json();
+    if (!localStorage.getItem(key)) localStorage.setItem(key, JSON.stringify(journal));
+    localStorage.removeItem(legacy);
+  }
+  const old = JSON.parse(localStorage.getItem(key) ?? 'null');
+  const page = journalPage(old, action, rev, Date.now());
+  if (!page) return new Response(null, { status: 409 });
+  if (page.journal) localStorage.setItem(key, JSON.stringify(page.journal));
+  return Response.json(page);
 }
+
 export function Expedition({ demo, practice, player, initialTier, onFinish, onExit }: GameProps) {
   const [page, setPage] = useState<Page | undefined>(() => {
     if (demo)
@@ -80,11 +93,11 @@ export function Expedition({ demo, practice, player, initialTier, onFinish, onEx
     setBusy(true);
     setMessage('');
     try {
-      const send = (action: string) =>
+      const send = (action: string) => !player ? guestJournal(action, s?.rev ?? 0) :
         sessionFetch('/api/expedition', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ...owner(player), action, rev: s?.rev ?? 0 }),
+          body: JSON.stringify({ username: player, action, rev: s?.rev ?? 0 }),
         });
       let result = await send(action);
       if (result.status === 409) {

@@ -1,6 +1,7 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
   "framework": "vite",
+  "crons": [{ "path": "/api/maintenance", "schedule": "17 5 * * *" }],
   "rewrites": [
     {
       "source": "/((?!api/).*)",

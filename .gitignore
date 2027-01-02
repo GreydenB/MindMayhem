@@ -8,3 +8,4 @@ dist
 /.forethought-dev/
 /references/
 /image.png
+/canonical-findings*.csv

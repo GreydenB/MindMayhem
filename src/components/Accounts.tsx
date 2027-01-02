@@ -128,7 +128,7 @@ export function ProfileDialog({
             aria-describedby="pace-note" onChange={e => setPace(e.target.checked)} />
         </label>
         <p id="pace-note">In round-based games, stay within the mistake limit to advance. Daily Five,
-          Equilibrium, Power Grid and brief memory displays keep their timing.</p>
+          Equilibrium, Power Grid and brief memory displays keep their timing. Adjusted pacing uses personal tiers only.</p>
         <h4>Curated Training</h4>
         <p>Choose one or more focus areas for your next five games. Your set refreshes at midnight UTC.</p>
         <div className="focus-options" role="group" aria-label="Training focus">

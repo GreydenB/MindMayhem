@@ -113,6 +113,7 @@ export function loadProgress(username: string | null = null): UserProgress {
       training: parsed.training && { ...parsed.training, ids: trainingIds(parsed.training.ids) },
       untimed: parsed.untimed === true,
       preferencesPending: parsed.preferencesPending,
+      practiceTiers: migrateTiers(parsed.practiceTiers ?? {}),
       displayName: parsed.displayName ?? username,
       avatar: avatarId(parsed.avatar),
       records: Array.isArray(parsed.records) ? migrateRecords(parsed.records) : [],
@@ -142,13 +143,13 @@ export function mergeRecords(a: PlayRecord[], b: PlayRecord[]): PlayRecord[] {
 }
 
 export function appendRecord(progress: UserProgress, record: PlayRecord, nextTier: number): UserProgress {
-  // A different tab may have finished a higher-tier session during this one.
+  // Only guests earn tiers locally. Signed-in tiers come back from the server.
   const saved = loadProgress(progress.username);
-  const tiers = mergeTiers(progress.gameTiers, saved.gameTiers);
   const next: UserProgress = {
     ...progress,
     records: mergeRecords(saved.records, [...progress.records, record]),
-    gameTiers: mergeTiers(tiers, { [record.gameId]: nextTier }),
+    gameTiers: progress.username ? progress.gameTiers
+      : mergeTiers(mergeTiers(progress.gameTiers, saved.gameTiers), { [record.gameId]: nextTier }),
   };
   saveProgress(next);
   return next;
@@ -197,6 +198,8 @@ export async function fetchCloudProfile(
     dailyGoal: 5,
   };
 }
+export class ExpiredProof extends Error {}
+export class ImportLimit extends Error {}
 export async function profileRequest(username: string, body: Record<string, unknown>) {
   const res = await sessionFetch('/api/profile', {
     method: 'POST',
@@ -204,21 +207,23 @@ export async function profileRequest(username: string, body: Record<string, unkn
     signal: AbortSignal.timeout(12000),
     body: JSON.stringify({ username, ...body }),
   });
+  if (res.status === 422 && body.record) throw new ExpiredProof();
+  if (res.status === 429 && body.action === 'import') throw new ImportLimit();
   if (!res.ok) throw new Error('Profile update could not be verified.');
   return res.json();
 }
 export async function startSession(
   username: string,
   gameId: string,
-): Promise<{ seed: string; tier: number }> {
-  return profileRequest(username, { action: 'begin', gameId });
+): Promise<{ seed: string; tier: number; challenge: string; untimed: boolean; reduced: boolean }> {
+  const reduced = gameId === 'pack-and-fold' && matchMedia('(prefers-reduced-motion: reduce)').matches;
+  return profileRequest(username, { action: 'begin', gameId, reduced });
 }
 export async function importLocal(username: string, records: PlayRecord[]) {
   for (let i = 0; i < records.length; i += 100)
     await profileRequest(username, {
       action: 'import',
-      records: records.slice(i, i + 100),
-      more: i + 100 < records.length,
+      records: records.slice(i, i + 100).map(({ proof, synced, ...record }) => record),
     });
 }
 export function guestTraining(progress: UserProgress, day = utcDay()): UserProgress {

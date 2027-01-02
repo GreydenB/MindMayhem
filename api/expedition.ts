@@ -1,62 +1,36 @@
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
-import { owns, unauthorized } from './_auth.js';
-import { masteryTier } from '../src/engine/tiers.js';
-import {
-  complete,
-  dawn,
-  dayMs,
-  depart,
-  move,
-  routeFor,
-  unlockedTier,
-  type Journal,
-} from '../src/play/journal.js';
+import { owns, reply, unauthorized, validWrite } from './_auth.js';
+import { journalPage } from '../src/play/journal.js';
 
 export async function POST(request: Request) {
+  if (!validWrite(request)) return unauthorized();
   try {
     const { username, guest, action, rev } = await request.json();
-    const user = normalizeUsername(String(username ?? ''));
-    const owner = user
-      ? 'player/' + user
-      : !username && typeof guest === 'string' && /^[a-f0-9]{32}$/.test(guest)
-        ? 'guest/' + guest
-        : null;
-    if (!owner || typeof action !== 'string') return new Response(null, { status: 400 });
-    if (user && !(await owns(request, user))) return unauthorized();
-    await ensureSchema();
+    const user = typeof username === 'string' && normalizeUsername(username);
     const sql = getSql();
-    const [row] = await sql`SELECT state FROM mm_expeditions WHERE owner=${owner}`;
-    const old = row?.state as Journal | undefined;
-    const now = Date.now();
-    const today = Math.floor(now / dayMs);
-    const current = old ? dawn(old, today) : null;
-    const canStart = !current || (current.claimed && today >= current.start + 7);
-    let next = current;
-    let awarded = false;
-    if (action !== 'read') {
-      if (rev !== (current?.rev ?? 0)) return new Response(null, { status: 409 });
-      if (action === 'start' && canStart) next = depart(today, rev + 1, unlockedTier(current));
-      else if (current && complete(current) && !current.claimed && action === 'claim') {
-        const nextTier = masteryTier((current.tier ?? 1) + Number(current.distance === routeFor(current).goal));
-        next = { ...current, claimed: true, nextTier, rev: rev + 1 };
-        awarded = true;
-      } else if (current) next = move(current, action);
-      if (current === next) return new Response(null, { status: 409 });
+    // The old random guest key can only retrieve an existing journal during
+    // migration. Guest play never creates, changes or renews database rows.
+    if (!username && action === 'read' && typeof guest === 'string' && /^[a-f0-9]{32}$/.test(guest)) {
+      await ensureSchema();
+      const [old] = await sql`SELECT state FROM mm_expeditions WHERE owner=${'guest/' + guest}
+        AND created_at>now()-interval '30 days'`;
+      return reply({ journal: old?.state ?? null });
     }
-    if (next && old !== next) {
-      const saved =
-        await sql`INSERT INTO mm_expeditions AS e(owner,state) VALUES (${owner},${JSON.stringify(next)}::jsonb)
-        ON CONFLICT(owner) DO UPDATE SET state=excluded.state WHERE (e.state->>'rev')::int=${old?.rev ?? 0} RETURNING owner`;
+    if (!user || !(await owns(request, user))) return unauthorized();
+    if (typeof action !== 'string') return new Response(null, { status: 400 });
+    const owner = 'player/' + user;
+    const [row] = await sql`SELECT state FROM mm_expeditions WHERE owner=${owner}`;
+    const old = row?.state ?? null;
+    const page = journalPage(old, action, rev, Date.now());
+    if (!page) return new Response(null, { status: 409 });
+    if (page.journal && old !== page.journal) {
+      const saved = await sql`INSERT INTO mm_expeditions AS e(owner,state)
+        VALUES (${owner},${JSON.stringify(page.journal)}::jsonb)
+        ON CONFLICT(owner) DO UPDATE SET state=excluded.state
+        WHERE (e.state->>'rev')::int=${old?.rev ?? 0} RETURNING owner`;
       if (!saved.length) return new Response(null, { status: 409 });
     }
-    return Response.json({
-      journal: next,
-      tier: unlockedTier(next),
-      today,
-      resetIn: (today + 1) * dayMs - now,
-      awarded,
-      canStart: !next || (next.claimed && today >= next.start + 7),
-    });
+    return reply(page);
   } catch {
     return new Response(null, { status: 503 });
   }

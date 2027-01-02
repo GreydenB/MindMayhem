@@ -13,7 +13,8 @@ import { MAX_TIER } from '../engine/tiers';
 import { mistakeAllowance } from '../play/engine';
 import { registry, trainingLength } from '../play/registry';
 import { sound } from '../engine/sound';
-import { hasSeenTutorial, startSession } from '../engine/storage';
+import { hasSeenTutorial, profileRequest, startSession } from '../engine/storage';
+import type { PlayEvent } from '../play/engine';
 import { GameMeta, GameProps, GameSessionOutput, PlayRecord, UserProgress } from '../types/game';
 
 interface GameShellProps {
@@ -63,23 +64,36 @@ export const GameShell: React.FC<GameShellProps> = ({
 
   const catMeta = CATEGORY_MAP[game.category];
 
+  const abandon = () => {
+    if (phase === 'playing' && player && session)
+      void profileRequest(player, { action: 'abandon', seed: session.seed }).catch(() => {});
+  };
   const leave = () => {
+    abandon();
     if (document.fullscreenElement) void document.exitFullscreen();
     onBack();
   };
 
   const [starting, setStarting] = useState(false);
-  const [sessionSeed, setSessionSeed] = useState<string>();
+  const [session, setSession] = useState<Awaited<ReturnType<typeof startSession>>>();
+  const checkpoint = React.useRef<Promise<string | undefined>>(Promise.resolve(undefined));
+  const observe = (events: PlayEvent[]) => {
+    if (!session || !player || session.untimed || session.reduced) return;
+    checkpoint.current = checkpoint.current.then(async challenge => {
+      if (!challenge) return;
+      const data = await profileRequest(player, { action: 'observe', seed: session.seed, challenge, events });
+      return data.challenge;
+    }).catch(() => undefined);
+  };
   const launchPlay = async () => {
     if (starting) return;
     sound.click();
     let tier = currentTier;
-    let seed: string | undefined;
+    let attempt;
     if (player && !game.persistent) {
       setStarting(true);
       try {
-        const attempt = await startSession(player, game.id);
-        seed = attempt.seed;
+        attempt = await startSession(player, game.id);
         tier = attempt.tier;
       } catch {
         // A disconnected player can still train. The result is personal only.
@@ -88,7 +102,8 @@ export const GameShell: React.FC<GameShellProps> = ({
       }
     }
     setActiveRunTier(tier);
-    setSessionSeed(seed);
+    setSession(attempt);
+    checkpoint.current = Promise.resolve(attempt?.challenge);
     setRunKey((k) => k + 1);
     setPhase('playing');
   };
@@ -98,7 +113,13 @@ export const GameShell: React.FC<GameShellProps> = ({
     setPhase('tutorial');
   };
 
-  const handleFinish = (output: GameSessionOutput) => {
+  const handleFinish = async (output: GameSessionOutput) => {
+    if (output.proof && 'seed' in output.proof) {
+      const challenge = await checkpoint.current;
+      // A connection failure must not promote a result to the ranked track.
+      if (!challenge) abandon();
+      output = { ...output, proof: challenge ? { ...output.proof, challenge } : undefined };
+    }
     sound.complete();
     const played = game.id === 'expedition' ? output.levelReached : activeRunTier;
     setActiveRunTier(played);
@@ -207,11 +228,14 @@ export const GameShell: React.FC<GameShellProps> = ({
         <Component
           player={player}
           key={runKey}
-          sessionSeed={sessionSeed}
-          untimed={progress.untimed}
+          gameId={game.id}
+          sessionSeed={session?.seed}
+          sessionReduced={session?.reduced}
+          onRound={observe}
+          untimed={session?.untimed ?? progress.untimed}
           initialTier={activeRunTier}
           onFinish={handleFinish}
-          onExit={() => setPhase('briefing')}
+          onExit={() => { abandon(); setPhase('briefing'); }}
         />
       )}
 
@@ -226,7 +250,10 @@ export const GameShell: React.FC<GameShellProps> = ({
             <p style={{ color: '#cbd5e1', margin: '0 0 14px' }}>{lastOutput.summary}</p>
 
             {player && !lastRecord.proof && (
-              <p>Offline play · This result counts toward your personal record only.</p>
+              <p>This result counts toward your personal record only.</p>
+            )}
+            {player && lastRecord.proof && (session?.untimed || session?.reduced) && (
+              <p>Adjusted timing · Your progress is saved separately from ranked play.</p>
             )}
             {tierDelta !== 0 && (
               <div

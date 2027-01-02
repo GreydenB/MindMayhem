@@ -10,7 +10,7 @@ const { formatAccuracy } = require('../src/engine/scoring.ts');
 function playTables(slot, version) {
   const run = new Run(registry[slot.id], slot.seed, 1, [], version, false, true);
   const events = [];
-  const press = (input, at = run.now) => {
+  const press = (input, at = run.now + 50) => {
     events.push([at, input]);
     run.action(at, input);
   };
@@ -58,7 +58,7 @@ module.exports = async (post, load, setClock) => {
   for (const event of events) local.challenge.onAction(event);
   await local.flush(run.result);
   assert.deepEqual(withGuestProgress(guest).slots.find(s => s.id === game).outcome, outcome);
-  const send = async (action, data = {}) => (await post({ action, game, date, ...data })).json();
+  const send = async (action, data = {}) => (await post({ action, game, date, playRounds: true, ...data })).json();
   const start = await send('start');
   assert.equal(start.seed, slot.seed);
   const prefix = events.slice(0, 13);

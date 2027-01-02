@@ -12,7 +12,7 @@ export interface CategoryMeta {
 }
 
 export type Proof =
-  | { seed: string; events: import('../play/engine').PlayEvent[]; elapsed: number; reduced?: boolean; untimed?: boolean }
+  | { seed: string; challenge?: string; events: import('../play/engine').PlayEvent[]; elapsed: number; reduced?: boolean; untimed?: boolean }
   | { rev: number; day: number };
 export interface GameSessionOutput {
   proof?: Proof;
@@ -37,8 +37,11 @@ export interface GameSessionOutput {
 }
 
 export interface GameProps {
+  gameId?: string;
   untimed?: boolean;
   sessionSeed?: string;
+  sessionReduced?: boolean;
+  onRound?: (events: import('../play/engine').PlayEvent[]) => void;
   challenge?: import('../play/engine').Replay;
   /** A read-only example at a fixed point in a tutorial. */
   demo?: Pick<import('../play/engine').Replay, 'seed' | 'events' | 'elapsed'>;
@@ -93,6 +96,7 @@ export interface UserProgress {
   records: PlayRecord[];
   /** Per-game unlocked mastery tier (1..10) */
   gameTiers: Record<string, number>;
+  practiceTiers?: Record<string, number>;
   soundEnabled: boolean;
   untimed: boolean;
   dailyGoal: number;

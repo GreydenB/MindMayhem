@@ -16,7 +16,11 @@ Choose **Change icon**, select a picture and choose **Save icon**. The red fox i
 
 Open **Friends** in the dashboard, FCR leaderboard or Daily Five. Enter a username with or without @ and choose **Send request**. The recipient can accept or decline. The sender can cancel a pending request. Either player can remove a friendship.
 
-The FCR leaderboard uses verified training results and existing server history, excluding imported personal records. The Daily Five board uses today's completed sets. Both boards show you and your accepted friends. [Global placement](daily-five.md#friends-and-global-placement) uses anonymous totals.
+The FCR leaderboard counts standard training runs verified by the server and completed Expeditions verified from a signed-in journal. Your personal history also includes imports, offline play and adjusted timing. The Daily Five board uses today's completed sets. Both boards show you and your accepted friends. The [global comparison](daily-five.md#friends-and-global-placement) uses a rounded daily snapshot.
+
+Ranked tiers start at Tier 1 with this update. Earlier training records lack the timing and tier history required for verification. They remain in your personal history. Adjusted timing uses a separate tier for each game. Changing your preferences takes effect the next time you start a game. Expedition progression still comes from your journal.
+
+Guest Expeditions save in this browser. Open an existing guest journal on its original device within 30 days of the database update to copy it to browser storage. Signed-in journals still sync across devices.
 
 ## Upgrading old profiles
 
@@ -34,5 +38,8 @@ Give the code privately to that player. They choose **Sign in → Upgrade old pr
 
 - The server uses Node’s scrypt with a random salt for each password. Only the derived value and salt are stored. A successful login issues a random 30-day HttpOnly session cookie. The database stores a digest of the token. Signing out revokes the current session.
 - Production uses HTTPS, a host-only Secure cookie, same-origin checks for browser writes and database-backed attempt limits. The local HTTP exception is restricted to loopback development.
+- On Vercel, the server uses the platform's [forwarded address](https://vercel.com/docs/headers/request-headers) for admission. Other environments share one fallback bucket until a trusted source is configured. The source budget is 60 attempts including up to 24 registrations per 10 minutes. Wrong credentials add a delay specific to the source and username.
+- Each account can have 32 open games and 2,000 imports. The database allows 50,000 open games, 100,000 imports and 50,000 accounts. Review these limits in `api/_db.ts` as usage grows. Existing personal history is retained.
+- Set [`CRON_SECRET`](https://vercel.com/docs/schedules/cron-jobs/manage-cron-jobs) on Vercel for the daily maintenance job. The job rejects unauthenticated requests. During normal traffic a cleanup check also runs at most hourly. Cleanup removes expired throttles and login sessions, training sessions older than seven days and legacy guest journals older than 30 days.
 - `npm run dev` uses an isolated in-memory PostgreSQL database. Restarting Vite clears test accounts. The upgrade command connects to the configured external database and does not target this local database.
 - `npm test` runs integration tests in a fresh local database. `npm run check` covers client and API types.

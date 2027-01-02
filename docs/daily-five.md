@@ -58,7 +58,7 @@ Each category uses a separate date/category stream over the sorted eligible IDs.
 
 ## Official results
 
-Start records the server time once per username, game and date. Inputs carry integer offsets in milliseconds. The server checks dates, version, event bounds, chronological order and the persisted prefix. A conditional update prevents a stale tab from replacing another tab's inputs or a completed result. The server replays the rules at finish or resume and ignores client score fields. Leaving pauses an attempt at its saved checkpoint. Players can resume it until the next Central midnight.
+Start records the server time for each player, game and date. Inputs carry strictly increasing positive offsets in milliseconds. Each new round with input requires a checkpoint using the latest server challenge. The server replays the game, checks pacing and issues the next challenge against the saved inputs. A conditional update prevents a stale tab from replacing another tab's inputs or a completed result. The server computes the score from the replay. Leaving pauses an attempt at its saved checkpoint. Players can resume it until the next Central midnight.
 
 The browser queues checkpoints and caches the active input log on the device. The last server checkpoint is the recovery point on another device. Interrupted network access can lose a pending batch on a different device. Reopening on the original device retries its cached batch. Five completions earn one streak day. The standings count only completed sets from the same date and version. The shared card includes points and categories without seeds or solutions.
 
@@ -68,7 +68,7 @@ Official attempts require a signed-in [account](accounts.md). Server replay chec
 
 The Daily Five leaderboard shows your completed set and those of accepted friends. Ties share a rank. Pending requests grant no access. Guests can still play locally. Guest scores stay outside both comparisons.
 
-After your fifth official result, Global placement shows your rank among everyone who finished that edition. Rank equals one plus the number of higher totals. The bell curve fits a normal distribution to the mean and population standard deviation of the actual totals. Your marker shows your score. When you are the first finisher or everyone has the same score, the result explains why there is no curve. Refresh the friends leaderboard to update both comparisons.
+After your fifth official result, the global comparison becomes available once at least 25 players have finished that edition. The server publishes one snapshot for the day, rounding the average and population standard deviation to the nearest ten points. Later finishes leave the snapshot unchanged. The curve shows how your score compares with this approximate distribution and is hidden when the rounded spread is zero.
 
 The server sums the five saved results in `mm_attempts` for the edition and its published games. No second score submission is needed. Only the names and scores of friends and the signed-in player appear in the response. Global comparisons return aggregate statistics.
 

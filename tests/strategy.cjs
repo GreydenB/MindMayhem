@@ -636,6 +636,7 @@ exports.testDaily = async (post, sql, setClock) => {
   const session = new Run(legacyRules, resume.seed, shape.level, resume.events);
   const action = session.action.bind(session);
   session.action = (ms, input) => {
+    ms = Math.max(ms, session.now + 50);
     resume.events.push([ms, input]);
     action(ms, input);
   };
@@ -643,7 +644,7 @@ exports.testDaily = async (post, sql, setClock) => {
   assert.equal(resume.elapsed, 200); // Legacy checkpoint resumes at its last recorded input.
   setClock(started + 250 + session.now - resume.elapsed);
   const ended = await (
-    await post({ action: 'finish', date: oldDate, game: 'shapesmith', events: resume.events })
+    await post({ action: 'finish', date: oldDate, game: 'shapesmith', events: resume.events, playRounds: true })
   ).json();
   assert.equal(ended.result.raw, score);
 
@@ -656,7 +657,7 @@ exports.testDaily = async (post, sql, setClock) => {
     const date = day.date,
       start = Date.parse(date + 'T12:00Z') + 1000;
     const send = async (action, events) => {
-      const response = await post({ date, game, action, events });
+      const response = await post({ date, game, action, events, playRounds: true });
       assert.equal(response.status, 200);
       return response.json();
     };

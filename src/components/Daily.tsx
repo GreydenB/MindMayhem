@@ -166,6 +166,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
             await api('', {
               ...base,
               session: pending.session,
+              challenge: pending.challenge,
               events: pending.events,
               elapsed: pending.elapsed,
               action: pending.finish ? 'finish' : 'pause',
@@ -183,6 +184,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
       }
       const events: PlayEvent[] = start.events.slice();
       const origin = performance.now() - start.elapsed;
+      let challenge = start.challenge;
       let queue = Promise.resolve(),
         delay: number | undefined,
         closed = false;
@@ -190,6 +192,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
         return {
           events,
           session: start.session,
+          challenge,
           elapsed: Math.max(events.at(-1)?.[0] ?? 0, Math.floor(performance.now() - origin)),
           finish,
         };
@@ -211,11 +214,13 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
               ...base,
               action,
               session: point.session,
-              elapsed: point.elapsed,
+              challenge,
+              elapsed: action === 'save' ? events[count - 1][0] : point.elapsed,
               events: events.slice(0, count),
             },
             action !== 'save' && document.hidden,
           );
+          if (data.challenge) challenge = data.challenge;
           if (action === 'finish' && !data.result) throw Error('Your last move is saved. Resume to finish.');
           if (action !== 'save' || (!closed && events.length === count)) cache();
           fail('');
@@ -223,11 +228,12 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
         queue = queue.catch(() => {}).then(sync);
         return queue;
       };
-      const onAction = (event: PlayEvent) => {
+      const onAction = (event: PlayEvent, newRound?: boolean) => {
         if (closed) return;
         events.push(event);
         cache(batch(false));
-        if (delay === undefined)
+        if (newRound) void flush('save').catch(() => fail('Sync interrupted. Keep this tab open.'));
+        else if (delay === undefined)
           delay = window.setTimeout(() => {
             void flush('save').catch(() => fail('Sync interrupted. Keep this tab open.'));
           }, 175);
@@ -309,6 +315,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
           <Game
             key={slot.id}
             initialTier={slot.level}
+            gameId={active.id}
             challenge={active.challenge}
             onExit={() => leave()}
             onFinish={leave}
@@ -451,6 +458,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
               )}
             </div>
             {done === 5 && day.comparison && <GlobalResult stats={day.comparison} total={total} />}
+            {username && done === 5 && !day.comparison && <p>Global comparison appears after at least 25 players finish.</p>}
             {done < 5 && <p>Play in any order until reset. Your training progress stays separate.</p>}
             <div className="daily-slots">
               {day.slots.map((item) => {

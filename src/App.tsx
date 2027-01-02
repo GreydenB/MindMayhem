@@ -7,12 +7,15 @@ import { mergeTiers } from './engine/tiers';
 import { computeFcrProfile, sessionFcr, evaluateNextTier, DAY, utcDay } from './engine/scoring';
 import { sound } from './engine/sound';
 import { accountRequest, type Authenticate } from './engine/account';
+import { registry } from './play/registry';
 import type { AvatarId } from './engine/avatars';
 import {
   appendRecord,
   clearProgress,
   fetchCloudProfile,
   MissingProfile,
+  ExpiredProof,
+  ImportLimit,
   fetchLeaderboard,
   ACTIVE_USER_KEY,
   loadProgress,
@@ -210,7 +213,6 @@ export default function App() {
     async function hydrate(user: string) {
       const registering = transfer.current === user;
       if (registering) {
-        await importLocal(user, local.records);
         await profileRequest(user, { action: 'preferences', preferences: local.preferences, untimed: local.untimed });
         if (!local.soundEnabled) await profileRequest(user, { action: 'sound', soundEnabled: false });
       }
@@ -220,9 +222,24 @@ export default function App() {
       const known = new Set(cloud.records.map((r) => r.id));
       const pending = local.records.filter((r) => !r.synced && !known.has(r.id));
       const personal = pending.filter((r) => !r.proof);
-      if (personal.length) await importLocal(user, personal);
+      let limited = false;
       for (const record of pending.filter((r) => r.proof)) {
-        await profileRequest(user, { record });
+        try {
+          await profileRequest(user, { record });
+        } catch (error) {
+          if (!(error instanceof ExpiredProof)) throw error;
+          // Offline runs from an older release or an expired session can
+          // still be retained as personal history.
+          personal.push(record);
+        }
+      }
+      if (personal.length) {
+        try {
+          await importLocal(user, personal);
+        } catch (error) {
+          if (!(error instanceof ImportLimit)) throw error;
+          limited = true;
+        }
       }
       if (!registering && local.preferencesPending)
         await profileRequest(user, { action: 'preferences', preferences: local.preferences, untimed: local.untimed });
@@ -235,14 +252,14 @@ export default function App() {
       commit({
         ...cloud,
         records: mergeRecords(newPlays, cloud.records),
-        gameTiers: mergeTiers(current.gameTiers, cloud.gameTiers),
+        gameTiers: cloud.gameTiers,
         preferences: current.preferences !== local.preferences ? current.preferences : cloud.preferences,
         untimed: current.preferences !== local.preferences ? current.untimed : cloud.untimed,
         soundEnabled: current.soundEnabled !== local.soundEnabled ? current.soundEnabled : cloud.soundEnabled,
         avatar: current.avatar !== local.avatar ? current.avatar : cloud.avatar,
       });
-      setSyncStatus('synced');
-      setSyncError(null);
+      setSyncStatus(limited ? 'offline' : 'synced');
+      setSyncError(limited ? 'Import limit reached. Some personal games are saved only on this device.' : null);
     }
     void hydrate(active).catch((error) => {
       if (cancelled || latest.current.username !== active) return;
@@ -265,7 +282,7 @@ export default function App() {
     setSyncStatus('syncing');
     transfer.current = credentials.action === 'register' ? user : null;
     commit(transfer.current ? {
-      ...progress, username: user, displayName: user, preferencesPending: true,
+      ...progress, username: user, displayName: user, preferencesPending: true, gameTiers: {},
       records: progress.records.map(r => ({ ...r, synced: false })),
     } : loadProgress(user));
   };
@@ -305,8 +322,10 @@ export default function App() {
 
   const handleRecordResult = (game: GameMeta, output: GameSessionOutput, tierPlayed: number) => {
     const { nextTier, delta } = evaluateNextTier(tierPlayed, output, game);
-    const previous = latest.current.gameTiers[game.id] ?? 1;
     const proof = progress.username ? output.proof : undefined;
+    const adjusted = proof && 'seed' in proof && (proof.untimed || proof.reduced);
+    const tiers = adjusted ? latest.current.practiceTiers : latest.current.gameTiers;
+    const previous = tiers?.[game.id] ?? 1;
     const id = proof
       ? 'seed' in proof
         ? proof.seed
@@ -340,7 +359,10 @@ export default function App() {
           if (current.username !== user) return;
           commit({
             ...current,
-            gameTiers: data?.nextTier
+            practiceTiers: data?.ranked === false && data.nextTier
+              ? mergeTiers(current.practiceTiers ?? {}, { [game.id]: data.nextTier })
+              : current.practiceTiers,
+            gameTiers: data?.ranked && data.nextTier
               ? mergeTiers(current.gameTiers, { [game.id]: data.nextTier })
               : current.gameTiers,
             records: current.records.map((r) =>
@@ -351,8 +373,9 @@ export default function App() {
         })
         .catch(() => setSyncStatus('offline'));
     }
+    if (user && !proof) return { record: rec, nextTier: tierPlayed, tierDelta: 0 as const };
     const tierDelta: 0 | 1 = nextTier > previous ? delta : 0;
-    return { record: rec, nextTier: next.gameTiers[game.id], tierDelta };
+    return { record: rec, nextTier: Math.max(previous, nextTier), tierDelta };
   };
 
   const handleResetProgress = () => {
@@ -387,10 +410,19 @@ export default function App() {
         }}
       />
     );
+  const visibleTiers = { ...progress.gameTiers };
+  if (progress.username) {
+    for (const [id, rules] of Object.entries(registry)) {
+      if ((progress.untimed && (!rules.duration || rules.rounds)) ||
+          (id === 'pack-and-fold' && matchMedia('(prefers-reduced-motion: reduce)').matches)) {
+        visibleTiers[id] = progress.practiceTiers?.[id] ?? 1;
+      }
+    }
+  }
   if (activeGameId && GAME_MAP[activeGameId] && GAME_COMPONENTS[activeGameId]) {
     const game = GAME_MAP[activeGameId];
     const Component = GAME_COMPONENTS[activeGameId];
-    const currentTier = progress.gameTiers[game.id] ?? 1;
+    const currentTier = visibleTiers[game.id] ?? 1;
     const gameRecords = progress.records.filter((r) => r.gameId === game.id);
     const bestRecord =
       gameRecords.length > 0 ? gameRecords.reduce((best, cur) => (cur.fcr > best.fcr ? cur : best)) : null;
@@ -435,7 +467,7 @@ export default function App() {
       savePreferences={savePreferences}
       profile={profile}
       records={progress.records}
-      gameTiers={progress.gameTiers}
+      gameTiers={visibleTiers}
       username={progress.username}
       displayName={progress.displayName}
       avatar={progress.avatar}

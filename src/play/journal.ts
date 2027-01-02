@@ -345,3 +345,27 @@ export function expeditionScore(s: Journal, tier: number): GameSessionOutput {
     ],
   };
 }
+
+// The same rules apply to local guest journals and authenticated server journals.
+// Only the latter can be used as proof of a ranked Expedition.
+export function journalPage(old: Journal | null, action: string, rev: number, now: number) {
+  const today = Math.floor(now / dayMs);
+  const current = old ? dawn(old, today) : null;
+  const canStart = !current || (current.claimed && today >= current.start + 7);
+  let journal = current;
+  let awarded = false;
+  if (action !== 'read') {
+    if (rev !== (current?.rev ?? 0)) return;
+    if (action === 'start' && canStart) journal = depart(today, rev + 1, unlockedTier(current));
+    else if (current && complete(current) && !current.claimed && action === 'claim') {
+      const nextTier = masteryTier((current.tier ?? 1) + Number(current.distance === routeFor(current).goal));
+      journal = { ...current, claimed: true, nextTier, rev: rev + 1 };
+      awarded = true;
+    } else if (current) journal = move(current, action);
+    if (current === journal) return;
+  }
+  return {
+    journal, tier: unlockedTier(journal), today, resetIn: (today + 1) * dayMs - now, awarded,
+    canStart: !journal || (journal.claimed && today >= journal.start + 7),
+  };
+}

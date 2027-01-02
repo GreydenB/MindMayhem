@@ -124,6 +124,27 @@ module.exports = async (sql, setClock) => {
         body: JSON.stringify({ username, ...params }),
       }),
     );
+  async function observe(session, gameId, events, elapsed, username) {
+    const origin = Date.now();
+    const run = new Run(registry[gameId], session.seed, session.tier);
+    let last = -1, challenge = session.challenge;
+    for (const [i, [at, input]] of events.entries()) {
+      run.advance(at);
+      if (run.round !== last) {
+        setClock(origin + at);
+        const data = { action: 'observe', seed: session.seed, events: events.slice(0, i + 1), challenge };
+        const response = await post(data, username);
+        assert.equal(response.status, 200);
+        challenge = (await response.json()).challenge;
+        assert.notEqual(challenge, data.challenge);
+        if (!i) assert.equal((await post(data, username)).status, 422, 'old receipt');
+      }
+      last = run.round;
+      run.action(at, input);
+    }
+    setClock(origin + elapsed);
+    return challenge;
+  }
   const missing = await account.GET(new Request('http://localhost/api/profile?username=removed&restore=1'));
   assert.equal(missing.status, 401);
   assert.equal((await sql`SELECT username FROM mm_profiles WHERE username='removed'`).length, 0);
@@ -155,7 +176,9 @@ module.exports = async (sql, setClock) => {
   assert.deepEqual(initial, manifest('2027-03-05'));
   const pacePlayer = 'paced';
   await read(pacePlayer);
+  assert((await post({ action: 'preferences', preferences: [], untimed: true }, pacePlayer)).ok);
   const sessionStart = await (await post({ action: 'begin', gameId: 'crosswire' }, pacePlayer)).json();
+  assert.equal(sessionStart.untimed, true);
   const paced = new Run(registry.crosswire, sessionStart.seed, 1, [], undefined, true);
   const moves = [];
   while (!paced.result) {
@@ -167,8 +190,18 @@ module.exports = async (sql, setClock) => {
     gameId: 'crosswire',
     proof: { seed: sessionStart.seed, events: moves, elapsed: paced.now, untimed: true },
   } }, pacePlayer);
-  assert.equal((await saved.json()).record.rawScore, paced.result.score);
-  assert.equal((await read(pacePlayer)).gameTiers.crosswire, 2);
+  const practice = await saved.json();
+  assert.equal(practice.record.rawScore, paced.result.score);
+  assert.equal(practice.ranked, false);
+  assert.equal((await read(pacePlayer)).practiceTiers.crosswire, 2);
+  assert.equal((await read(pacePlayer)).gameTiers.crosswire, undefined);
+  assert.deepEqual((await (await leaders.GET(accounts.get(pacePlayer))).json()).entries, []);
+  assert((await post({ action: 'preferences', preferences: [], untimed: false })).ok);
+  const timed = await (await post({ action: 'begin', gameId: 'oddity' })).json();
+  setClock(Date.now() + 1000);
+  for (const events of [[[0, '0']], [[200, '0'], [200, '1']], [[50, '0']]]) {
+    assert.equal((await post({ action: 'observe', seed: timed.seed, challenge: timed.challenge, events })).status, 422);
+  }
   assert.equal(
     (await post({ overallFcr: 1000, gameTiers: { wildframe: 100 }, categoryFcr: { strategy: 1000 } })).status,
     400,
@@ -187,7 +220,10 @@ module.exports = async (sql, setClock) => {
   const proof = { seed: start.seed, events, elapsed: run.now };
   const submission = { record: { ...record('bogus', 'wildframe', 1e10, 1, 100), proof } };
   assert.equal((await post(submission)).status, 422, 'future inputs');
-  setClock(Date.now() + run.now);
+  proof.challenge = await observe(start, 'wildframe', events, run.now);
+  for (const changed of [{ untimed: true }, { reduced: true }, { challenge: start.challenge }]) {
+    assert.equal((await post({ record: { gameId: 'wildframe', proof: { ...proof, ...changed } } })).status, 422);
+  }
   assert.equal((await post(submission, 'alice')).status, 422, 'wrong player');
   for (const bad of [events.slice(0, 2), events.slice().reverse(), [[0, {}]]]) {
     assert.equal(
@@ -212,22 +248,24 @@ module.exports = async (sql, setClock) => {
   assert.equal((await ranking()).totalPlays, 1);
   assert.equal((await read()).totalPlays, 1);
   assert.equal((await ranking()).overallFcr, settled.overallFcr);
-  const carry = record('legacy-local', 'brain-shift', 386);
+  const carry = record('legacy-local', 'brain-shift', 386, 1, 10);
   assert((await post({ action: 'import', records: [carry] })).ok);
+  assert.equal((await read()).gameTiers.janus, undefined);
+  assert.equal((await (await post({ action: 'begin', gameId: 'janus' })).json()).tier, 1);
   assert.equal((await read()).records.length, 2);
   assert.equal((await ranking()).overallFcr, settled.overallFcr);
   await sql`INSERT INTO mm_records(id,username,game_id,category,ts,raw_score,cpi,accuracy,level_reached,tier_played,summary)
  SELECT 'history'||n,'testfcr','brain-shift','attention',${Date.now()}::bigint-n*1000,800,1,.7,3,1,'legacy' FROM generate_series(1,405) n`;
   const history = await read();
   assert.equal(history.records.length, 407);
-  assert.equal((await ranking()).totalPlays, 406, 'active games and aliases, excluding personal records');
+  assert.equal((await ranking()).totalPlays, 1, 'only verified ranked plays');
   assert(
     history.records.some((r) => r.id === 'history1' && r.gameId === 'janus' && r.category === 'flexibility'),
   );
   assert.equal(history.overallFcr, profile(history.records).overallFcr);
   assert.equal(
     (await ranking()).overallFcr,
-    profile(history.records.filter((r) => r.id !== carry.id)).overallFcr,
+    settled.overallFcr,
   );
   // Long-running games are verified using their saved state, independently
   // of both the regular replay log and any scores provided by the client.
@@ -253,10 +291,15 @@ module.exports = async (sql, setClock) => {
     tour.advance(tour.due);
   }
   setClock(Date.now() + tour.now);
+  const bulk = { seed: session.seed, challenge: session.challenge, events: photos };
+  assert.equal((await post({ action: 'observe', ...bulk }, player)).status, 422, 'one challenge per round');
+  assert.equal((await post({ record: { gameId: 'parallax', proof: { ...bulk, elapsed: tour.now } } }, player)).status,
+    422, 'a completed log without server checkpoints is not ranked');
+  const challenge = await observe(session, 'parallax', photos, tour.now, player);
   const journey = {
     record: {
       gameId: 'parallax',
-      proof: { seed: session.seed, events: photos, elapsed: tour.now },
+      proof: { seed: session.seed, events: photos, elapsed: tour.now, challenge },
     },
   };
   assert.equal((await post(journey, player)).status, 200);
@@ -272,7 +315,7 @@ module.exports = async (sql, setClock) => {
   // already reached the cap. Keep both the actual play tier and the win.
   const delayed = await (await post({ action: 'begin', gameId: 'parallax' }, player)).json();
   assert.equal(delayed.tier, 2);
-  await sql`UPDATE mm_profiles SET game_tiers='{"parallax":10}'::jsonb WHERE username=${player}`;
+  await sql`UPDATE mm_profiles SET ranked_tiers='{"parallax":10}'::jsonb WHERE username=${player}`;
   const stale = new Run(registry.parallax, delayed.seed, delayed.tier);
   const misses = [];
   while (!stale.result) {
@@ -280,9 +323,9 @@ module.exports = async (sql, setClock) => {
     stale.action(...misses.at(-1));
     stale.advance(stale.due);
   }
-  setClock(Date.now() + stale.now);
+  const later = await observe(delayed, 'parallax', misses, stale.now, player);
   const late = await (await post({
-    record: { gameId: 'parallax', proof: { seed: delayed.seed, events: misses, elapsed: stale.now } },
+    record: { gameId: 'parallax', proof: { seed: delayed.seed, events: misses, elapsed: stale.now, challenge: later } },
   }, player)).json();
   assert.equal(late.record.tierPlayed, 2);
   assert.equal(late.nextTier, 10);

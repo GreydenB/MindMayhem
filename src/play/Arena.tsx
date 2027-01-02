@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, useReducer, type ReactNode, type CSSProperties } from 'react';
 import type { GameProps } from '../types/game';
 import { Run, type Rules } from './engine';
+import { roundSpacing } from './pacing';
 import { sound } from '../engine/sound';
 import './arena.css';
 type Keys = Record<string, string>;
@@ -37,15 +38,22 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
   const start = useRef(performance.now() - (replay?.elapsed ?? 0));
   const done = useRef(false);
   const actions = useRef<import('./engine').PlayEvent[]>([]);
+  const last = useRef({ round: -1, at: 0, time: replay?.events.at(-1)?.[0] ?? 0 });
   const tick = (input?: string) => {
     if (demo || done.current) return;
     const time = Math.max(0, Math.floor(performance.now() - start.current));
     const prev = run.flashAt;
     run.advance(time);
     if (input !== undefined && !run.result) {
+      const fresh = run.round !== last.current.round;
+      if (time <= last.current.time || (fresh && time - last.current.at < roundSpacing(props.gameId ?? ''))) return;
+      last.current = { round: run.round, at: fresh ? time : last.current.at, time };
       run.action(time, input);
-      challenge?.onAction([time, input]);
-      if (props.sessionSeed) actions.current.push([time, input]);
+      challenge?.onAction([time, input], fresh);
+      if (props.sessionSeed) {
+        actions.current.push([time, input]);
+        if (fresh) props.onRound?.(actions.current.slice());
+      }
     }
     if (prev !== run.flashAt) {
       if (run.good && rules.chime) sound.accent(rules.chime);
@@ -63,7 +71,7 @@ export function usePlay<S>(props: GameProps, rules: Rules<S>, keys: Keys = {}) {
                 elapsed: run.now,
                 untimed: run.untimed,
                 events: actions.current,
-                reduced: matchMedia('(prefers-reduced-motion: reduce)').matches,
+                reduced: props.sessionReduced === true,
               },
             }
           : run.result,

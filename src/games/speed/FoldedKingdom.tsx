@@ -235,7 +235,7 @@ const KingdomBoard = memo(function KingdomBoard({
 
 export function FoldedKingdom(props: GameProps) {
   const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-  const { s, run, send } = usePlay(props, kingdomRules(!props.challenge && reduced));
+  const { s, run, send } = usePlay(props, kingdomRules(!props.challenge && (props.sessionReduced ?? reduced)));
   const { board } = s,
     fold = s.fold && reduced ? { ...s.fold, phase: 'settled' as const } : s.fold;
   const round = run.roundNumber,

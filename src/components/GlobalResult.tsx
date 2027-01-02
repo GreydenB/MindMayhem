@@ -3,29 +3,19 @@ import type { Day } from '../play/daily';
 type Stats = NonNullable<Day['comparison']>;
 
 export function GlobalResult({ stats, total }: { stats: Stats; total: number }) {
-  const { count, rank, tied, mean, deviation } = stats;
-  const below = count - rank + 1 - tied;
+  const { mean, deviation } = stats;
   return (
     <section className="global-result" aria-labelledby="placement-heading">
       <div className="standing-heading">
-        <h2 id="placement-heading">Global placement</h2>
-        <strong>{tied > 1 ? 'Tied ' : ''}#{rank.toLocaleString()} of {count.toLocaleString()}</strong>
+        <h2 id="placement-heading">Global comparison</h2>
       </div>
-      {count === 1 ? (
-        <p>You’re the first to finish today. Check back as more players complete all five games.</p>
-      ) : deviation === 0 ? (
-        <p>All {count.toLocaleString()} finishers scored {total}. The curve will appear when scores differ.</p>
-      ) : (
-        <>
-          <p>{below.toLocaleString()} scored lower · {(tied - 1).toLocaleString()} tied with you · {(rank - 1).toLocaleString()} scored higher</p>
-          <Curve {...{ mean, deviation, total }} />
-          <div className="curve-key">
-            <span>You <b>{total}</b></span>
-            <span>Global average <b>{mean.toFixed(1)}</b></span>
-          </div>
-          <p className="curve-note">The bell curve estimates today’s score distribution. Your rank uses actual results from everyone who finished.</p>
-        </>
-      )}
+      {deviation > 0 && <Curve {...{ mean, deviation, total }} />}
+      <div className="curve-key">
+        <span>You <b>{total}</b></span>
+        <span>Approximate average <b>{mean}</b></span>
+      </div>
+      <p className="curve-note">This snapshot uses at least 25 completed sets. The average and spread
+        are rounded to the nearest 10 points and stay fixed for the day.</p>
     </section>
   );
 }
@@ -42,7 +32,7 @@ function Curve({ total, mean, deviation }: Pick<Stats, 'mean' | 'deviation'> & {
   });
   const line = 'M' + points.join('L');
   return (
-    <svg viewBox="0 0 560 186" role="img" aria-label={'Your score ' + total + ' compared with the global average of ' + mean.toFixed(1)}>
+    <svg viewBox="0 0 560 186" role="img" aria-label={'Your score ' + total + ' compared with the approximate average of ' + mean}>
       <defs>
         <linearGradient id="score-fill" x2="0" y2="1">
           <stop stopColor="#71e2d5" stopOpacity=".45" />

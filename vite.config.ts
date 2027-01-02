@@ -58,13 +58,14 @@ export default defineConfig({
   },
   server: {
     port: 5173,
-    watch: { ignored: ['**/.forethought-dev/**'] },
+    watch: { ignored: ['**/.forethought-dev/**', '**/canonical-findings*.csv'] },
     fs: {
       deny: [
         '.env',
         '.env.*',
         '*.{crt,pem}',
         '**/.git/**',
+        '**/canonical-findings*.csv',
         '**/.forethought-dev/**',
         '**/REDESIGN_PLAN.md',
         '**/PROGRESS.md',

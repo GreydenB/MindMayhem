@@ -11,12 +11,12 @@ export async function GET(request: Request) {
     const players = await peers(user);
     const sql = getSql();
     // Only the most recent nine plays per game affect its estimate. Rank
-    // from validated plays and original server history, never client totals.
+    // only from server-settled, standard-mode plays.
     const rows = await sql`SELECT * FROM (
     SELECT r.*,p.display_name,p.avatar,ROW_NUMBER() OVER(PARTITION BY r.username,r.game_id ORDER BY ts DESC,id DESC) AS n,
       COUNT(*) OVER(PARTITION BY r.username) AS plays
     FROM mm_records r JOIN mm_profiles p ON r.username=p.username
-    WHERE r.username=ANY(${players}::text[]) AND NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
+    WHERE r.username=ANY(${players}::text[]) AND ranked AND NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
   ) AS recent WHERE n<=9`;
     const groups = new Map<string, typeof rows>();
     for (const row of rows) {

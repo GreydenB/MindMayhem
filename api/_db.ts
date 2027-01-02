@@ -71,6 +71,7 @@ async function createSchema() {
     token_hash TEXT PRIMARY KEY, username TEXT NOT NULL REFERENCES mm_profiles(username) ON DELETE CASCADE,
     expires TIMESTAMPTZ NOT NULL)`;
   await sql`CREATE INDEX IF NOT EXISTS mm_login_expiry ON mm_logins(expires)`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_login_owner ON mm_logins(username,expires DESC)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_auth_limits(
     bucket TEXT PRIMARY KEY, attempts INTEGER NOT NULL, expires TIMESTAMPTZ NOT NULL)`;
   await sql`CREATE INDEX IF NOT EXISTS mm_limit_expiry ON mm_auth_limits(expires)`;
@@ -99,6 +100,39 @@ async function createSchema() {
   await sql`ALTER TABLE mm_attempts ADD COLUMN IF NOT EXISTS elapsed_ms BIGINT, ADD COLUMN IF NOT EXISTS clock_origin BIGINT`;
   await sql`CREATE INDEX IF NOT EXISTS mm_attempt_history ON mm_attempts(username,day DESC)`;
   await sql`CREATE TABLE IF NOT EXISTS mm_expeditions(owner TEXT PRIMARY KEY,state JSONB NOT NULL)`;
+  // Existing records have no attestation of their mode or the source of their tier.
+  await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS ranked_tiers JSONB NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE mm_records ADD COLUMN IF NOT EXISTS ranked BOOLEAN NOT NULL DEFAULT false`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_personal_owner ON mm_records(username) WHERE personal`;
+  await sql`ALTER TABLE mm_sessions ADD COLUMN IF NOT EXISTS untimed BOOLEAN,
+    ADD COLUMN IF NOT EXISTS reduced BOOLEAN, ADD COLUMN IF NOT EXISTS receipt JSONB`;
+  await sql`CREATE INDEX IF NOT EXISTS mm_session_expiry ON mm_sessions(started)`;
+  await sql`ALTER TABLE mm_attempts ADD COLUMN IF NOT EXISTS receipt JSONB`;
+  await sql`ALTER TABLE mm_daily ADD COLUMN IF NOT EXISTS benchmark JSONB`;
+  await sql`ALTER TABLE mm_expeditions ADD COLUMN IF NOT EXISTS created_at TIMESTAMPTZ NOT NULL DEFAULT now()`;
+  await sql`CREATE TABLE IF NOT EXISTS mm_maintenance(
+    singleton BOOLEAN PRIMARY KEY CHECK(singleton), next_run TIMESTAMPTZ NOT NULL)`;
+  await sql`INSERT INTO mm_maintenance VALUES(true,now()) ON CONFLICT DO NOTHING`;
+
+  // Neon HTTP requests cannot hold a transaction between calls. Run the quota
+  // check in the allocating statement. A VOLATILE function sees a fresh
+  // READ COMMITTED snapshot after taking its transaction-scoped lock.
+  await sql`CREATE OR REPLACE FUNCTION mm_has_capacity(kind text, player text, incoming integer)
+    RETURNS boolean LANGUAGE plpgsql VOLATILE AS $capacity$
+    BEGIN
+      IF incoming < 1 OR incoming > 100 THEN RETURN false; END IF;
+      PERFORM pg_advisory_xact_lock(74680, hashtext(kind));
+      IF kind='session' THEN
+        RETURN (SELECT count(*) FROM mm_sessions WHERE username=player)+incoming <= 32
+          AND (SELECT count(*) FROM mm_sessions)+incoming <= 50000;
+      ELSIF kind='import' THEN
+        RETURN (SELECT count(*) FROM mm_records WHERE personal AND username=player)+incoming <= 2000
+          AND (SELECT count(*) FROM mm_records WHERE personal)+incoming <= 100000;
+      ELSIF kind='signup' THEN
+        RETURN (SELECT count(*) FROM mm_profiles)+incoming <= 50000;
+      END IF;
+      RETURN false;
+    END; $capacity$`;
 }
 
 export function normalizeUsername(raw: string): string | null {
