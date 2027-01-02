@@ -99,14 +99,9 @@
   border-radius: 12px;
   font-size: 1.45rem;
 }
-.tea-pad span {
-  color: #fff;
-  font-size: 0.95rem;
-  font-weight: 600;
-}
 .tea-pad .tea-arrow {
-  color: #bfd6e5;
-  width: 16px;
+  color: #fff;
+  width: 22px;
 }
 .tea-pad button:first-child {
   grid-area: 1/2;

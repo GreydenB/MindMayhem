@@ -618,7 +618,7 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Every sighting has a quality score. The field guide shows how likely each score is on every independent draw.',
       'Capture to keep this photograph or pass forever. The last shot is automatic.',
-      'Safe optimal play reaches up to 180. A rare 200 requires spotless planning (120), the top highlight (60), and winning a bold risk (+20). Missing a risk can cost up to 100.',
+      'Getting a 100-quality photo does not mean full points — it only earns the Photo share (60/200). Planning (up to 120) and winning a bold Risk (+20) make up the rest, so safe play tops out at 180 and bad passes or missed risks cost points.',
     ],
     controls: 'Capture or pass with the buttons or the C and P keys.',
     durationLabel: '5 rounds',

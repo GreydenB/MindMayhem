@@ -131,8 +131,9 @@ export function Wildframe(props: GameProps) {
               the value of another pass. Average the better values using their chances.
             </p>
             <p>
-              Planning starts at 120 and tightens at higher tiers. The best photo in this light earns 60.
-              Safe play tops out at 180.
+              Planning starts at 120 and tightens at higher tiers. A 100-quality photo only scores the Photo
+              portion (60 points)—it does not give full points if you wasted Planning points on weak passes or
+              early captures. Safe play tops out at 180.
             </p>
             <p>
               Pass a shot worth more than waiting and it becomes your benchmark. Beating it with slim odds and clean

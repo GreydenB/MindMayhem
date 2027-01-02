@@ -65,7 +65,6 @@ export const Cup = memo(function Cup() {
   );
 });
 const directions = ['up', 'right', 'down', 'left'];
-const keys = ['W', 'D', 'S', 'A'];
 
 function Heading({ direction }: { direction: number }) {
   return (
@@ -173,9 +172,8 @@ export function TeaCups(props: GameProps) {
         )}
       </div>
       <div className="tea-pad">
-        {keys.map((key, i) => (
-          <button key={key} onClick={() => send(i)} aria-label={key + ' or arrow ' + directions[i]}>
-            <span>{key}</span>
+        {directions.map((dir, i) => (
+          <button key={dir} onClick={() => send(i)} aria-label={'Move ' + dir}>
             <Heading direction={i} />
           </button>
         ))}
