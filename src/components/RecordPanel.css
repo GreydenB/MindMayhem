@@ -9,8 +9,7 @@
 }
 .personal-day > *,
 .record-hero,
-.record-categories button,
-.preference-dialog {
+.record-categories button {
   border: 1px solid #abdee337;
   border-radius: 18px;
   background: linear-gradient(128deg, #1c3851f7, #182a43f7);
@@ -38,8 +37,7 @@
 }
 .record-summary > strong,
 .training-strip h2,
-.record-panel h2,
-.preference-dialog h2 {
+.record-panel h2 {
   margin: 0;
   font: 480 1.33rem/1.25 var(--display);
 }
@@ -50,7 +48,6 @@
 }
 .record-tile small,
 .training-strip small,
-.preference-dialog p,
 .record-panel small,
 .score-guide p {
   color: var(--text-muted);
@@ -118,7 +115,6 @@
 }
 .record-line,
 .settings-link,
-.focus-options button,
 .record-categories span,
 .contributions button {
   display: flex;
@@ -183,79 +179,6 @@
 }
 .personal-day + .daily-entry {
   margin-top: 13px;
-}
-.preference-dialog {
-  width: min(94vw, 510px);
-  max-height: 92svh;
-  margin: auto;
-  padding: 26px;
-  background: #19344b;
-  box-shadow: 0 16px 80px #08111ec9;
-}
-.preference-dialog::backdrop {
-  background: #050f22bd;
-  backdrop-filter: blur(6px);
-}
-.preference-dialog h2 {
-  font-size: 1.75rem;
-  margin-top: 10px;
-}
-.preference-dialog .btn {
-  width: 100%;
-  margin-top: 22px;
-}
-.preference-dialog [role='alert'] {
-  color: var(--gold);
-}
-.training-pace {
-  display: flex;
-  align-items: flex-start;
-  gap: 12px;
-  cursor: pointer;
-  padding: 14px;
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
-  margin-top: 16px;
-}
-.training-pace input {
-  flex: none;
-  width: 22px;
-  height: 22px;
-  margin: 0;
-  accent-color: var(--primary);
-}
-.training-pace span span {
-  display: block;
-  margin-top: 4px;
-  font-size: .94rem;
-  line-height: 1.4;
-  color: #d5e5f1;
-}
-.focus-options {
-  display: grid;
-  gap: 8px;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-}
-.focus-options button {
-  padding: 14px 10px;
-  font-size: 0.9rem;
-  border-radius: 12px;
-  border: 1px solid var(--border-strong);
-  text-align: left;
-}
-.focus-options button:first-child {
-  grid-column: 1/-1;
-}
-.focus-options button[aria-pressed='true'] {
-  background: #7adaba1c;
-  border-color: var(--primary);
-}
-.focus-options button svg {
-  flex: none;
-}
-.focus-options button svg:nth-child(2) {
-  margin-left: auto;
-  color: var(--primary);
 }
 .record-panel {
   display: grid;
@@ -603,17 +526,6 @@
   }
   .settings-link span {
     display: none;
-  }
-  .preference-dialog {
-    padding: 16px;
-  }
-  .focus-options button {
-    font-size: 0.78rem;
-    gap: 5px;
-    padding: 12px 6px;
-  }
-  .preference-dialog h2 {
-    font-size: 1.35rem;
   }
 }
 @media (max-width: 390px) {

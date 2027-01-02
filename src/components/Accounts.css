@@ -29,6 +29,20 @@
   padding: 4px 0;
 }
 .edit-icon:hover { text-decoration: underline; }
+.player-bar:has(.edit-icon) {
+  position: relative;
+  --icon-size: 54px;
+  min-height: var(--icon-size);
+  padding-left: calc(var(--icon-size) + 14px);
+}
+.edit-icon .avatar {
+  position: absolute;
+  left: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  width: var(--icon-size);
+  height: var(--icon-size);
+}
 .player-dialog p { color: var(--text-muted); font-size: .91rem; margin: 14px 0 20px; overflow-wrap: anywhere; }
 .player-dialog p strong, .friend-count, .account-links button { color: var(--primary); }
 .player-dialog label { display: grid; gap: 5px; font-weight: 600; font-size: .87rem; margin-top: 14px; }
@@ -106,6 +120,104 @@
 .friend-row strong { margin-right: auto; overflow-wrap: anywhere; font-size: .93rem; }
 .friend-row button:not(.btn) { color: var(--text-muted); }
 .player-dialog h3 { font-weight: 480; font-size: 1.05rem; color: #ffdfae; margin: 20px 0 8px; }
+.player-dialog:has(.profile-preferences) { width: min(94vw, 520px); }
+.player-dialog[open]:has(.profile-preferences) { display: flex; flex-direction: column; }
+.player-dialog:has(.profile-preferences) .player-bar { --icon-size: 64px; }
+.profile-preferences {
+  margin: 18px -5px 0;
+  padding: 0 5px 6px;
+  border-top: 1px solid var(--border);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.profile-preferences h3 { margin: 16px 0 12px; font-size: 1.36rem; color: var(--text); }
+.profile-preferences h4, .profile-preferences .training-pace {
+  margin: 0;
+  font-size: .96rem;
+  font-weight: 650;
+}
+.profile-preferences .training-pace {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  cursor: pointer;
+}
+.training-pace input {
+  appearance: none;
+  width: 42px;
+  padding: 3px;
+  margin: 0;
+  border-radius: 20px;
+  background: #42566f;
+  cursor: pointer;
+}
+.training-pace input::before {
+  content: "";
+  display: block;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: white;
+}
+.training-pace input:checked { background: var(--primary); }
+.training-pace input:checked::before { transform: translateX(18px); background: var(--navy); }
+.profile-preferences p { margin: 5px 0 14px; font-size: .87rem; line-height: 1.42; }
+.focus-options { display: grid; gap: 8px; grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.focus-options button {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  padding: 9px 12px;
+  min-height: 44px;
+  border-radius: 11px;
+  background: #102237;
+  border: 1px solid var(--border);
+  text-align: left;
+  font-size: .9rem;
+  line-height: 1.25;
+  font-weight: 550;
+}
+.focus-options button:first-child { grid-column: 1 / -1; }
+.focus-options button:hover { border-color: var(--border-strong); background: #254261; }
+.focus-options button[aria-pressed=true] { background: #295564; border-color: var(--primary); }
+.focus-options svg { flex-shrink: 0; }
+.focus-options svg:nth-child(2) { margin-left: auto; color: var(--primary); }
+.profile-actions {
+  display: flex;
+  justify-content: space-between;
+  gap: 10px;
+  margin-top: 12px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+}
+.profile-actions button { min-height: 44px; }
+.profile-actions .sign-in, .profile-actions .sign-out {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  padding: 0;
+  font-size: .92rem;
+  color: var(--text-muted);
+}
+.profile-actions .sign-in { color: var(--primary); font-weight: 650; }
+.profile-actions button:not(.btn):hover { color: white; }
+@media (max-width: 460px) {
+  .profile-preferences { margin-top: 12px; }
+  .profile-preferences h3 { margin: 12px 0 8px; font-size: 1.2rem; }
+  .profile-preferences p { font-size: .82rem; margin-bottom: 12px; }
+  .focus-options { gap: 6px; }
+  .focus-options button { font-size: .82rem; gap: 5px; padding: 7px; }
+  .focus-options svg { width: 16px; }
+  .profile-actions { margin-top: 8px; padding-top: 12px; }
+  .profile-actions .btn { padding-inline: 11px; }
+}
+@media (max-height: 500px) {
+  .player-dialog:has(.profile-preferences) { padding: 12px 20px; max-height: 96svh; }
+  .player-dialog:has(.profile-preferences) .player-bar { --icon-size: 44px; }
+  .player-dialog:has(.profile-preferences) h2 { font-size: 1.1rem; }
+  .profile-preferences { margin-top: 6px; }
+  .profile-actions { margin-top: 5px; padding-top: 8px; }
+}
 .friend-toggle b { background: #ffd49c; color: #102035; border-radius: 20px; padding: 1px 6px; font-size: .72rem; }
 .friend-toggle.mini b { position: absolute; top: 0; right: -9px; }
 @media(max-width: 440px) {

@@ -1,8 +1,7 @@
 import type { Authenticate } from '../engine/account';
-import { AccountDialog, Friends } from './Accounts';
+import { AccountDialog, ProfileDialog, Friends } from './Accounts';
 import React, { useMemo, useState } from 'react';
 import {
-  Settings as Gear,
   ChevronDown,
   ChevronLeft,
   ChevronRight,
@@ -22,7 +21,7 @@ import { Avatar, Emblem } from './Emblem';
 import { FeatureModel, Nightfall } from './Nightfall';
 import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import { FcrProfile, CognitiveCategory, GameMeta, LeaderboardEntry, PlayRecord } from '../types/game';
-import { Today, Settings, RecordPanel } from './RecordPanel';
+import { Today, RecordPanel } from './RecordPanel';
 import { dailyCategories } from '../play/daily';
 import { featuredGames } from '../engine/training';
 import { trainingLength } from '../play/registry';
@@ -108,7 +107,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const [searchQuery, setSearchQuery] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
-  const [accountOpen, setAccountOpen] = useState(false);
+  const [account, setAccount] = useState<'profile' | 'login' | null>(null);
   const [leaderboardOpen, setLeaderboardOpen] = useState(false);
   const [leaderboardLoading, setLeaderboardLoading] = useState(false);
   const [leaderboardErr, setLeaderboardErr] = useState<string | null>(null);
@@ -125,7 +124,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const spotlights = useMemo(() => featuredGames(day), [day]);
   React.useEffect(() => setSlide(0), [day]);
   const featured = spotlights[slide];
-  const [settingsOpen, settings] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const favoritesKey = 'mindmayhem.favorites.' + (username ? '@' + username : 'guest');
   const [favorites, setFavorites] = useState(() => getFavorites(favoritesKey));
@@ -176,7 +174,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
   const openLeaderboard = () => {
     setLeaderboardOpen(true);
     setProgressOpen(false);
-    setAccountOpen(false);
+    setAccount(null);
     reload();
   };
   React.useEffect(() => {
@@ -201,9 +199,6 @@ export const Dashboard: React.FC<DashboardProps> = ({
   return (
     <div className="dashboard" data-view={gamesOpen ? 'games' : progressOpen ? 'progress' : 'leaderboard'}>
       <Nightfall />
-      {settingsOpen && (
-        <Settings initial={preferences} untimed={untimed} save={savePreferences} close={() => settings(false)} />
-      )}
       <header className="nav-band">
         <div className="nav-inner">
           <button
@@ -211,7 +206,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             onClick={() => {
               setLeaderboardOpen(false);
               setProgressOpen(false);
-              setAccountOpen(false);
+              setAccount(null);
               setSearchQuery('');
               setSelectedCategories([]);
               setFavoritesOnly(false);
@@ -227,7 +222,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClick={() => {
                 setLeaderboardOpen(false);
                 setProgressOpen(false);
-                setAccountOpen(false);
+                setAccount(null);
               }}
             >
               <Emblem name="games" /> Games
@@ -237,7 +232,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               onClick={() => {
                 setLeaderboardOpen(false);
                 setProgressOpen(true);
-                setAccountOpen(false);
+                setAccount(null);
               }}
             >
               <Emblem name="progress" /> Progress
@@ -258,17 +253,15 @@ export const Dashboard: React.FC<DashboardProps> = ({
               {soundEnabled ? <Volume2 size={21} /> : <VolumeX size={21} />}
             </button>
             {username && !leaderboardOpen && <Friends compact username={username} avatar={avatar} />}
-            <button aria-label="Settings" onClick={() => settings(true)}>
-              <Gear size={19} />
-            </button>
             <button
               className="account"
-              aria-label={username ? 'Profile for @' + username : 'Sign in or create account'}
-              aria-expanded={accountOpen}
-              onClick={() => setAccountOpen(true)}
+              aria-label={username ? 'Profile for @' + username : 'Guest profile'}
+              aria-haspopup="dialog"
+              aria-expanded={account === 'profile'}
+              onClick={() => setAccount('profile')}
             >
               <Avatar id={avatar} />
-              <span>{displayName || username || 'Sign in'}</span>
+              <span>{displayName || username || 'Profile'}</span>
               {username && syncStatus === 'synced' && <Cloud size={15} />}
               {username && syncStatus === 'offline' && <CloudOff size={15} />}
               <ChevronDown size={16} />
@@ -279,8 +272,14 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       <main className="app-container">
         {syncError && <p role="alert">{syncError}</p>}
-        {accountOpen && <AccountDialog username={username} avatar={avatar} saveAvatar={saveAvatar}
-          signIn={signIn} signOut={signOut} close={() => setAccountOpen(false)} />}
+        {account === 'profile' && (
+          <ProfileDialog key={username} username={username} avatar={avatar} saveAvatar={saveAvatar}
+            preferences={preferences} untimed={untimed} savePreferences={savePreferences}
+            openLogin={() => setAccount('login')} signOut={signOut} close={() => setAccount(null)} />
+        )}
+        {account === 'login' && (
+          <AccountDialog avatar={avatar} saveAvatar={saveAvatar} signIn={signIn} close={() => setAccount(null)} />
+        )}
         {leaderboardOpen && (
           <div className="card ranking-panel">
             <div
@@ -305,7 +304,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               {username && <Friends key={username} username={username} avatar={avatar} onChange={reload} />}
             </div>
             {!username ? (
-              <button className="btn btn-primary" onClick={() => setAccountOpen(true)}>Sign in to compare scores</button>
+              <button className="btn btn-primary" onClick={() => setAccount('login')}>Sign in to compare scores</button>
             ) : leaderboardLoading ? (
               <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>Loading leaderboard...</div>
             ) : leaderboardErr ? (
@@ -433,7 +432,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               gameTiers={gameTiers}
               onSelectGame={onSelectGame}
               progress={() => setProgressOpen(true)}
-              settings={() => settings(true)}
+              openProfile={() => setAccount('profile')}
             />
             <button className="daily-entry" onClick={onDaily}>
               <span aria-hidden="true">

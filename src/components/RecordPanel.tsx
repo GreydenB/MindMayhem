@@ -1,5 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
-import { Check, ChevronRight, SlidersHorizontal, X, TrendingUp } from 'lucide-react';
+import { Check, ChevronRight, SlidersHorizontal, TrendingUp } from 'lucide-react';
 import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import { change, DAY, utcDay } from '../engine/scoring';
 import { Emblem } from './Emblem';
@@ -20,84 +20,6 @@ type Personal = {
   onSelectGame: (g: GameMeta) => void;
   day: number;
 };
-export function Settings({
-  initial,
-  untimed,
-  save,
-  close,
-}: {
-  initial: Category[];
-  untimed: boolean;
-  save: (ids: Category[], untimed: boolean) => Promise<void>;
-  close: () => void;
-}) {
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [chosen, set] = useState(initial);
-  const [selfPaced, setSelfPaced] = useState(untimed);
-  const [error, fail] = useState('');
-  const [busy, wait] = useState(false);
-  useEffect(() => {
-    dialog.current?.showModal();
-  }, []);
-  return (
-    <dialog ref={dialog} className="preference-dialog" onCancel={close} aria-labelledby="settings-title">
-      <div className="record-line">
-        <span className="eyebrow-label">Settings</span>
-        <button onClick={close} aria-label="Close settings">
-          <X />
-        </button>
-      </div>
-      <h2 id="settings-title">Training Preferences</h2>
-      <label className="training-pace">
-        <input type="checkbox" checked={selfPaced} onChange={(e) => setSelfPaced(e.target.checked)} />
-        <span>
-          <strong>Play without timers</strong>
-          <span>Take your time. In round-based games, finish within the mistake limit to advance. Daily Five, Equilibrium, Power Grid and brief memory displays keep their timing.</span>
-        </span>
-      </label>
-      <p>
-        Choose one or more areas for Curated Training. Your next set of five games arrives at midnight UTC.
-      </p>
-      <div className="focus-options">
-        <button aria-pressed={!chosen.length} onClick={() => set([])}>
-          <Emblem name="all" />
-          Balanced training {!chosen.length && <Check size={18} />}
-        </button>
-        {CATEGORIES.map((c) => {
-          const on = chosen.includes(c.id);
-          return (
-            <button
-              key={c.id}
-              aria-pressed={on}
-              onClick={() => set(on ? chosen.filter((x) => x !== c.id) : [...chosen, c.id])}
-            >
-              <Emblem name={c.id} color={c.color} />
-              {c.name}
-              {on && <Check size={18} />}
-            </button>
-          );
-        })}
-      </div>
-      {error && <p role="alert">{error}</p>}
-      <button
-        className="btn btn-primary"
-        disabled={busy}
-        onClick={async () => {
-          wait(true);
-          try {
-            await save(chosen, selfPaced);
-            close();
-          } catch (e) {
-            fail((e as Error).message);
-            wait(false);
-          }
-        }}
-      >
-        {busy ? 'Saving…' : 'Save preferences'}
-      </button>
-    </dialog>
-  );
-}
 
 function Deltas({ profile, day, category }: { profile: FcrProfile; day: number; category?: Category }) {
   return (
@@ -146,12 +68,12 @@ export function Today({
   gameTiers,
   onSelectGame,
   progress,
-  settings,
+  openProfile,
 }: Personal & {
   training: UserProgress['training'];
   records: PlayRecord[];
   progress: () => void;
-  settings: () => void;
+  openProfile: () => void;
 }) {
   const ids = training?.day === day ? training.ids : [];
   const completed = new Set(records.filter((r) => utcDay(r.timestamp) === day).map((r) => r.gameId));
@@ -181,7 +103,7 @@ export function Today({
         <div className="record-line">
           <h2>Curated Training</h2>
           <span className="training-count">{count} / 5 complete</span>
-          <button className="settings-link" aria-label="Training Preferences" onClick={settings}>
+          <button className="settings-link" aria-label="Training Preferences" onClick={openProfile}>
             <SlidersHorizontal size={16} />
             <span>Preferences</span>
           </button>

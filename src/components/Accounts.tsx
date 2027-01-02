@@ -1,9 +1,11 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Eye, EyeOff, LogOut, Pencil, RefreshCw, UserPlus, Users, X } from 'lucide-react';
+import { Check, Eye, EyeOff, LogIn, LogOut, Pencil, RefreshCw, UserPlus, Users, X } from 'lucide-react';
 import { connections, type Authenticate, type Connections, type Credentials, type FriendAction } from '../engine/account';
 import { avatars, type AvatarId } from '../engine/avatars';
-import { Avatar } from './Emblem';
+import { CATEGORIES } from '../engine/categories';
+import type { CognitiveCategory } from '../types/game';
+import { Avatar, Emblem } from './Emblem';
 import './Accounts.css';
 
 function Modal({ title, close, children, locked, avatar, editIcon }: {
@@ -26,10 +28,11 @@ function Modal({ title, close, children, locked, avatar, editIcon }: {
         if (!locked) close();
       }}>
       <div className="player-bar">
-        {avatar && <Avatar id={avatar} />}
+        {avatar && !editIcon && <Avatar id={avatar} />}
         <div>
           <h2 id={heading}>{title}</h2>
           {editIcon && <button type="button" className="edit-icon" disabled={locked} onClick={editIcon}>
+            {avatar && <Avatar id={avatar} />}
             <Pencil size={13} /> Change icon
           </button>}
         </div>
@@ -81,8 +84,87 @@ function IconPicker({ avatar, saveAvatar, close }: IconSettings & { close: () =>
   );
 }
 
-export function AccountDialog({ username, signIn, signOut, close, avatar, saveAvatar }: IconSettings & {
-  username?: string | null; signIn: Authenticate; signOut?: () => Promise<void>; close: () => void;
+export function ProfileDialog({
+  username, avatar, saveAvatar, preferences, untimed, savePreferences, openLogin, signOut, close,
+}: IconSettings & {
+  username: string | null;
+  preferences: CognitiveCategory[];
+  untimed: boolean;
+  savePreferences: (ids: CognitiveCategory[], untimed: boolean) => Promise<void>;
+  openLogin: () => void;
+  signOut: () => Promise<void>;
+  close: () => void;
+}) {
+  const [choosingIcon, chooseIcon] = useState(false);
+  // A profile can finish syncing while the dialog is open. Only override fields the player edits.
+  const [focus, setFocus] = useState<CognitiveCategory[]>();
+  const [pace, setPace] = useState<boolean>();
+  const chosen = focus ?? preferences;
+  const [pending, setPending] = useState<'save' | 'logout'>();
+  const [error, fail] = useState('');
+  const busy = !!pending;
+  async function finish(action: 'save' | 'logout') {
+    setPending(action);
+    fail('');
+    try {
+      if (action === 'logout') await signOut();
+      else await savePreferences(chosen, pace ?? untimed);
+      close();
+    } catch (e) {
+      fail(e instanceof Error ? e.message : 'Please try again.');
+      setPending(undefined);
+    }
+  }
+
+  return (
+    <Modal title={username ? '@' + username : 'Guest profile'} avatar={avatar}
+      editIcon={() => chooseIcon(true)} close={close} locked={busy}>
+      {choosingIcon && <IconPicker avatar={avatar} saveAvatar={saveAvatar} close={() => chooseIcon(false)} />}
+      <section className="profile-preferences" aria-labelledby="training-title">
+        <h3 id="training-title">Training preferences</h3>
+        <label className="training-pace">
+          Play without timers
+          <input type="checkbox" checked={pace ?? untimed} disabled={busy}
+            aria-describedby="pace-note" onChange={e => setPace(e.target.checked)} />
+        </label>
+        <p id="pace-note">In round-based games, stay within the mistake limit to advance. Daily Five,
+          Equilibrium, Power Grid and brief memory displays keep their timing.</p>
+        <h4>Curated Training</h4>
+        <p>Choose one or more focus areas for your next five games. Your set refreshes at midnight UTC.</p>
+        <div className="focus-options" role="group" aria-label="Training focus">
+          <button disabled={busy} aria-pressed={!chosen.length} onClick={() => setFocus([])}>
+            <Emblem name="all" /> Balanced training {!chosen.length && <Check size={17} />}
+          </button>
+          {CATEGORIES.map(({ id, name, color }) => {
+            const selected = chosen.includes(id);
+            return (
+              <button key={id} disabled={busy} aria-pressed={selected}
+                onClick={() => setFocus(selected ? chosen.filter(item => item !== id) : [...chosen, id])}>
+                <Emblem name={id} color={color} /> {name} {selected && <Check size={17} />}
+              </button>
+            );
+          })}
+        </div>
+        {error && <p role="alert">{error}</p>}
+      </section>
+      <div className="profile-actions">
+        {username ? (
+          <button className="sign-out" disabled={busy} onClick={() => finish('logout')}>
+            <LogOut size={16} /> {pending === 'logout' ? 'Signing out…' : 'Sign out'}
+          </button>
+        ) : (
+          <button className="sign-in" disabled={busy} onClick={openLogin}><LogIn size={16} /> Sign in</button>
+        )}
+        <button className="btn btn-primary" disabled={busy} onClick={() => finish('save')}>
+          {pending === 'save' ? 'Saving…' : 'Save preferences'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function AccountDialog({ signIn, close, avatar, saveAvatar }: IconSettings & {
+  signIn: Authenticate; close: () => void;
 }) {
   const [mode, setMode] = useState<Credentials['action']>('login');
   const [choosingIcon, chooseIcon] = useState(false);
@@ -99,12 +181,11 @@ export function AccountDialog({ username, signIn, signOut, close, avatar, saveAv
   async function submit(form: HTMLFormElement) {
     const fields = new FormData(form);
     const password = String(fields.get('password'));
-    if (!username && !login && password !== fields.get('confirm')) return fail('Passwords do not match.');
+    if (!login && password !== fields.get('confirm')) return fail('Passwords do not match.');
     setBusy(true);
     fail('');
     try {
-      if (username) await signOut!();
-      else await signIn({
+      await signIn({
         action: mode, username: String(fields.get('username')), password,
         code: mode === 'upgrade' ? String(fields.get('code')) : undefined,
       });
@@ -116,54 +197,48 @@ export function AccountDialog({ username, signIn, signOut, close, avatar, saveAv
     }
   }
   return (
-    <Modal title={username ? '@' + username : titles[mode]} close={close} locked={busy}
+    <Modal title={titles[mode]} close={close} locked={busy}
       avatar={avatar} editIcon={() => chooseIcon(true)}>
       {choosingIcon && <IconPicker avatar={avatar} saveAvatar={saveAvatar} close={() => chooseIcon(false)} />}
       <form onSubmit={e => { e.preventDefault(); void submit(e.currentTarget); }}>
-        {username ? (
-          <p>Your account saves your progress across devices. Signing out returns you to guest play.</p>
-        ) : (
-          <>
-            <p>{mode === 'upgrade'
-              ? 'For profiles created before passwords, ask the game administrator for a one-time code. Your scores and streak will carry over.'
-              : login ? 'Sync your progress, add friends and play the official Daily Five.'
-              : 'Your guest training history will carry over. Guest Daily Five attempts stay on this device.'}</p>
-            <label>Username
-              <input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
-                minLength={2} maxLength={24} placeholder="Username" />
-            </label>
-            {mode === 'register' && <small>2–24 letters, numbers, underscores or hyphens.</small>}
-            {mode === 'upgrade' && <label>Upgrade code
-              <input name="code" required autoComplete="one-time-code" autoCapitalize="none" />
-            </label>}
-            <label htmlFor="account-password">{login ? 'Password' : 'New password'}</label>
-              <div className="secret-field">
-                <input key={mode} name="password" id="account-password" required type={visible ? 'text' : 'password'}
-                  autoComplete={login ? 'current-password' : 'new-password'}
-                  minLength={login ? 1 : 15} maxLength={256} />
-                <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => reveal(!visible)}>
-                  {visible ? <EyeOff size={18} /> : <Eye size={18} />}
-                </button>
-              </div>
-            {!login && <>
-              <small>Use at least 15 characters. Spaces are welcome.</small>
-              <label>Confirm password
-                <input name="confirm" required type={visible ? 'text' : 'password'} autoComplete="new-password" maxLength={256} />
-              </label>
-            </>}
-          </>
-        )}
+        <p>{mode === 'upgrade'
+          ? 'For profiles created before passwords, ask the game administrator for a one-time code. Your scores and streak will carry over.'
+          : login ? 'Sync your progress, add friends and play the official Daily Five.'
+          : 'Your guest training history will carry over. Guest Daily Five attempts stay on this device.'}</p>
+        <label>Username
+          <input name="username" required autoComplete="username" autoCapitalize="none" spellCheck={false}
+            minLength={2} maxLength={24} placeholder="Username" />
+        </label>
+        {mode === 'register' && <small>2–24 letters, numbers, underscores or hyphens.</small>}
+        {mode === 'upgrade' && <label>Upgrade code
+          <input name="code" required autoComplete="one-time-code" autoCapitalize="none" />
+        </label>}
+        <label htmlFor="account-password">{login ? 'Password' : 'New password'}</label>
+        <div className="secret-field">
+          <input key={mode} name="password" id="account-password" required type={visible ? 'text' : 'password'}
+            autoComplete={login ? 'current-password' : 'new-password'}
+            minLength={login ? 1 : 15} maxLength={256} />
+          <button type="button" aria-label={visible ? 'Hide password' : 'Show password'} onClick={() => reveal(!visible)}>
+            {visible ? <EyeOff size={18} /> : <Eye size={18} />}
+          </button>
+        </div>
+        {!login && <>
+          <small>Use at least 15 characters. Spaces are welcome.</small>
+          <label>Confirm password
+            <input name="confirm" required type={visible ? 'text' : 'password'} autoComplete="new-password" maxLength={256} />
+          </label>
+        </>}
         {error && <p role="alert">{error}</p>}
         <button disabled={busy} className="btn btn-primary">
-          {busy ? 'Please wait…' : username ? <><LogOut size={16} /> Sign out</> : titles[mode]}
+          {busy ? 'Please wait…' : titles[mode]}
         </button>
       </form>
-      {!username && <div className="account-links">
+      <div className="account-links">
         <button disabled={busy} onClick={() => change(login ? 'register' : 'login')}>
           {login ? 'Create account' : 'Back to sign in'}
         </button>
         {mode !== 'upgrade' && <button disabled={busy} onClick={() => change('upgrade')}>Upgrade old profile</button>}
-      </div>}
+      </div>
     </Modal>
   );
 }

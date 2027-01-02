@@ -1,12 +1,14 @@
 # Forethought accounts
 
-From the dashboard or Daily Five, choose **Sign in** and then **Create account**. Choose a username and a password of 15–256 characters. Usernames are case insensitive and spaces become underscores. Save your password. This version has no email collection or self-service password reset.
+Open **Profile** on the dashboard or go to Daily Five. Choose **Sign in** and then **Create account**. Choose a username and a password of 15–256 characters. Usernames are case insensitive and spaces become underscores. Save your password. This version has no email collection or self-service password reset.
 
 New accounts import the current device’s guest training history for personal progress. Existing accounts load their own progress. Guest Daily Five attempts stay separate. To sign out, open your profile in the dashboard and choose **Sign out**. Training history and unfinished attempts may remain cached in browser storage on that device.
 
-## Profile icons
+## Profile and training preferences
 
-Open your name or **Sign in** in the dashboard, choose **Change icon**, select a picture and choose **Save icon**. The red fox is the default. Guests keep their choice on this device, and creating a new account carries it over. Signed-in players keep the same icon across devices. It appears beside their username in friend requests, the friends list and both friends leaderboards.
+Select your picture or name in the dashboard header. The **Preferences** shortcut in Curated Training opens the same profile. Turn **Play without timers** on or off and choose your focus areas, then select **Save preferences**. Choose **Balanced training** to clear category selections. The next set of five games refreshes at midnight UTC.
+
+Choose **Change icon**, select a picture and choose **Save icon**. The red fox is the default. Guests keep their choice on this device, and creating a new account carries it over. Signed-in players keep the same icon across devices. It appears beside their username in friend requests, the friends list and both friends leaderboards.
 
 [Preview all 40 profile icons](profile-icons.png)
 
