@@ -140,7 +140,8 @@ export const GAMES: GameMeta[] = [
     howToPlay: [
       'Plan a route across the guards’ paths to the golden arch. Collect the key first if you see one.',
       'Follow each guard’s arrows. They advance one square per step, even when you wait. A knight takes two steps in one direction and one to the side.',
-      'Press Execute to move together. You can follow a guard into a square it leaves. Landing together or swapping squares head-on ends the court.',
+      'Press Execute to move together. You can follow a guard into a square it leaves. Landing together or swapping squares head-on gets you caught.',
+      'You get two chances per court. The first capture resets the court. A second capture ends it.',
     ],
     controls:
       'Tap adjacent squares or use WASD or arrows. Space adds a wait. Undo with Backspace or clear with Escape.',

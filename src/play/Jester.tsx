@@ -149,7 +149,7 @@ export function Jester(props: GameProps) {
     <Arena
       run={run}
       theme="gambit"
-      status={'Court ' + (run.round + 1) + '/4 · Moves ' + turn}
+      status={<>Court {run.round + 1}/4 · Chance <b>{s.chance}/2</b> · Moves {turn}</>}
       prompt={
         <>
           {planning
@@ -158,7 +158,7 @@ export function Jester(props: GameProps) {
               ? 'Following your route'
               : run.good
                 ? 'Escaped'
-                : 'Captured'}
+                : s.chance === 1 ? 'Captured · One chance left' : 'Captured · Court over'}
           <small>
             {planning
               ? tip === s.exit
@@ -320,7 +320,7 @@ export function Jester(props: GameProps) {
           {s.route.length ? (
             <span>{moves.join(' ')}</span>
           ) : reason ? (
-            'Route interrupted'
+            s.chance === 1 ? 'Try this court again' : 'No chances left'
           ) : planning ? (
             'Tap a square or use the arrows'
           ) : (

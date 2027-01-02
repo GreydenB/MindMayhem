@@ -4,6 +4,8 @@ export const stepMs = 480;
 type Capture = { guard: number; from: number; kind: 'meeting' | 'swap' };
 type Court = {
   n: number;
+  start: { pos: number; key: number };
+  chance: 1 | 2;
   pos: number;
   turn: number;
   key: number;
@@ -212,6 +214,8 @@ export const rules: Rules<Court> = {
       if (upper === undefined || lower === undefined) continue;
       const extra = free.filter((v) => v !== upper && v !== lower);
       const board: Court = {
+        start: { pos, key },
+        chance: 1,
         pos,
         turn: 0,
         key,
@@ -265,7 +269,11 @@ export const rules: Rules<Court> = {
   alarm(r) {
     const s = r.state;
     if (s.phase === 'done') {
-      if (r.round === 3) r.finish(r.correct + ' of 4 courts escaped');
+      if (s.capture && s.chance === 1) {
+        // Turn zero restores every guard to its original patrol square.
+        r.state = { ...s, ...s.start, chance: 2, turn: 0, stepAt: 0, phase: 'plan', capture: undefined };
+        r.ready();
+      } else if (r.round === 3) r.finish(r.correct + ' of 4 courts escaped');
       else r.next();
       return;
     }
@@ -282,7 +290,10 @@ export const rules: Rules<Court> = {
       s.phase = 'done';
       s.capture = hit;
       s.route.length = 0;
-      r.judge(!hit, Math.max(120, 290 - (s.turn - s.par) * (r.level < 4 ? 6 : 12)), hit ? 'Captured' : 'Escaped');
+      // Grade the court once, on escape or the second capture.
+      if (!hit) r.judge(true, Math.max(120, 290 - (s.turn - s.par) * (r.level < 4 ? 6 : 12)), 'Escaped');
+      else if (s.chance === 1) r.flash(false, 'Captured');
+      else r.judge(false, 0, 'Captured');
       r.wait(hit ? 1700 : 1100);
     } else if (s.route.length) {
       startStep(r);

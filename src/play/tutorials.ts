@@ -91,7 +91,7 @@ export const GAME_TUTORIALS: Record<string, DemoFrame[]> = {
     ['.route-strip', 'The first two steps cross the patrol before the rook arrives. Continue up twice, right twice, up, then right.', 300, '0', '1'],
     ['.edit-route .action', 'Press Execute. Each step moves both pieces. Undo edits the last step before you set off.', 600, '0', '0', '1', '1', '0', '1'],
     ['.draft-path', 'The route is set. Watch the rook move as the jester heads for the arch.', 900, 'execute'],
-    ['.court-jester', 'Eight safe turns bring the jester to the arch. Plan around the patrol on the next court.', 4800],
+    ['.court-jester', 'Eight safe turns reach the arch. You get two chances per court. If caught once, try a new route on the same board.', 4800],
   ),
   reasonable: demo(
     ['.forge-log li:nth-child(2)', 'Look at example 4. These two runes match in shape, color, symbol and number. They’re compatible.'],

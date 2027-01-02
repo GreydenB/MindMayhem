@@ -633,6 +633,21 @@ function solveWaterworks(r) {
   run.action(10, 'execute');
   run.advance(run.due);
   assert.equal(run.feedback, 'Captured');
+  assert.equal(run.attempts, 0);
+  run.advance(run.due);
+  assert.equal(run.round, 0);
+  assert.equal(run.state.chance, 2);
+  assert.equal(run.state.pos, 20);
+  assert.equal(run.state.turn, 0);
+  assert.equal(run.due, Infinity);
+  run.action(run.now + 100, '0');
+  run.action(run.now + 100, 'execute');
+  run.advance(run.due);
+  run.advance(run.due);
+  assert.equal(run.round, 1);
+  assert.equal(run.state.chance, 1);
+  assert.equal(run.attempts, 1);
+  assert.equal(run.points, 0);
   // Try every cardinal move and wait, against every adjacent guard step
   // (including diagonals). Compare to the two simultaneous trajectories.
   const probe = new Run(rules, 'contact', 1);
@@ -660,13 +675,13 @@ function solveWaterworks(r) {
         assert.equal(trial.state.turn, 1);
         assert.equal(trial.state.capture?.kind, hit);
         assert.equal(trial.state.phase, hit ? 'done' : 'plan');
-        assert.equal(trial.attempts, Number(!!hit));
+        assert.equal(trial.attempts, 0, 'first capture leaves the court ungraded');
       }
     }
   }
   // Follow across a loop boundary, collect a key, then replan at rest.
   const follow = new Run(rules, 'tail', 1);
-  follow.state = { ...board, loops: [[14, 19, 18, 13]], turn: 3, key: 14, route: [] };
+  follow.state = { ...board, start: { pos: 12, key: 14 }, loops: [[14, 19, 18, 13]], turn: 3, key: 14, route: [] };
   follow.action(0, '1');
   follow.action(0, '1');
   follow.action(0, 'execute');
@@ -677,6 +692,19 @@ function solveWaterworks(r) {
   assert.equal(follow.state.key, -1);
   assert.equal(follow.state.phase, 'plan');
   assert.equal(follow.attempts, 0);
+  // A head-on collision after picking up the key restores the locked arch.
+  follow.action(follow.now + 100, '3');
+  follow.action(follow.now + 100, '2');
+  follow.action(follow.now + 100, 'execute');
+  follow.advance(follow.due);
+  follow.advance(follow.due);
+  assert.equal(follow.state.capture?.kind, 'swap');
+  follow.advance(follow.due);
+  assert.equal(follow.state.key, 14);
+  assert.equal(follow.state.pos, 12);
+  assert.equal(follow.state.chance, 2);
+  assert.deepEqual(follow.state.route, []);
+  assert.equal(follow.state.capture, undefined);
   // A second guard can still land on a square the first just left.
   const meet = new Run(rules, 'meeting', 1);
   meet.state = {
@@ -706,7 +734,39 @@ function solveWaterworks(r) {
   assert.equal(replay.state.turn, 2);
   assert.equal(replay.state.phase, 'plan');
   assert.equal(replay.due, Infinity);
-  console.log('Jester OK');
+  // On each seeded court, wait on the first patrol crossing until caught,
+  // then escape on the second chance. Replaying the inputs must agree.
+  const retry = new Run(rules, 'second-chance', 5);
+  const log = [];
+  const play = input => {
+    log.push([retry.now + 150, input === 4 ? 'wait' : String(input)]);
+    retry.action(...log.at(-1));
+  };
+  for (let court = 0; court < 4; court++) {
+    const original = structuredClone(retry.state);
+    const route = solve(original);
+    for (const d of route) {
+      play(d);
+      if (original.loops.flat().includes(retry.state.route.at(-1))) break;
+    }
+    for (let i = 0; i < 20; i++) play(4);
+    play('execute');
+    while (retry.state.phase === 'run') retry.advance(retry.due);
+    assert(retry.state.capture);
+    retry.advance(retry.due);
+    assert.equal(retry.round, court);
+    assert.equal(retry.attempts, court);
+    assert.deepEqual(retry.state, { ...original, chance: 2, capture: undefined });
+    route.forEach(play);
+    play('execute');
+    while (retry.state.phase !== 'plan' && !retry.result) retry.advance(retry.due);
+  }
+  assert.equal(retry.result.score, 1160);
+  assert.deepEqual(retry.result.answers, { correct: 4, attempts: 4 });
+  const replayRetry = new Run(rules, retry.seed, retry.tier, log);
+  replayRetry.advance(retry.now);
+  assert.deepEqual(replayRetry.result, retry.result);
+  console.log('Jester two chances per court, key reset, scoring and replay OK');
 }
 require('./runes.cjs');
 require('./pace.cjs');
