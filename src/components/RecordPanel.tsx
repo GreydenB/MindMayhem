@@ -1,4 +1,5 @@
 import { useRef, useState, useEffect } from 'react';
+import { appName } from '../brand';
 import { Check, ChevronRight, SlidersHorizontal, TrendingUp } from 'lucide-react';
 import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import { change, DAY, utcDay } from '../engine/scoring';
@@ -83,14 +84,14 @@ export function Today({
       <button
         className="record-tile"
         onClick={progress}
-        aria-label="Explore your Forethought Cognitive Record"
+        aria-label={'Explore your ' + appName + ' Cognitive Record'}
       >
         <Dial score={profile.overallFcr} />
         <span className="record-summary">
           <strong>
-            Your FCR <ChevronRight size={17} />
+            Your TCR <ChevronRight size={17} />
           </strong>
-          <small>Forethought Cognitive Record</small>
+          <small>{appName} Cognitive Record</small>
           {profile.overallFcr === null ? (
             <small>Finish a game to get started</small>
           ) : (
@@ -174,7 +175,7 @@ function History({ profile, day, category }: { profile: FcrProfile; day: number;
   return (
     <div className="fcr-history">
       <div className="record-line">
-        <strong>FCR history</strong>
+        <strong>TCR history</strong>
         <div>
           {[7, 30, 0].map((n) => (
             <button
@@ -194,7 +195,7 @@ function History({ profile, day, category }: { profile: FcrProfile; day: number;
         <>
           <div className="history-readout" aria-live="polite">
             {dateLabel(point.day)}, {new Date(point.day * DAY).getUTCFullYear()} ·{' '}
-            <b style={{ color }}>{point.value} FCR</b>
+            <b style={{ color }}>{point.value} TCR</b>
           </div>
           <div className="graph-wrap">
             <div className="graph-scale">
@@ -208,7 +209,7 @@ function History({ profile, day, category }: { profile: FcrProfile; day: number;
               preserveAspectRatio="none"
               role="slider"
               tabIndex={0}
-              aria-label="Explore FCR history"
+              aria-label="Explore TCR history"
               aria-valuemin={0}
               aria-valuemax={data.length - 1}
               aria-valuenow={index}
@@ -287,8 +288,8 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
     <section className="record-panel">
       <div className="record-hero">
         <div className="record-focus">
-          <span className="eyebrow-label">Forethought Cognitive Record</span>
-          <h2>{title} FCR</h2>
+          <span className="eyebrow-label">{appName} Cognitive Record</span>
+          <h2>{title} TCR</h2>
           <Dial score={score} />
           <Deltas profile={profile} day={day} category={category} />
           <small>
@@ -301,7 +302,7 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
       <div className="record-line">
         <h2>Categories</h2>
         <button aria-pressed={!category} onClick={() => select(undefined)}>
-          Overall FCR
+          Overall TCR
         </button>
       </div>
       <div className="record-categories">
@@ -330,7 +331,7 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
         })}
       </div>
       <details className="score-guide">
-        <summary>How FCR works</summary>
+        <summary>How TCR works</summary>
         <p>
           Each finished game earns up to 1,000 based on its own full-game target, your accuracy and the tier
           you played. Reaching the destination matters in Expedition. Practice and Daily Five stay separate.
@@ -341,8 +342,8 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
           across categories and counts once overall. Unplayed games have no effect.
         </p>
         <p>
-          Changes compare your record with 7 and 30 days ago. A dash means there’s no earlier score yet. FCR
-          tracks your performance in Forethought games only. Imported device history counts toward personal
+          Changes compare your record with 7 and 30 days ago. A dash means there’s no earlier score yet. TCR
+          tracks your performance in {appName} games only. Imported device history counts toward personal
           progress. The leaderboard uses saved server history and verified plays.
         </p>
       </details>
@@ -364,7 +365,7 @@ export function RecordPanel({ profile, day, onSelectGame, gameTiers }: Personal)
                   </small>
                 </span>
                 <strong>
-                  {rating?.fcr ?? '—'} <small>FCR</small>
+                  {rating?.fcr ?? '—'} <small>TCR</small>
                 </strong>
                 <ChevronRight size={16} />
               </button>

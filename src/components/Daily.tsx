@@ -1,4 +1,5 @@
 import { sessionFetch, type Authenticate } from '../engine/account';
+import { appName } from '../brand';
 import { AccountDialog, Friends } from './Accounts';
 import { Avatar } from './Emblem';
 import { GlobalResult } from './GlobalResult';
@@ -273,7 +274,7 @@ export function Daily({ progress, back, signIn, saveAvatar, syncError, games, so
   function sendCard() {
     if (!day) return;
     const text = [
-      'Forethought · The Daily Five',
+      appName + ' · The Daily Five',
       day.date + ' · v' + day.version + (username ? '' : ' · Guest'),
       ...day.slots.map((s) => CATEGORY_MAP[s.category].name + '  ' + s.outcome?.points + '/100'),
       total + '/500 · ' + day.streak + ' day streak',

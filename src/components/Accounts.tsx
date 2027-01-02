@@ -285,7 +285,7 @@ export function Friends({ username, avatar, onChange, compact = false }: {
         <Users size={19} />{!compact && 'Friends'}{count > 0 && <b>{count}</b>}
       </button>
       {open && <Modal title="Friends" avatar={avatar} close={() => { show(false); remove(''); }} locked={busy}>
-        <p>Share <strong>@{username}</strong> with friends. Accepted friends can see your FCR and completed Daily Five scores.</p>
+        <p>Share <strong>@{username}</strong> with friends. Accepted friends can see your TCR and completed Daily Five scores.</p>
         <form className="invite-form" onSubmit={e => { e.preventDefault(); void sync('request', target); }}>
           <input required aria-label="Friend’s username" placeholder="Friend’s username" maxLength={25}
             autoComplete="off" autoCapitalize="none" spellCheck={false} value={target} onChange={e => edit(e.target.value)} />

@@ -1,8 +1,8 @@
-# Forethought artwork
+# ThoughtKeep artwork
 
 ## Playable catalog, 2026-12-17
 
-The models in `src/play` are original SVG drawings, gradients and CSS solids. They use layered faces, highlights, shadows and scripted motion. The portal icons and the featured scene reuse these models. The existing Folded Kingdom terraces, Tricks Recall tile design, Oddity glyphs and Forethought architecture remain project artwork. Audio uses synthesized Web Audio tones. Existing typefaces and interface icons are supplied by the installed Fontsource and Lucide packages. The design references informed the overall geometry and palette. No third-party game scenes or character files are bundled in the new art.
+The models in `src/play` are original SVG drawings, gradients and CSS solids. They use layered faces, highlights, shadows and scripted motion. The portal icons and the featured scene reuse these models. The existing Folded Kingdom terraces, Tricks Recall tile design, Oddity glyphs and ThoughtKeep architecture remain project artwork. Audio uses synthesized Web Audio tones. Existing typefaces and interface icons are supplied by the installed Fontsource and Lucide packages. The design references informed the overall geometry and palette. No third-party game scenes or character files are bundled in the new art.
 
 Power Grid takes its concurrent monitoring and shifting priorities from the concepts in [NASA's Multi-Attribute Task Battery](https://software.nasa.gov/software/LAR-17835-1) and [Gopher's attention research](https://ierbw05.net.technion.ac.il/research/). Its buildings, controls, demand rules and scoring are original. These references do not establish clinical benefits.
 
@@ -12,7 +12,7 @@ The approved titles remain in the interface. Public catalogs show existing uses 
 
 ## Archived artwork
 
-The navigation mark lives in `public/icon.svg`. The featured scene, library icons and game introductions use original SVG drawings in `src/components/`. The painted covers below are archived artwork.
+The navigation and Daily Five cards use `public/brand/thoughtkeep-v1.svg` with a transparent PNG fallback. The same folder contains browser and install icons. Only the maskable icon has a navy background and safe-zone padding. The featured scene, library icons and game introductions use original SVG drawings in `src/components/`. The painted covers below are archived artwork.
 
 The built-in imagegen tool produced the source illustrations. The website serves individual WebP files under `public/art/`. The game pieces retain their original transparency. Covers use the game IDs in `src/engine/categories.ts`.
 

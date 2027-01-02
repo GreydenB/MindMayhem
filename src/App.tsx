@@ -1,4 +1,5 @@
 import { Daily } from './components/Daily';
+import { appName } from './brand';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Dashboard } from './components/Dashboard';
 import { GameShell } from './components/GameShell';
@@ -390,7 +391,7 @@ export default function App() {
     if (progress.username) void resetCloudProfile(progress.username);
   };
 
-  if (checking) return <main className="five" role="status">Opening Forethought…</main>;
+  if (checking) return <main className="five" role="status">Opening {appName}…</main>;
   if (daily)
     return (
       <Daily

@@ -1,8 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 48 48">
-  <path fill="#acfae3" d="M24 1 45 13 24 25 3 13Z"/>
-  <path fill="#162740" d="M24 8 33 13 24 18 15 13Z"/>
-  <path fill="#7cdfd6" d="M3 16 22 27V47L3 36Z"/>
-  <path fill="#6596bc" d="M26 27 45 16V24L26 35Z"/>
-  <path fill="#ffe4ad" d="M26 39 37 33V41L26 47Z"/>
-  <path fill="#173249" d="M9 40V29C9 22 17 27 17 33V44Z"/>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 360">
+<title>ThoughtKeep</title>
+<path fill="#aff7e3" d="M180 10 270 62 232 84 180 54 128 84 90 62Z"/>
+<path fill="#50c6c5" d="M28 102 122 116 122 143 75 170 75 300 28 273Z"/>
+<path fill="#aff7e3" d="M28 102 65 81 122 114 122 143 101 155Z"/>
+<path fill="#287c99" d="M180 202 239 156 332 102 332 273 180 352 97 306 97 186Z"/>
+<path fill="#50c6c5" d="M97 186 180 234 180 352 97 306Z"/>
+<path fill="#aff7e3" d="M332 102 295 81 239 113 239 156Z"/>
+<path fill="#aff7e3" d="M97 186 133 165 180 192 239 156 276 178 180 240Z"/>
+<path fill="#ffe6a1" d="M180 77 222 102 222 153 180 179 138 153 138 102Z"/>
+<path fill="#ffcf6c" d="M138 102 180 127 180 179 138 153Z"/>
+<path fill="#f1b34e" d="M222 102 180 127 180 179 222 153Z"/>
 </svg>

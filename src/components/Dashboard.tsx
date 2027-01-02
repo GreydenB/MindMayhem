@@ -1,4 +1,5 @@
 import type { Authenticate } from '../engine/account';
+import { appName, logo, showPngFallback } from '../brand';
 import { AccountDialog, ProfileDialog, Friends } from './Accounts';
 import React, { useMemo, useState } from 'react';
 import {
@@ -213,8 +214,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
               setSlide(0);
             }}
           >
-            <img src="/icon.svg" width="41" height="41" alt="" />
-            <span>Forethought</span>
+            <img src={logo} width="41" height="41" alt="" onError={e => showPngFallback(e.currentTarget)} />
+            <span>{appName}</span>
           </button>
           <nav aria-label="Main">
             <button
@@ -292,7 +293,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                 <Emblem name="leaderboard" color="var(--gold)" />
-                <h1>FCR leaderboard</h1>
+                <h1>TCR leaderboard</h1>
               </div>
               <button className="btn btn-secondary btn-sm" onClick={() => setLeaderboardOpen(false)}>
                 <X size={14} /> Close
@@ -311,7 +312,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               <div className="feedback-banner feedback-bad">{leaderboardErr}</div>
             ) : leaderboard.length === 0 ? (
               <div style={{ color: 'var(--text-muted)', fontSize: '0.86rem' }}>
-                Finish a training game while signed in to earn your first FCR.
+                Finish a training game while signed in to earn your first TCR.
               </div>
             ) : (
               <table className="rankings">
@@ -319,7 +320,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                   <tr>
                     <th scope="col">#</th>
                     <th scope="col">Player</th>
-                    <th scope="col">FCR</th>
+                    <th scope="col">TCR</th>
                     <th scope="col">Plays</th>
                     {CATEGORIES.map((cat) => (
                       <th scope="col" key={cat.id}>
@@ -338,7 +339,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                           <Avatar id={isMe ? avatar : row.avatar} />@{row.username}
                           {isMe && <span> (You)</span>}
                         </td>
-                        <td data-heading="FCR">{row.overallFcr ?? '—'}</td>
+                        <td data-heading="TCR">{row.overallFcr ?? '—'}</td>
                         <td data-heading="Plays">{row.totalPlays}</td>
                         {CATEGORIES.map((cat) => (
                           <td key={cat.id} data-heading={cat.shortName}>
@@ -516,7 +517,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                         </span>
                         {stats && (
                           <span className="game-history">
-                            Tier {gameTiers[game.id] ?? 1} · FCR {stats.fcr} · {stats.plays} played
+                            Tier {gameTiers[game.id] ?? 1} · TCR {stats.fcr} · {stats.plays} played
                           </span>
                         )}
                       </span>

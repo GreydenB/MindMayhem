@@ -267,13 +267,13 @@ export const GameShell: React.FC<GameShellProps> = ({
 
             <div className="stat-strip" style={{ marginBottom: 12 }}>
               <div className="stat-box">
-                <div className="stat-box-label">Session FCR</div>
+                <div className="stat-box-label">Session TCR</div>
                 <div className="stat-box-val" style={{ color: '#fbbf24' }}>
                   {lastRecord.fcr}
                 </div>
               </div>
               <div className="stat-box">
-                <div className="stat-box-label">Overall FCR</div>
+                <div className="stat-box-label">Overall TCR</div>
                 <div className="stat-box-val" style={{ color: '#93c5fd' }}>
                   {overallFcr ?? '—'}
                 </div>

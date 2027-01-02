@@ -1,4 +1,4 @@
-# Forethought accounts
+# ThoughtKeep accounts
 
 Open **Profile** on the dashboard or go to Daily Five. Choose **Sign in** and then **Create account**. Choose a username and a password of 15–256 characters. Usernames are case insensitive and spaces become underscores. Save your password. This version has no email collection or self-service password reset.
 
@@ -14,9 +14,9 @@ Choose **Change icon**, select a picture and choose **Save icon**. The red fox i
 
 ## Friends
 
-Open **Friends** in the dashboard, FCR leaderboard or Daily Five. Enter a username with or without @ and choose **Send request**. The recipient can accept or decline. The sender can cancel a pending request. Either player can remove a friendship.
+Open **Friends** in the dashboard, TCR leaderboard or Daily Five. Enter a username with or without @ and choose **Send request**. The recipient can accept or decline. The sender can cancel a pending request. Either player can remove a friendship.
 
-The FCR leaderboard counts standard training runs verified by the server and completed Expeditions verified from a signed-in journal. Your personal history also includes imports, offline play and adjusted timing. The Daily Five board uses today's completed sets. Both boards show you and your accepted friends. The [global comparison](daily-five.md#friends-and-global-placement) uses a rounded daily snapshot.
+The TCR leaderboard counts standard training runs verified by the server and completed Expeditions verified from a signed-in journal. Your personal history also includes imports, offline play and adjusted timing. The Daily Five board uses today's completed sets. Both boards show you and your accepted friends. The [global comparison](daily-five.md#friends-and-global-placement) uses a rounded daily snapshot.
 
 Ranked tiers start at Tier 1 with this update. Earlier training records lack the timing and tier history required for verification. They remain in your personal history. Adjusted timing uses a separate tier for each game. Changing your preferences takes effect the next time you start a game. Expedition progression still comes from your journal.
 

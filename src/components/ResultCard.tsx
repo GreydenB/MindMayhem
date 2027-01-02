@@ -1,9 +1,10 @@
-import { useRef, useEffect } from 'react';
+import { useRef, useEffect, useState } from 'react';
+import { appName, logo, showPngFallback } from '../brand';
 import type { Day } from '../play/daily';
 import { CATEGORY_MAP } from '../engine/categories';
 
 // Only public results go on the card. No puzzle data, player identifier or input log.
-function draw(canvas: HTMLCanvasElement, day: Day, total: number) {
+function draw(canvas: HTMLCanvasElement, day: Day, total: number, mark: HTMLImageElement) {
   const c = canvas.getContext('2d')!;
   const bg = c.createLinearGradient(0, 0, 800, 850);
   bg.addColorStop(0, '#3f396b');
@@ -27,7 +28,8 @@ function draw(canvas: HTMLCanvasElement, day: Day, total: number) {
     c.closePath();
     c.fill();
   }
-  text('F O R E T H O U G H T', 62, 78, 22, '#a0f5dc');
+  if (mark.naturalWidth) c.drawImage(mark, 58, 46, 44, 44);
+  text(appName, mark.naturalWidth ? 114 : 62, 78, 30, '#a0f5dc');
   text(day.date, 738, 78, 25, '#f2e6db', true);
   text('The Daily Five', 58, 185, 76);
   text(total + ' / 500', 60, 268, 55, '#ffdb92');
@@ -46,20 +48,39 @@ function draw(canvas: HTMLCanvasElement, day: Day, total: number) {
 }
 export function ResultCard({ day, total }: { day: Day; total: number }) {
   const ref = useRef<HTMLCanvasElement>(null);
+  const [ready, setReady] = useState(false);
   useEffect(() => {
-    if (ref.current) draw(ref.current, day, total);
+    let active = true;
+    const mark = new Image();
+    setReady(false);
+    mark.src = logo;
+    async function render() {
+      try {
+        await mark.decode();
+      } catch {
+        showPngFallback(mark);
+        await mark.decode().catch(() => {}); // Keep the text if both assets are offline.
+      }
+      await document.fonts.ready;
+      if (active && ref.current) {
+        draw(ref.current, day, total, mark);
+        setReady(true);
+      }
+    }
+    void render();
+    return () => { active = false; };
   }, [day, total]);
   function download() {
     const link = document.createElement('a');
-    link.download = 'Forethought-' + day.date + '.png';
+    link.download = appName + '-' + day.date + '.png';
     link.href = ref.current!.toDataURL();
     link.click();
   }
   return (
     <details className="result-card">
       <summary>Result card</summary>
-      <canvas ref={ref} width="800" height="850" aria-label={'The Daily Five · ' + total + ' out of 500'} />
-      <button className="btn btn-secondary" onClick={download}>
+      <canvas ref={ref} width="800" height="850" aria-label={appName + ' · The Daily Five · ' + total + ' out of 500'} />
+      <button className="btn btn-secondary" onClick={download} disabled={!ready}>
         Save card
       </button>
     </details>

@@ -28,7 +28,7 @@ export function RadarChart({ categories, selected, compact = false }: RadarChart
       className="fcr-radar"
       viewBox={compact ? '-112 -112 224 224' : '-181 -149 362 298'}
       role="img"
-      aria-label={'Category FCR out of 1,000. ' + description}
+      aria-label={'Category TCR out of 1,000. ' + description}
       textAnchor="middle"
       strokeLinejoin="round"
     >

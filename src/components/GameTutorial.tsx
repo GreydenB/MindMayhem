@@ -93,7 +93,7 @@ export function GameTutorial({
   const ratedLabel = daily && !username ? daily.started ? 'Resume guest attempt' : 'Start guest attempt'
     : daily?.started ? 'Resume official attempt'
     : daily ? 'Start official attempt'
-    : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for FCR`;
+    : game.id === 'expedition' ? 'Open expedition' : `Play Tier ${tier} for TCR`;
 
   useLayoutEffect(() => { window.scrollTo(0, 0); }, [phase]);
   // Opening the guide counts even if the player goes straight back to the rules.
@@ -128,7 +128,7 @@ export function GameTutorial({
     <GameTheater
       game={game}
       phase={playing ? 'playing practice' : 'tutorial'}
-      subtitle={playing ? <>Practice <i /> FCR unchanged</> : <>{CATEGORY_MAP[game.category].name} <i /> Quick Tutorial</>}
+      subtitle={playing ? <>Practice <i /> TCR unchanged</> : <>{CATEGORY_MAP[game.category].name} <i /> Quick Tutorial</>}
       backLabel={playing ? 'End practice' : 'Back to Rules'}
       onBack={playing ? ready : onBackToRules}
       soundEnabled={soundEnabled}
@@ -212,7 +212,7 @@ export function GameTutorial({
                   </>
                 )}
                 <p className="practice-note">
-                  Practice never changes your FCR or training progress.
+                  Practice never changes your TCR or training progress.
                   {daily?.started ? ' Your daily game is paused.'
                     : daily ? ' Your daily attempt stays available.'
                     : game.id === 'expedition' ? ' Your seven-day campaign stays untouched.' : ''}
