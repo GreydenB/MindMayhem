@@ -15,8 +15,20 @@
   align-items: center;
   gap: 10px;
 }
-.player-bar h2 { font-size: 1.5rem; font-weight: 520; margin: 0 auto 0 0; overflow-wrap: anywhere; }
+.player-bar > div { margin-right: auto; }
+.player-bar h2 { font-size: 1.5rem; font-weight: 520; margin: 0; overflow-wrap: anywhere; line-height: 1.2; }
 .player-bar button, .secret-field button { padding: 5px; display: grid; color: var(--text-muted); }
+.player-bar .avatar { width: 48px; height: 48px; }
+.player-bar .edit-icon {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--primary);
+  font-size: .86rem;
+  font-weight: 600;
+  padding: 4px 0;
+}
+.edit-icon:hover { text-decoration: underline; }
 .player-dialog p { color: var(--text-muted); font-size: .91rem; margin: 14px 0 20px; overflow-wrap: anywhere; }
 .player-dialog p strong, .friend-count, .account-links button { color: var(--primary); }
 .player-dialog label { display: grid; gap: 5px; font-weight: 600; font-size: .87rem; margin-top: 14px; }
@@ -31,6 +43,53 @@
   border-radius: 10px;
 }
 .player-dialog input::placeholder { color: #a7bcd1; }
+.player-dialog:has(.avatar-grid) {
+  width: min(610px, 94vw);
+  flex-direction: column;
+}
+.player-dialog[open]:has(.avatar-grid) { display: flex; }
+.avatar-grid {
+  display: grid;
+  grid-template-columns: repeat(8, minmax(0, 1fr));
+  gap: 8px;
+  margin: 16px -5px 12px;
+  padding: 5px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.avatar-grid label {
+  position: relative;
+  margin: 0;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 1;
+  border-radius: 12px;
+  background: #0e1e33;
+  border: 1px solid var(--border);
+}
+.avatar-grid input { position: absolute; inset: 0; height: 100%; opacity: 0; cursor: pointer; margin: 0; }
+.avatar-grid .avatar { width: 74%; height: auto; }
+.avatar-grid label:hover { background: #254261; border-color: var(--border-strong); }
+.avatar-grid label:has(:checked) { background: #295564; border-color: var(--primary); box-shadow: inset 0 0 0 1px var(--primary); }
+.avatar-grid label:has(:focus-visible) { outline: 2px solid white; outline-offset: 2px; }
+.avatar-grid svg {
+  position: absolute;
+  bottom: -2px;
+  right: -2px;
+  padding: 1px;
+  color: #12334a;
+  background: var(--primary);
+  border-radius: 50%;
+  pointer-events: none;
+}
+.avatar-footer { display: flex; align-items: center; gap: 10px; }
+.avatar-footer .avatar { width: 42px; height: 42px; }
+.avatar-footer .btn { margin-left: auto; min-height: 44px; min-width: 112px; }
+@media (max-width: 535px) {
+  .avatar-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 6px; }
+  .avatar-footer { font-size: .9rem; gap: 6px; }
+  .avatar-footer .btn { min-width: 0; white-space: nowrap; }
+}
 .player-dialog form:not(.invite-form) .btn { width: 100%; margin-top: 22px; min-height: 44px; }
 .secret-field { position: relative; margin-top: 5px; }
 .secret-field input { padding-right: 44px; }

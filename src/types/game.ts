@@ -1,3 +1,5 @@
+import type { AvatarId } from '../engine/avatars';
+
 export type CognitiveCategory = 'reasoning' | 'speed' | 'memory' | 'attention' | 'flexibility' | 'strategy';
 
 export interface CategoryMeta {
@@ -87,6 +89,7 @@ export interface UserProgress {
   tutorials?: string[];
   username: string | null;
   displayName: string | null;
+  avatar: AvatarId;
   records: PlayRecord[];
   /** Per-game unlocked mastery tier (1..10) */
   gameTiers: Record<string, number>;
@@ -101,6 +104,7 @@ export interface UserProgress {
 export interface LeaderboardEntry {
   username: string;
   displayName: string;
+  avatar: AvatarId;
   overallFcr: number | null;
   categoryFcr: Record<string, number | null>;
   totalPlays: number;

@@ -18,7 +18,7 @@ import {
   X,
 } from 'lucide-react';
 import { Portal } from './Portal';
-import { Emblem, FoxMark } from './Emblem';
+import { Avatar, Emblem } from './Emblem';
 import { FeatureModel, Nightfall } from './Nightfall';
 import { categoriesOf, CATEGORIES, CATEGORY_MAP, GAMES, GAME_MAP } from '../engine/categories';
 import { FcrProfile, CognitiveCategory, GameMeta, LeaderboardEntry, PlayRecord } from '../types/game';
@@ -67,6 +67,8 @@ interface DashboardProps {
   gameTiers: Record<string, number>;
   username: string | null;
   displayName: string | null;
+  avatar: UserProgress['avatar'];
+  saveAvatar: (avatar: UserProgress['avatar']) => Promise<void>;
   syncStatus: 'local' | 'syncing' | 'synced' | 'offline';
   syncError: string | null;
   soundEnabled: boolean;
@@ -90,6 +92,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
   gameTiers,
   username,
   displayName,
+  avatar,
+  saveAvatar,
   syncStatus,
   syncError,
   soundEnabled,
@@ -253,7 +257,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
             >
               {soundEnabled ? <Volume2 size={21} /> : <VolumeX size={21} />}
             </button>
-            {username && !leaderboardOpen && <Friends compact username={username} />}
+            {username && !leaderboardOpen && <Friends compact username={username} avatar={avatar} />}
             <button aria-label="Settings" onClick={() => settings(true)}>
               <Gear size={19} />
             </button>
@@ -263,7 +267,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
               aria-expanded={accountOpen}
               onClick={() => setAccountOpen(true)}
             >
-              <FoxMark />
+              <Avatar id={avatar} />
               <span>{displayName || username || 'Sign in'}</span>
               {username && syncStatus === 'synced' && <Cloud size={15} />}
               {username && syncStatus === 'offline' && <CloudOff size={15} />}
@@ -275,7 +279,8 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
       <main className="app-container">
         {syncError && <p role="alert">{syncError}</p>}
-        {accountOpen && <AccountDialog username={username} signIn={signIn} signOut={signOut} close={() => setAccountOpen(false)} />}
+        {accountOpen && <AccountDialog username={username} avatar={avatar} saveAvatar={saveAvatar}
+          signIn={signIn} signOut={signOut} close={() => setAccountOpen(false)} />}
         {leaderboardOpen && (
           <div className="card ranking-panel">
             <div
@@ -297,7 +302,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
 
             <div className="ranking-tools">
               <span>You and your friends · Verified training scores</span>
-              {username && <Friends key={username} username={username} onChange={reload} />}
+              {username && <Friends key={username} username={username} avatar={avatar} onChange={reload} />}
             </div>
             {!username ? (
               <button className="btn btn-primary" onClick={() => setAccountOpen(true)}>Sign in to compare scores</button>
@@ -331,7 +336,7 @@ export const Dashboard: React.FC<DashboardProps> = ({
                       <tr key={row.username} data-current={isMe}>
                         <td>{idx + 1}</td>
                         <td>
-                          @{row.username}
+                          <Avatar id={isMe ? avatar : row.avatar} />@{row.username}
                           {isMe && <span> (You)</span>}
                         </td>
                         <td data-heading="FCR">{row.overallFcr ?? '—'}</td>

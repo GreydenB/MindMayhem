@@ -4,6 +4,12 @@ From the dashboard or Daily Five, choose **Sign in** and then **Create account**
 
 New accounts import the current device’s guest training history for personal progress. Existing accounts load their own progress. Guest Daily Five attempts stay separate. To sign out, open your profile in the dashboard and choose **Sign out**. Training history and unfinished attempts may remain cached in browser storage on that device.
 
+## Profile icons
+
+Open your name or **Sign in** in the dashboard, choose **Change icon**, select a picture and choose **Save icon**. The red fox is the default. Guests keep their choice on this device, and creating a new account carries it over. Signed-in players keep the same icon across devices. It appears beside their username in friend requests, the friends list and both friends leaderboards.
+
+[Preview all 40 profile icons](profile-icons.png)
+
 ## Friends
 
 Open **Friends** in the dashboard, FCR leaderboard or Daily Five. Enter a username with or without @ and choose **Send request**. The recipient can accept or decline. The sender can cancel a pending request. Either player can remove a friendship.

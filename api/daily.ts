@@ -82,8 +82,9 @@ export async function GET(request: Request) {
         AND NOT (elapsed_ms IS NULL AND events='[]'::jsonb AND result->>'raw'='0' AND game=ANY(${timed}::text[]))
       GROUP BY username HAVING count(*)=5
     ), mine AS (SELECT total FROM totals WHERE username=${user})
-    SELECT (SELECT json_agg(t ORDER BY total DESC,username) FROM totals t
-            WHERE username=ANY(${players}::text[])) AS leaders,
+    SELECT (SELECT json_agg(json_build_object('username',t.username,'total',t.total,'avatar',p.avatar)
+              ORDER BY t.total DESC,t.username) FROM totals t JOIN mm_profiles p USING(username)
+            WHERE t.username=ANY(${players}::text[])) AS leaders,
       (SELECT json_build_object('count',count(*),'mean',avg(t.total),'deviation',stddev_pop(t.total),
           'rank',1+count(*) FILTER (WHERE t.total>mine.total),
           'tied',count(*) FILTER (WHERE t.total=mine.total))

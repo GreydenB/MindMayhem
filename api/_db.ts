@@ -62,6 +62,7 @@ async function createSchema() {
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS training_preferences JSONB NOT NULL DEFAULT '[]'`;
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS untimed BOOLEAN NOT NULL DEFAULT false`;
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS tutorials JSONB NOT NULL DEFAULT '{}'`;
+  await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS avatar TEXT NOT NULL DEFAULT 'fox'`;
   // A null password marks a reserved pre-login profile. A name alone never
   // grants access to its existing scores or authorizes setting its password.
   await sql`ALTER TABLE mm_profiles ADD COLUMN IF NOT EXISTS password_hash TEXT,

@@ -13,7 +13,7 @@ export async function GET(request: Request) {
     // Only the most recent nine plays per game affect its estimate. Rank
     // from validated plays and original server history, never client totals.
     const rows = await sql`SELECT * FROM (
-    SELECT r.*,p.display_name,ROW_NUMBER() OVER(PARTITION BY r.username,r.game_id ORDER BY ts DESC,id DESC) AS n,
+    SELECT r.*,p.display_name,p.avatar,ROW_NUMBER() OVER(PARTITION BY r.username,r.game_id ORDER BY ts DESC,id DESC) AS n,
       COUNT(*) OVER(PARTITION BY r.username) AS plays
     FROM mm_records r JOIN mm_profiles p ON r.username=p.username
     WHERE r.username=ANY(${players}::text[]) AND NOT personal AND r.game_id=ANY(${recordGameIds}::text[])
@@ -30,6 +30,7 @@ export async function GET(request: Request) {
         return {
           username,
           displayName: list[0].display_name,
+          avatar: list[0].avatar,
           overallFcr: fcr.overallFcr,
           categoryFcr: Object.fromEntries(Object.entries(fcr.categories).map(([id, c]) => [id, c.fcr])),
           totalPlays: Number(list[0].plays),

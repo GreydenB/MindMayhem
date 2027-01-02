@@ -9,6 +9,7 @@ const { editionKey } = require('../src/play/daily.ts');
 const { createElement } = require('react');
 const { renderToStaticMarkup } = require('react-dom/server');
 const { GlobalResult } = require('../src/components/GlobalResult.tsx');
+const { avatars, avatarId } = require('../src/engine/avatars.ts');
 const cookies = new Map();
 const headers = user => ({ 'Content-Type': 'application/json', cookie: cookies.get(user) ?? '' });
 const get = (username, as = username) =>
@@ -30,7 +31,28 @@ async function register(...users) {
 }
 
 async function testAccounts(sql) {
+  const icons = Object.keys(avatars);
+  assert.equal(icons.length, 40);
+  const art = icons.map(id => require('node:fs').readFileSync(
+    require('node:path').join(__dirname, '../public/avatars', id + '.svg'), 'utf8'));
+  assert.equal(new Set(art).size, icons.length);
+  for (const svg of art) assert.match(svg, /viewBox="0 0 40 40"/);
+  assert.equal(avatarId(undefined), 'fox');
+  assert.equal(avatarId('constructor'), 'fox');
+  assert.equal(avatarId('arctic-fox'), 'arctic-fox');
   await register('river', 'sky', 'sun', 'cloud');
+  const icon = async user => (await (await profile.GET(get(user))).json()).avatar;
+  assert.equal(await icon('river'), 'fox');
+  const saveIcon = (avatar, as) => post(profile, 'sky', { action: 'avatar', avatar }, as);
+  assert.equal((await saveIcon('jester', 'river')).status, 401);
+  assert.equal((await saveIcon('jester')).status, 200);
+  for (const invalid of ['__proto__', '../icon', null, ['owl']]) {
+    assert.equal((await saveIcon(invalid)).status, 400);
+  }
+  assert.equal(await icon('sky'), 'jester');
+  const created = await account('birch', 'register', { avatar: 'camera' });
+  cookies.set('birch', created.headers.get('set-cookie').split(';')[0]);
+  assert.equal(await icon('birch'), 'camera');
   const [row] = await sql`SELECT password_hash FROM mm_profiles WHERE username='river'`;
   assert(!row.password_hash.includes(password));
   assert.equal((await account('River', 'register')).status, 409);
@@ -85,6 +107,7 @@ async function testAccounts(sql) {
   assert.equal((await change('sky','accept','river')).status,200);
   assert.equal((await change('sun','request','river')).status,200);
   assert.deepEqual((await list('river')).friends,['sky']);
+  assert.deepEqual((await list('river')).avatars, {sky:'jester',sun:'fox'});
   assert.deepEqual((await list('sky')).friends,['river']);
 
   const day = await today('river');
@@ -97,13 +120,15 @@ async function testAccounts(sql) {
       if (index === 4 && name === 'river') {
         const partial = await today('river');
         assert.equal(partial.comparison,undefined);
-        assert.deepEqual(partial.leaders,[{username:'sky',total:300}]);
+        assert.deepEqual(partial.leaders,[{username:'sky',total:300,avatar:'jester'}]);
       }
       await sql`INSERT INTO mm_attempts(day,username,game,version,started,result,elapsed_ms)
         VALUES(${key},${name},${slot.id},${slot.version},${Date.now()},${JSON.stringify({raw:100,points})}::jsonb,5000)`;
     }
   }
   assert.deepEqual(await board('river'),['river','sky']);
+  const rankings = await (await leaderboard.GET(get('river'))).json();
+  assert.equal(rankings.entries.find(r => r.username === 'sky').avatar, 'jester');
   assert.deepEqual(await board('sun'),['sun']);
   assert.deepEqual((await today('')).leaders,[]);
   const complete = await today('river');
@@ -132,7 +157,7 @@ async function testAccounts(sql) {
   assert.equal((await change('river','remove','sky')).status,200);
   assert.deepEqual((await list('sky')).friends,[]);
   assert.deepEqual(await board('sky'),['sky']);
-  assert.deepEqual((await today('river')).leaders,[{username:'river',total:300}]);
+  assert.deepEqual((await today('river')).leaders,[{username:'river',total:300,avatar:'fox'}]);
   await sql`UPDATE mm_logins SET expires=now() WHERE username='sky'`;
   assert.equal((await friends.GET(get('sky'))).status,401);
   console.log('Authentication, reserved profiles, session expiry, friends, private rankings and global ties OK');

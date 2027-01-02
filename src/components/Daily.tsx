@@ -1,5 +1,6 @@
 import { sessionFetch, type Authenticate } from '../engine/account';
 import { AccountDialog, Friends } from './Accounts';
+import { Avatar } from './Emblem';
 import { GlobalResult } from './GlobalResult';
 import { ResultCard } from './ResultCard';
 import { useState, useRef, useEffect, type ComponentType } from 'react';
@@ -20,6 +21,7 @@ type Props = {
   progress: UserProgress;
   back: () => void;
   signIn: Authenticate;
+  saveAvatar: (avatar: UserProgress['avatar']) => Promise<void>;
   syncError: string | null;
   sound: boolean;
   toggleSound: () => void;
@@ -53,8 +55,8 @@ function time(left: number) {
     .map((n) => String(n).padStart(2, '0'))
     .join(':');
 }
-export function Daily({ progress, back, signIn, syncError, games, sound, toggleSound }: Props) {
-  const { username } = progress;
+export function Daily({ progress, back, signIn, saveAvatar, syncError, games, sound, toggleSound }: Props) {
+  const { username, avatar } = progress;
   const [day, setDay] = useState<Day>(),
     [selected, select] = useState<string>(),
     [active, play] = useState<Active>();
@@ -434,8 +436,8 @@ export function Daily({ progress, back, signIn, syncError, games, sound, toggleS
             <div className="daily-account">
               {username ? (
                 <>
-                  <span>Playing as <strong>@{username}</strong></span>
-                  <Friends username={username} onChange={() => {
+                  <span><Avatar id={avatar} />Playing as <strong>@{username}</strong></span>
+                  <Friends username={username} avatar={avatar} onChange={() => {
                     setDay({ ...day, leaders: [] });
                     void guard(load);
                   }} />
@@ -444,7 +446,7 @@ export function Daily({ progress, back, signIn, syncError, games, sound, toggleS
                 <>
                   <span>Play as a guest or sign in for official scores and friends.</span>
                   <button className="btn btn-primary btn-sm" onClick={() => openAccount(true)}>Sign in</button>
-                  {account && <AccountDialog signIn={signIn} close={() => openAccount(false)} />}
+                  {account && <AccountDialog avatar={avatar} saveAvatar={saveAvatar} signIn={signIn} close={() => openAccount(false)} />}
                 </>
               )}
             </div>
@@ -505,7 +507,7 @@ export function Daily({ progress, back, signIn, syncError, games, sound, toggleS
                 {day.leaders.map(l => (
                   <div className="daily-line" data-current={username === l.username} key={l.username}>
                     <b>#{day.leaders.findIndex(row => row.total === l.total) + 1}</b>
-                    <span>@{l.username}{username === l.username && ' (You)'}</span>
+                    <span><Avatar id={l.avatar} />@{l.username}{username === l.username && ' (You)'}</span>
                     <strong>{l.total} / 500</strong>
                   </div>
                 ))}

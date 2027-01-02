@@ -7,6 +7,7 @@ import { mergeTiers } from './engine/tiers';
 import { computeFcrProfile, sessionFcr, evaluateNextTier, DAY, utcDay } from './engine/scoring';
 import { sound } from './engine/sound';
 import { accountRequest, type Authenticate } from './engine/account';
+import type { AvatarId } from './engine/avatars';
 import {
   appendRecord,
   clearProgress,
@@ -238,6 +239,7 @@ export default function App() {
         preferences: current.preferences !== local.preferences ? current.preferences : cloud.preferences,
         untimed: current.preferences !== local.preferences ? current.untimed : cloud.untimed,
         soundEnabled: current.soundEnabled !== local.soundEnabled ? current.soundEnabled : cloud.soundEnabled,
+        avatar: current.avatar !== local.avatar ? current.avatar : cloud.avatar,
       });
       setSyncStatus('synced');
       setSyncError(null);
@@ -254,7 +256,9 @@ export default function App() {
   }, [day, progress.username, retry]);
 
   const signIn: Authenticate = async credentials => {
-    const user = await accountRequest(credentials);
+    const user = await accountRequest(credentials.action === 'register'
+      ? { ...credentials, avatar: progress.avatar }
+      : credentials);
     if (!user) throw Error('Please sign in again.');
     setActiveUsername(user);
     setSyncError(null);
@@ -269,6 +273,12 @@ export default function App() {
   const signOut = async () => {
     await accountRequest({ action: 'logout' });
     returnToGuest();
+  };
+
+  const saveAvatar = async (avatar: AvatarId) => {
+    const user = latest.current.username;
+    if (user) await profileRequest(user, { action: 'avatar', avatar });
+    if (latest.current.username === user) commit({ ...latest.current, avatar });
   };
 
   const toggleSound = () => {
@@ -349,6 +359,7 @@ export default function App() {
     sound.click();
     commit({
       ...clearProgress(progress.username),
+      avatar: progress.avatar,
       training: progress.training,
       preferences: progress.preferences,
       untimed: progress.untimed,
@@ -363,6 +374,7 @@ export default function App() {
         games={GAME_COMPONENTS}
         progress={progress}
         key={progress.username}
+        saveAvatar={saveAvatar}
         signIn={signIn}
         syncError={syncError}
         sound={progress.soundEnabled}
@@ -426,6 +438,8 @@ export default function App() {
       gameTiers={progress.gameTiers}
       username={progress.username}
       displayName={progress.displayName}
+      avatar={progress.avatar}
+      saveAvatar={saveAvatar}
       syncStatus={syncStatus}
       syncError={syncError}
       soundEnabled={progress.soundEnabled}

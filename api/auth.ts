@@ -1,5 +1,6 @@
 import { randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 import { ensureSchema, getSql, normalizeUsername } from './_db.js';
+import { avatarId } from '../src/engine/avatars.js';
 import { digest, reply, sessionCookie, sessionHash, sessionUser, validWrite } from './_auth.js';
 
 function derive(password: string, salt: string) {
@@ -73,8 +74,9 @@ export async function POST(request: Request) {
             AND upgrade_hash=${digest(code.trim())} RETURNING username`;
         if (!upgraded.length) return reply({ error: 'Invalid or expired upgrade code.' }, 400);
       } else {
-        const created = await sql`INSERT INTO mm_profiles(username,display_name,password_hash)
-          VALUES(${username},${body.username.trim().slice(0, 24)},${hash}) ON CONFLICT DO NOTHING RETURNING username`;
+        const created = await sql`INSERT INTO mm_profiles(username,display_name,password_hash,avatar)
+          VALUES(${username},${body.username.trim().slice(0, 24)},${hash},${avatarId(body.avatar)})
+          ON CONFLICT DO NOTHING RETURNING username`;
         if (!created.length) return reply({ error: 'That username is already taken.' }, 409);
       }
     }

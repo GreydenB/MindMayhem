@@ -1,5 +1,6 @@
 import { migrateGameId, migrateRecords, migrateTiers } from './migration.js';
 import { sessionFetch } from './account.js';
+import { avatarId } from './avatars.js';
 import { GAME_MAP } from './categories.js';
 import { mergeTiers } from './tiers.js';
 import { curate, preferences, trainingIds } from './training.js';
@@ -15,6 +16,7 @@ const LEGACY_KEY_V1 = 'mindmayhem_progress_v1';
 const DEFAULT_PROGRESS: UserProgress = {
   username: null,
   displayName: null,
+  avatar: 'fox',
   records: [],
   gameTiers: {},
   soundEnabled: true,
@@ -112,6 +114,7 @@ export function loadProgress(username: string | null = null): UserProgress {
       untimed: parsed.untimed === true,
       preferencesPending: parsed.preferencesPending,
       displayName: parsed.displayName ?? username,
+      avatar: avatarId(parsed.avatar),
       records: Array.isArray(parsed.records) ? migrateRecords(parsed.records) : [],
       gameTiers:
         parsed.gameTiers && typeof parsed.gameTiers === 'object' ? migrateTiers(parsed.gameTiers) : {},
@@ -186,6 +189,7 @@ export async function fetchCloudProfile(
   if (games.length) void profileRequest(data.username, { action: 'tutorials', games }).catch(() => {});
   return {
     ...data,
+    avatar: avatarId(data.avatar),
     tutorials: [...tutorials, ...games],
     records: migrateRecords(data.records).map((r) => ({ ...r, synced: true })),
     gameTiers: migrateTiers(data.gameTiers),

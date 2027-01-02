@@ -1,11 +1,19 @@
+import type { AvatarId } from './avatars';
+
 export type Credentials = {
   action: 'login' | 'register' | 'upgrade';
   username: string;
   password: string;
   code?: string;
+  avatar?: AvatarId;
 };
 export type Authenticate = (credentials: Credentials) => Promise<void>;
-export type Connections = { friends: string[]; incoming: string[]; outgoing: string[] };
+export type Connections = {
+  friends: string[];
+  incoming: string[];
+  outgoing: string[];
+  avatars: Record<string, AvatarId>;
+};
 export type FriendAction = 'request' | 'accept' | 'decline' | 'cancel' | 'remove';
 
 export async function sessionFetch(url: string, options?: RequestInit) {

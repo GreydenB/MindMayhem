@@ -113,7 +113,8 @@ button:disabled { opacity: .48; cursor: not-allowed; }
 .nav-inner .sound {padding:7px;color:#f0f5ff;}
 .nav-inner .account {padding-left:24px;}
 .account::before {content:"";height:26px;position:absolute;left:0;border-left:1px solid #e5ffff40;}
-.fox-mark {width:34px;height:34px;}
+.avatar {flex-shrink:0;vertical-align:middle;user-select:none;}
+.rankings .avatar,.friend-row .avatar,.daily-account .avatar,.daily-line .avatar {width:25px;height:25px;margin-right:7px;}
 .account span {overflow:hidden;white-space:nowrap;text-overflow:ellipsis;max-width:9ch;}
 .app-container {padding-bottom:74px;}
 .dashboard:not([data-view=games]) .nightfall {opacity:.4;}
@@ -487,8 +488,8 @@ button:disabled { opacity: .48; cursor: not-allowed; }
   .nav-inner nav button {font-size:.8rem;gap:6px;}
   .nav-inner nav svg {width:16px;}
   .nav-inner .account {gap:4px;padding-left:10px;}
-  .account > svg:not(.fox-mark) {display:none;}
-  .fox-mark,.brand img {width:29px;height:29px;}
+  .account > svg {display:none;}
+  .account .avatar,.brand img {width:29px;height:29px;}
   .topbar-actions {gap:6px;}
   .streak {font-size:.86rem;gap:3px;}
   .streak svg {width:17px;}

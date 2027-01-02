@@ -1,4 +1,5 @@
 import { categoriesOf, CATEGORIES, GAMES } from '../engine/categories.js';
+import type { AvatarId } from '../engine/avatars';
 import type { CognitiveCategory, GameSessionOutput } from '../types/game';
 import { random, DAILY_PROGRESSION_VERSION, CURRENT_RULES_VERSION as rulesVersion } from './engine.js';
 const scoringVersion = 1;
@@ -140,6 +141,6 @@ export type Day = {
   version: string;
   slots: Entry[];
   streak: number;
-  leaders: { username: string; total: number }[];
+  leaders: { username: string; total: number; avatar: AvatarId }[];
   comparison?: { count: number; mean: number; deviation: number; rank: number; tied: number };
 };

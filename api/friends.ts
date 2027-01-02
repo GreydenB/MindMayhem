@@ -3,14 +3,14 @@ import { reply, sessionUser, unauthorized, validWrite } from './_auth.js';
 
 async function list(user: string) {
   const sql = getSql();
-  const rows = await sql`SELECT CASE WHEN sender=${user} THEN recipient ELSE sender END AS other,
-    accepted, sender=${user} AS outgoing FROM mm_friends
-    WHERE sender=${user} OR recipient=${user} ORDER BY other`;
+  const rows = await sql`SELECT p.username AS other, p.avatar, f.accepted, f.sender=${user} AS outgoing
+    FROM mm_friends f JOIN mm_profiles p ON p.username=CASE WHEN f.sender=${user} THEN f.recipient ELSE f.sender END
+    WHERE f.sender=${user} OR f.recipient=${user} ORDER BY other`;
   const result = { friends: [] as string[], incoming: [] as string[], outgoing: [] as string[] };
   for (const row of rows) {
     result[row.accepted ? 'friends' : row.outgoing ? 'outgoing' : 'incoming'].push(row.other);
   }
-  return reply(result);
+  return reply({ ...result, avatars: Object.fromEntries(rows.map(row => [row.other, row.avatar])) });
 }
 
 const unavailable = () => reply({ error: 'Could not sync friends. Please try again.' }, 503);

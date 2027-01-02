@@ -1,4 +1,5 @@
 import { getSql, normalizeUsername } from './_db.js';
+import { isAvatar } from '../src/engine/avatars.js';
 import { owns, unauthorized } from './_auth.js';
 import { begin, importLocal, settle, storedRecords } from './_record.js';
 import { migrateTiers } from '../src/engine/migration.js';
@@ -16,7 +17,7 @@ export async function GET(request: Request) {
     if (!(await owns(request, username))) return unauthorized();
     const sql = getSql();
     const [profile] =
-      await sql`SELECT display_name,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
+      await sql`SELECT display_name,avatar,game_tiers,sound_enabled,training_preferences,untimed,tutorials FROM mm_profiles WHERE username=${username}`;
     if (!profile) return new Response(null, { status: 404 });
     const [campaign] =
       await sql`SELECT state->>'tier' AS tier,state->>'nextTier' AS next FROM mm_expeditions WHERE owner=${'player/' + username}`;
@@ -47,6 +48,7 @@ export async function GET(request: Request) {
       {
         username,
         displayName: profile.display_name,
+        avatar: profile.avatar,
         tutorials: [...tutorials].filter((id) => Object.hasOwn(GAME_MAP, id)),
         gameTiers: {
           ...migrateTiers(profile.game_tiers),
@@ -93,6 +95,8 @@ export async function POST(request: Request) {
         return new Response(null, { status: 400 });
       await sql`UPDATE mm_profiles SET training_preferences=${JSON.stringify(focus)}::jsonb,
         untimed=COALESCE(${body.untimed ?? null}::boolean,untimed) WHERE username=${username}`;
+    } else if (body.action === 'avatar' && isAvatar(body.avatar)) {
+      await sql`UPDATE mm_profiles SET avatar=${body.avatar} WHERE username=${username}`;
     } else if (body.action === 'sound' && typeof body.soundEnabled === 'boolean') {
       await sql`UPDATE mm_profiles SET sound_enabled=${body.soundEnabled} WHERE username=${username}`;
     } else return new Response(null, { status: 400 });

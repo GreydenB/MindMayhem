@@ -1,25 +1,38 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react';
+import { useEffect, useId, useRef, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
-import { Check, Eye, EyeOff, LogOut, RefreshCw, UserPlus, Users, X } from 'lucide-react';
+import { Check, Eye, EyeOff, LogOut, Pencil, RefreshCw, UserPlus, Users, X } from 'lucide-react';
 import { connections, type Authenticate, type Connections, type Credentials, type FriendAction } from '../engine/account';
-import { FoxMark } from './Emblem';
+import { avatars, type AvatarId } from '../engine/avatars';
+import { Avatar } from './Emblem';
 import './Accounts.css';
 
-function Modal({ title, close, children, locked }: {
+function Modal({ title, close, children, locked, avatar, editIcon }: {
   title: string; close: () => void; children: ReactNode; locked: boolean;
+  avatar?: AvatarId; editIcon?: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const heading = useId();
   useEffect(() => {
     const dialog = ref.current!;
     dialog.showModal();
     return () => dialog.close();
   }, []);
   return createPortal(
-    <dialog className="player-dialog" ref={ref} aria-labelledby="player-heading"
-      onCancel={e => { e.preventDefault(); if (!locked) close(); }}>
+    <dialog className="player-dialog" ref={ref} aria-labelledby={heading}
+      onCancel={e => {
+        // A nested icon picker should only dismiss itself on Escape.
+        e.stopPropagation();
+        e.preventDefault();
+        if (!locked) close();
+      }}>
       <div className="player-bar">
-        <FoxMark />
-        <h2 id="player-heading">{title}</h2>
+        {avatar && <Avatar id={avatar} />}
+        <div>
+          <h2 id={heading}>{title}</h2>
+          {editIcon && <button type="button" className="edit-icon" disabled={locked} onClick={editIcon}>
+            <Pencil size={13} /> Change icon
+          </button>}
+        </div>
         <button type="button" aria-label="Close" disabled={locked} onClick={close}><X size={22} /></button>
       </div>
       {children}
@@ -27,10 +40,52 @@ function Modal({ title, close, children, locked }: {
   );
 }
 
-export function AccountDialog({ username, signIn, signOut, close }: {
+type IconSettings = { avatar: AvatarId; saveAvatar: (id: AvatarId) => Promise<void> };
+
+function IconPicker({ avatar, saveAvatar, close }: IconSettings & { close: () => void }) {
+  const [choice, select] = useState(avatar);
+  const [busy, setBusy] = useState(false);
+  const [error, fail] = useState(false);
+  async function save() {
+    setBusy(true);
+    fail(false);
+    try {
+      await saveAvatar(choice);
+      close();
+    } catch {
+      fail(true);
+      setBusy(false);
+    }
+  }
+  return (
+    <Modal title="Choose your icon" close={close} locked={busy}>
+      <div className="avatar-grid" role="radiogroup" aria-label="Profile icon">
+        {(Object.keys(avatars) as AvatarId[]).map(id => (
+          <label key={id} title={avatars[id]}>
+            <input type="radio" name="avatar" value={id} aria-label={avatars[id]}
+              checked={choice === id} disabled={busy} onChange={() => select(id)} />
+            <Avatar id={id} />
+            {choice === id && <Check size={14} strokeWidth={3} />}
+          </label>
+        ))}
+      </div>
+      {error && <p role="alert">Couldn’t save your icon. Check your connection and try again.</p>}
+      <div className="avatar-footer">
+        <Avatar id={choice} />
+        <strong>{avatars[choice]}</strong>
+        <button className="btn btn-primary" disabled={busy || choice === avatar} onClick={save}>
+          {busy ? 'Saving…' : 'Save icon'}
+        </button>
+      </div>
+    </Modal>
+  );
+}
+
+export function AccountDialog({ username, signIn, signOut, close, avatar, saveAvatar }: IconSettings & {
   username?: string | null; signIn: Authenticate; signOut?: () => Promise<void>; close: () => void;
 }) {
   const [mode, setMode] = useState<Credentials['action']>('login');
+  const [choosingIcon, chooseIcon] = useState(false);
   const [visible, reveal] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, fail] = useState('');
@@ -61,7 +116,9 @@ export function AccountDialog({ username, signIn, signOut, close }: {
     }
   }
   return (
-    <Modal title={username ? '@' + username : titles[mode]} close={close} locked={busy}>
+    <Modal title={username ? '@' + username : titles[mode]} close={close} locked={busy}
+      avatar={avatar} editIcon={() => chooseIcon(true)}>
+      {choosingIcon && <IconPicker avatar={avatar} saveAvatar={saveAvatar} close={() => chooseIcon(false)} />}
       <form onSubmit={e => { e.preventDefault(); void submit(e.currentTarget); }}>
         {username ? (
           <p>Your account saves your progress across devices. Signing out returns you to guest play.</p>
@@ -111,8 +168,8 @@ export function AccountDialog({ username, signIn, signOut, close }: {
   );
 }
 
-export function Friends({ username, onChange, compact = false }: {
-  username: string; onChange?: () => void; compact?: boolean;
+export function Friends({ username, avatar, onChange, compact = false }: {
+  username: string; avatar: AvatarId; onChange?: () => void; compact?: boolean;
 }) {
   const [open, show] = useState(false);
   const [list, setList] = useState<Connections>();
@@ -152,7 +209,7 @@ export function Friends({ username, onChange, compact = false }: {
         onClick={() => { show(true); void sync(); }}>
         <Users size={19} />{!compact && 'Friends'}{count > 0 && <b>{count}</b>}
       </button>
-      {open && <Modal title="Friends" close={() => { show(false); remove(''); }} locked={busy}>
+      {open && <Modal title="Friends" avatar={avatar} close={() => { show(false); remove(''); }} locked={busy}>
         <p>Share <strong>@{username}</strong> with friends. Accepted friends can see your FCR and completed Daily Five scores.</p>
         <form className="invite-form" onSubmit={e => { e.preventDefault(); void sync('request', target); }}>
           <input required aria-label="Friend’s username" placeholder="Friend’s username" maxLength={25}
@@ -166,7 +223,7 @@ export function Friends({ username, onChange, compact = false }: {
         </div>
         {list?.incoming.map(name => (
           <div className="friend-row" key={name}>
-            <strong>@{name}</strong>
+            <strong><Avatar id={list.avatars[name]} />@{name}</strong>
             <button className="btn btn-primary btn-sm" disabled={busy} onClick={() => sync('accept', name)}><Check size={14} /> Accept</button>
             <button className="btn btn-secondary btn-sm" disabled={busy} onClick={() => sync('decline', name)}>Decline</button>
           </div>
@@ -174,7 +231,7 @@ export function Friends({ username, onChange, compact = false }: {
         {!!list?.outgoing.length && <h3>Sent requests</h3>}
         {list?.outgoing.map(name => (
           <div className="friend-row" key={name}>
-            <strong>@{name}</strong>
+            <strong><Avatar id={list.avatars[name]} />@{name}</strong>
             <button disabled={busy} onClick={() => sync('cancel', name)}>Cancel request</button>
           </div>
         ))}
@@ -182,7 +239,7 @@ export function Friends({ username, onChange, compact = false }: {
         {list?.friends.length === 0 && <p>Send a request to get your friends leaderboard started.</p>}
         {list?.friends.map(name => (
           <div className="friend-row" key={name}>
-            <strong>@{name}</strong>
+            <strong><Avatar id={list.avatars[name]} />@{name}</strong>
             {confirm === name ? <>
               <button className="btn btn-danger btn-sm" disabled={busy} onClick={() => sync('remove', name)}>Confirm removal</button>
               <button disabled={busy} onClick={() => remove('')}>Cancel</button>
